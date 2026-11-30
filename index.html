@@ -123,7 +123,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 31</span></div>
+  <div class="brand">Adoquín <span class="build">build 32</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -1405,7 +1405,18 @@ const PHOTO_SEARCH = {
 };
 const PHOTO_TXT = {hint:'Tap to see the real place · swipe to close', back:'Tap the card to turn it back', go:'Take me there', loading:'Loading the photo…', none:'The photo could not load here. It shows on the public site, with an internet connection.', by:'Photo', src:'Wikimedia Commons'};
 let photoInfo = null, photoReq = null;
+const PHOTO_DIR = /\/es\/?$|\/es\/index\.html$/.test(location.pathname) ? '../photos/' : 'photos/';   // the Spanish site lives one folder down
 function loadPhotos(){
+  if (photoReq) return photoReq;
+  // first choice: the copies stored next to the game (photos/<key>.jpg + photos/credits.json)
+  photoReq = fetch(PHOTO_DIR + 'credits.json', {cache:'no-cache'}).then(r => { if (!r.ok) throw 0; return r.json(); }).then(c => {
+    const info = {}; for (const k in PHOTOS) { const id = k.replace(/^[mp]:/, ''), q = c[id]; info[k] = q ? {src:PHOTO_DIR + id + '.jpg', page:q.page, artist:q.artist, license:q.license} : null; }
+    if (!Object.values(info).some(Boolean)) throw 0;
+    photoInfo = info; for (const k in info) if (info[k]) { const im = new Image(); im.src = info[k].src; } return info;
+  }).catch(() => { photoReq = null; return loadCommons(); });
+  return photoReq;
+}
+function loadCommons(){
   if (photoReq) return photoReq;
   const titles = Object.values(PHOTOS).map(t => 'File:' + t).join('|');
   const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=800&titles=' + encodeURIComponent(titles);
