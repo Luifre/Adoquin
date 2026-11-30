@@ -137,7 +137,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 51</span></div>
+  <div class="brand">Adoquín <span class="build">build 52</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -1220,7 +1220,10 @@ function rebuildDressing(){
 
 // ============ PEOPLE ============
 let people = [];
-function eraIndex(){ const f = S.vida/MAX_VIDA; let e = 0; ERAS.forEach((er,i)=>{ if (f >= er.at) e = i; }); return e; }
+// The look of the city (people, cars, Puerta de Tierra, the metro) follows Vida, but never runs ahead of the
+// landmark chapters: nothing modern appears until the walls and the 1800s landmarks are done.
+// Chapters 1–2 (1500s–1800s) → Siglo XIX at most; chapter 3 (1900s) → up to Años 60; chapter 4 on → Hoy.
+function eraIndex(){ const f = S.vida/MAX_VIDA; let e = 0; ERAS.forEach((er,i)=>{ if (f >= er.at) e = i; }); const c = curEra(); return Math.min(e, c <= 2 ? 0 : c === 3 ? 2 : 3); }
 function wantedPeople(){ return Math.min(MAXP, Math.floor(3 + (S.vida/MAX_VIDA)*150 + Object.keys(S.monuments).length*4 + Object.keys(S.plazas).length*8)); }
 function pavedRuns(st){ const r = []; let a = -1; S.street[st.id].forEach((v,i)=>{ const p = v === 2; if (p && a<0) a = i; if ((!p || i === st.taps-1) && a >= 0) { r.push([a, p ? i : i-1]); a = -1; } }); return r; }
 function spawnPerson(){
@@ -2312,7 +2315,7 @@ let lastEra = -1;
 function updateHud(){
   vidaNum.textContent = S.vida.toLocaleString('en-US');
   barFill.style.width = Math.min(100, S.vida/MAX_VIDA*100) + '%';
-  const e = eraIndex(); eraName.textContent = ERAS[e].name;
+  const e = eraIndex(); eraName.textContent = curEra() === 1 ? 'Siglos XVI–XVIII' : ERAS[e].name;
   if (lastEra >= 0 && e > lastEra) toast(`Una nueva época: ${ERAS[e].name}`, 'La gente de la ciudad cambia con los tiempos.', true);
   lastEra = e;
   monNum.textContent = `${Object.keys(S.monuments).length}/${MSTREETS.length}`;
