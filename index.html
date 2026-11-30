@@ -137,7 +137,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 49</span></div>
+  <div class="brand">Adoquín <span class="build">build 50</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -466,7 +466,7 @@ function fresh(){ return {
   street:Object.fromEntries(STREETS.map(s=>[s.id, Array(s.taps).fill(0)])),
   built:Object.fromEntries(lots.map(l=>[l.id,false])),
   tier:Object.fromEntries(blocks.map(b=>[b.id,0])),
-  dirty:{}, vida:0, ledger:{}, monuments:{}, plazas:{}, homes:{}, morroStage:0, morro:0, walls:0, finaleSeen:false, t0:Date.now()
+  dirty:{}, vida:0, ledger:{}, monuments:{}, plazas:{}, homes:{}, morroStage:0, morro:0, walls:0, wallPaseo:0, finaleSeen:false, t0:Date.now()
 };}
 const KEY = 'adoquin-v2';
 function load(){ try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw); if (d && d.street && d.built) { const f = fresh(); const s = Object.assign(f, d, {dirty:{}});
@@ -554,8 +554,13 @@ function settleTick(now){
     sfx.monument(); updateHud(); save();
     celebrate('p:' + p.id, p.at, V.plaza);
   });
+  { // paving the Paseo de la Princesa raises the stretch of wall it runs beside
+    const pa = STREETS.find(st => st.id === 'princesa');
+    if (!S.wallPaseo && !S.walls && pa && streetPaved(pa)) { S.wallPaseo = Date.now(); award('walls:paseo', V.walls/2); sfx.monument(); save();
+      if (!concert) visit(pa.pts[Math.floor(pa.pts.length/2)].map(v => v), 260);
+      setTimeout(() => toast('The wall along the bay rises', 'The Paseo de la Princesa runs at the foot of the city\'s south wall, built in the 1600s to guard the bay.', true), 900); } }
   { // the walls fully enclosed the city by 1783: they rise when every landmark of the 1500s–1700s is done
-    if (!S.walls && gateOpen() && curEra() > 1) { S.walls = Date.now(); award('walls', V.walls); sfx.monument(); save();
+    if (!S.walls && gateOpen() && curEra() > 1) { S.walls = Date.now(); award('walls', S.ledger['walls:paseo'] ? V.walls/2 : V.walls); sfx.monument(); save();
       const c = P(600, 300); if (!concert) { const t = W(c[0], c[1], 0); flyTo(t.clone().add(new THREE.Vector3(-120, 520, 420)), t, 1600); }
       setTimeout(() => toast('The city walls are complete', 'By 1783 masonry walls enclosed the whole city, from El Morro to San Cristóbal.', true), 900); } }
   { const ce = curEra(); if (ce !== lastChapter) { if (lastChapter !== null && CHAPTER_SUB[ce]) toast(`A new chapter: ${CHAPTERS[ce]}`, CHAPTER_SUB[ce], true); lastChapter = ce; } }
@@ -810,12 +815,15 @@ const island = (() => { const {nx, nz, cell, x0, z0} = TERRAIN, pos = new Float3
   m.receiveShadow = true; m.castShadow = true; scene.add(m); return m; })();
 { const r = new THREE.Mesh(ribbon(MORRO_ROAD, 4, 0.5), mat('#E8DCC4')); r.receiveShadow = true; scene.add(r); }
 const GATE = P(556.3, 355.3);
-const wallStubs = new THREE.Group(), wallRest = new THREE.Group(); scene.add(wallStubs); scene.add(wallRest);
+// wallPaseo: the south wall from the gate along the bay, beside the Paseo de la Princesa. It rises when the Paseo is paved.
+// wallRest: everything else, which rises when the 1500s–1700s chapter is done (the walls enclosed the city by 1783).
+const wallStubs = new THREE.Group(), wallRest = new THREE.Group(), wallPaseo = new THREE.Group(); scene.add(wallStubs); scene.add(wallRest); scene.add(wallPaseo);
+let pastGate = false;
 function wallPiece(p, q){ const A = W(...p), B = W(...q), len = Math.hypot(B.x-A.x, B.z-A.z); if (len < 1) return null; const lo = Math.min(A.y, B.y), hgt = 7 + Math.abs(A.y - B.y); const m = box(len+2, hgt, 4, '#8A7D6B'); m.position.set((A.x+B.x)/2, lo - 1 + hgt/2, (A.z+B.z)/2); m.rotation.y = -Math.atan2(B.z-A.z, B.x-A.x); return m; }
-WALLS.forEach(w => { for (let i = 0; i < w.length-1; i++) { const a = w[i], b = w[i+1], r = projectS([a, b], GATE);
+WALLS.forEach((w, wi) => { pastGate = false; for (let i = 0; i < w.length-1; i++) { const a = w[i], b = w[i+1], r = projectS([a, b], GATE);
   if (r.d < 3) { const L = dist(a, b), ux = (b[0]-a[0])/L, uy = (b[1]-a[1])/L, half = 15;
-    [[a, [a[0]+ux*(r.s-half), a[1]+uy*(r.s-half)]], [[a[0]+ux*(r.s+half), a[1]+uy*(r.s+half)], b]].forEach(([p, q]) => { const m = wallPiece(p, q); if (m) wallStubs.add(m); }); }
-  else { const m = wallPiece(a, b); if (m) wallRest.add(m); } } });
+    [[a, [a[0]+ux*(r.s-half), a[1]+uy*(r.s-half)]], [[a[0]+ux*(r.s+half), a[1]+uy*(r.s+half)], b]].forEach(([p, q]) => { const m = wallPiece(p, q); if (m) wallStubs.add(m); }); if (wi === 1) pastGate = true; }
+  else { const m = wallPiece(a, b); if (m) (pastGate ? wallPaseo : wallRest).add(m); } } });
 
 // The cemetery: rows of white tombs and its round chapel, below the north wall
 const cemeteryGroup = new THREE.Group(); cemeteryGroup.visible = false; scene.add(cemeteryGroup);
@@ -1417,6 +1425,7 @@ function syncWorld(now){
   if (S.monuments.caleta && doorT0 === null) doorT0 = shownMorro === -1 ? -1e9 : now + 1500;
   { const k = doorT0 === null ? 0 : Math.max(0, Math.min(1, (now - doorT0)/1700)), e = k*k*(3-2*k); doorL.rotation.y = 1.65*e; doorR.rotation.y = -1.65*e; }
   // the rest of the city walls rise when the Paseo de la Princesa is paved
+  if (!!(S.walls || S.wallPaseo) !== wallPaseo.visible) { wallPaseo.visible = !!(S.walls || S.wallPaseo); if (wallPaseo.visible && shownMorro !== -1) popping.push({obj:wallPaseo, t:now, slow:true}); }
   if (!!S.walls !== wallRest.visible) { wallRest.visible = !!S.walls; if (S.walls && shownMorro !== -1) popping.push({obj:wallRest, t:now, slow:true}); }
   // El Morro stages
   if (S.morroStage !== shownMorro) {
