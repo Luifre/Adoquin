@@ -123,7 +123,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 30</span></div>
+  <div class="brand">Adoquín <span class="build">build 31</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -256,7 +256,7 @@ const REGION_LABELS = [
   {t:'Viejo San Juan', at:P(700,320), cls:'region', min:2600},
   {t:'Bahía de San Juan', at:LL(-66.112,18.452), cls:'region sea', min:1800, max:30000},
   {t:'Cataño', at:LL(-66.118,18.443), cls:'region', min:2600, max:30000},
-  {t:'El Capitolio', at:P(1180,300), cls:'region', min:1800, max:20000}
+  {t:'Puerta de Tierra', at:P(1330,300), cls:'region', min:1800, max:20000}
 ];
 
 const ERAS = [
@@ -590,16 +590,47 @@ const mainGroup = new THREE.Group(); scene.add(mainGroup);
   mainGroup.add(noShadow(extrude(ell(-65.29, 18.315, 0.05*39403*SC, 0.022*41269*SC), 3, '#86BD5C', -3)));
   const hillGeo = new THREE.SphereGeometry(1, 14, 8, 0, Math.PI*2, 0, Math.PI/2);
   HILLS.forEach(([lon, lat, r, h], i) => { const m = new THREE.Mesh(hillGeo, mat(i === 7 ? '#3F7F3A' : '#5C9846')); const c = LL(lon, lat); m.position.copy(W(c[0], c[1], 0)); m.scale.set(r, h, r*0.62); m.rotation.y = 0.3*i; mainGroup.add(m); });
-  // El Capitolio (1929) in Puerta de Tierra: a white dome you can spot from the walls
-  const cap = P(1180, 300), cg = new THREE.Group();
-  cg.add(rbox(70, 22, 34, '#F3F0E8')); cg.add(rbox(26, 14, 26, '#FFFFFF', 0, 22, 0, 1));
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(13, 16, 10, 0, Math.PI*2, 0, Math.PI/2), mat('#FFFFFF')); dome.position.y = 36; cg.add(dome); cg.add(ball(2, '#E6DCC6', 0, 50, 0, 8));
-  cg.position.copy(W(cap[0], cap[1], 0)); mainGroup.add(cg);
+  // Puerta de Tierra stays wild: tall grass, palms and a Taíno village of bohíos around a batey
+  { let seed = 29; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+    const bb = PDT.reduce((b,p)=>({x0:Math.min(b.x0,p[0]),x1:Math.max(b.x1,p[0]),y0:Math.min(b.y0,p[1]),y1:Math.max(b.y1,p[1])}),{x0:1e9,x1:-1e9,y0:1e9,y1:-1e9});
+    const inside = (p, m) => inPoly(p, PDT) && polyDist(p, PDT.concat([PDT[0]])) > m;
+    const d = new THREE.Object3D();
+    // meadow patches in a lighter green
+    for (let i = 0, k = 0; i < 400 && k < 14; i++) { const c = [bb.x0 + rnd()*(bb.x1-bb.x0), bb.y0 + rnd()*(bb.y1-bb.y0)]; if (!inside(c, 40)) continue; k++;
+      const r = 25 + rnd()*40, pts = []; for (let j = 0; j < 14; j++) { const a = j/14*Math.PI*2; pts.push([c[0] + Math.cos(a)*r*(1 + 0.25*Math.sin(a*3 + i)), c[1] + Math.sin(a)*r*0.7]); }
+      mainGroup.add(noShadow(flat(pts, k % 2 ? '#9BCB6C' : '#7FB257', 0.05))); }
+    // bushes and palms
+    const bush = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), mat('#4F8F3E'), 260); let nb = 0;
+    const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35, 0.5, 1, 6).translate(0, 0.5, 0), mat('#8A6A4A'), 70);
+    const frond = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 0.5, 7).translate(0, 0.25, 0), mat('#3F8F44'), 70); let np = 0;
+    for (let i = 0; i < 4000 && (nb < 260 || np < 70); i++) { const p = [bb.x0 + rnd()*(bb.x1-bb.x0), bb.y0 + rnd()*(bb.y1-bb.y0)]; if (!inside(p, 8)) continue;
+      if (np < 70 && rnd() < 0.3) { const h = 14 + rnd()*10; d.position.copy(W(p[0], p[1], 0)); d.rotation.set(rnd()*0.12, 0, rnd()*0.12); d.scale.set(1, h, 1); d.updateMatrix(); trunk.setMatrixAt(np, d.matrix);
+        d.position.y += h; d.rotation.set(0, rnd()*3, 0); d.scale.set(6.5, 3, 6.5); d.updateMatrix(); frond.setMatrixAt(np, d.matrix); np++; }
+      else if (nb < 260) { const r = 2 + rnd()*3.5; d.position.copy(W(p[0], p[1], r*0.3)); d.rotation.set(0, 0, 0); d.scale.set(r, r*0.7, r); d.updateMatrix(); bush.setMatrixAt(nb++, d.matrix); } }
+    bush.count = nb; trunk.count = np; frond.count = np; mainGroup.add(bush); mainGroup.add(trunk); mainGroup.add(frond);
+    // three yucayeques (villages), each a ring of bohíos around a swept batey
+    const hutWall = mat('#C9A46A'), hutRoof = mat('#A9834A'), dark = mat('#3A2A22');
+    const bohio = () => { const g = new THREE.Group();
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.4, 4.5, 14).translate(0, 2.25, 0), hutWall); w.castShadow = true; g.add(w);
+      const r = new THREE.Mesh(new THREE.ConeGeometry(5.8, 6, 14).translate(0, 7.4, 0), hutRoof); r.castShadow = true; g.add(r);
+      const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.4, 5).translate(0, 10.9, 0), dark); g.add(tip);
+      const door = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3, 0.4).translate(0, 1.5, 4.25), dark); g.add(door); return g; };
+    [[1140, 300], [1330, 330], [1560, 420]].map(q => P(...q)).forEach((c, v) => {
+      if (!inside(c, 20)) return;
+      mainGroup.add(noShadow(flat(Array.from({length:18}, (_, j) => [c[0] + Math.cos(j/18*Math.PI*2)*30, c[1] + Math.sin(j/18*Math.PI*2)*22]), '#D9C7A0', 0.08)));   // batey
+      const n = 5 + v;
+      for (let j = 0; j < n; j++) { const a = j/n*Math.PI*2 + rnd()*0.3, rr = 42 + rnd()*12, p = [c[0] + Math.cos(a)*rr, c[1] + Math.sin(a)*rr*0.75]; if (!inside(p, 8)) continue;
+        const h = bohio(); h.position.copy(W(p[0], p[1], 0)); h.rotation.y = Math.atan2(c[0]-p[0], c[1]-p[1]); h.scale.setScalar(0.9 + rnd()*0.35); mainGroup.add(h); }
+      // the caney: the cacique's larger, rectangular house
+      const cy = new THREE.Group(); cy.add(box(16, 5, 9, null, 0, 0, 0, hutWall)); [-1, 1].forEach(sd => { const r = new THREE.Mesh(new THREE.BoxGeometry(18, 0.7, 6.4), hutRoof); r.position.set(0, 7.2, sd*2.6); r.rotation.x = sd*0.62; r.castShadow = true; cy.add(r); });
+      const cp = [c[0] + 70, c[1] - 6]; if (inside(cp, 10)) { cy.position.copy(W(cp[0], cp[1], 0)); cy.rotation.y = 0.3; mainGroup.add(cy); }
+    });
+  }
 }
 // The San Juan metro across the bay: hundreds of little buildings that light up at night
 const metroMat = toon({color:'#ECE6DA', emissive:'#F6C76A', emissiveIntensity:0});
 { const N = 900, mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), metroMat, N); let n = 0, seed = 11; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647; const d = new THREE.Object3D();
-  for (let i = 0; i < 6000 && n < N; i++) { const lon = -66.13 + rnd()*0.15, lat = 18.38 + rnd()*0.08, p = LL(lon, lat); if (!inPoly(p, MAINLAND) && !inPoly(p, PDT)) continue; if (inPoly(p, PDT) && rnd() < 0.6) continue;
+  for (let i = 0; i < 6000 && n < N; i++) { const lon = -66.13 + rnd()*0.15, lat = 18.38 + rnd()*0.08, p = LL(lon, lat); if (!inPoly(p, MAINLAND)) continue;
     const near = Math.max(0, 1 - Math.hypot(lon + 66.06, lat - 18.43)/0.07); const h = 10 + rnd()*30 + near*rnd()*140; d.position.copy(W(p[0], p[1], 0)); d.rotation.y = rnd()*0.4; d.scale.set(14 + rnd()*26, h, 14 + rnd()*26); d.updateMatrix(); mesh.setMatrixAt(n++, d.matrix); }
   mesh.count = n; scene.add(mesh); }
 
@@ -934,6 +965,81 @@ function updateCats(dt, now){
 }
 
 // ============ SYNC VISUALS WITH STATE ============
+// ============ SHIPS IN THE BAY: caravels first, then naos, then great galleons ============
+const sailMat = new THREE.MeshToonMaterial({color:'#F4ECD8', gradientMap:toonRamp, side:THREE.DoubleSide});
+function lateen(w, h){ const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(w, 0); sh.lineTo(0, h); sh.lineTo(0, 0); const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), sailMat); m.castShadow = true; return m; }
+function squareSail(w, h, cross){ const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(0.25, h, w), sailMat); m.castShadow = true; g.add(m);
+  if (cross) { [0.8, -0.8].forEach(a => { const c = new THREE.Mesh(new THREE.BoxGeometry(0.3, h*1.05, 0.5), mat('#B8322E')); c.rotation.x = a; g.add(c); }); }   // the red saltire of Burgundy
+  return g; }
+function shipModel(kind){
+  const g = new THREE.Group(), K = {caravel:{L:14, B:4.6, masts:[[2.8,11],[-2.2,9]], lat:true, castle:2},
+    nao:{L:20, B:6, masts:[[5,15],[0,18],[-6,11]], lat:false, castle:3.2},
+    galleon:{L:28, B:7.4, masts:[[9,17],[3,22],[-4,19],[-9.5,13]], lat:false, castle:4.6}}[kind];
+  const hullC = kind === 'galleon' ? '#4A2E20' : '#6B4A33';
+  g.add(rbox(K.L, 3.2, K.B, hullC, 0, 1.2, 0, 1.2));                                     // hull
+  g.add(box(K.L*0.92, 0.5, K.B*1.02, '#C9A14A', 0, 3.6, 0));                              // gilded rail
+  const bow = box(K.L*0.25, 2.2, K.B*0.55, hullC, K.L*0.52, 2.2, 0); bow.rotation.z = 0.35; g.add(bow);
+  g.add(box(K.L*0.28, K.castle, K.B*0.95, hullC, -K.L*0.36, 4.1, 0));                     // sterncastle
+  if (kind !== 'caravel') g.add(box(K.L*0.16, K.castle*0.6, K.B*0.85, hullC, K.L*0.36, 4.1, 0)); // forecastle
+  K.masts.forEach(([x, h], i) => { g.add(box(0.5, h, 0.5, '#3A2A22', x, 3.8, 0));
+    if (K.lat) { const sl = lateen(h*0.62, h*0.8); sl.position.set(x - 0.1, 4.6, 0.3); sl.rotation.y = Math.PI/2 * 0 ; sl.rotation.z = 0; g.add(sl); }
+    else { const big = i === 1 || K.masts.length === 3 && i === 1; const w = K.B*(big ? 1.7 : 1.4);
+      const s1 = squareSail(w, h*0.36, i === 1); s1.position.set(x + 0.4, 3.8 + h*0.38, 0); g.add(s1);
+      if (h > 14) { const s2 = squareSail(w*0.75, h*0.24, false); s2.position.set(x + 0.4, 3.8 + h*0.76, 0); g.add(s2); }
+      if (i === K.masts.length-1) { g.remove(s1); const sl = lateen(h*0.55, h*0.7); sl.position.set(x - 0.1, 4.6, 0.3); g.add(sl); } }
+    const flag = box(1.8, 1, 0.12, i === 0 ? '#F3EEE2' : '#C9A14A', x - 0.9, 3.8 + h - 0.2, 0); g.add(flag); });
+  if (kind === 'galleon') for (let k = -2; k <= 2; k++) [-1, 1].forEach(sd => g.add(box(0.8, 0.6, 0.2, '#1E1E1E', k*4, 2.4, sd*(K.B/2 + 0.05))));  // gun ports
+  g.scale.setScalar(kind === 'galleon' ? 1.35 : 1.15); return g;
+}
+function cruiseModel(){
+  const g = new THREE.Group(), L = 90, B = 12;
+  g.add(rbox(L, 7, B, '#FAF8F3', 0, 0.5, 0, 2)); g.add(box(L*0.98, 0.9, B*1.01, '#2F5E8C', 0, 1.6, 0));   // hull with a blue stripe
+  const bow = box(12, 6, B*0.7, '#FAF8F3', L/2 + 2, 1.5, 0); bow.rotation.y = 0; g.add(bow);
+  [[L*0.82, 4.2, 0], [L*0.68, 3.6, 4.2], [L*0.52, 3.2, 7.8], [L*0.3, 3, 11]].forEach(([l, h, y], i) => { g.add(rbox(l, h, B*(0.94 - i*0.08), '#F3F1EC', -L*0.04 - i*2, 7.5 + y, 0, 0.6));
+    windowsRowShip(g, l*0.9, 7.5 + y + h*0.45, B*(0.94 - i*0.08)/2 + 0.05); });
+  g.add(rbox(7, 7, 5, '#D9426E', -L*0.26, 21, 0, 0.8)); g.add(box(7.2, 1.2, 5.2, '#1E1E1E', -L*0.26, 27, 0));   // funnel
+  return g;
+}
+function windowsRowShip(g, l, y, z){ for (let x = -l/2; x <= l/2; x += 2.4) [-1, 1].forEach(sd => g.add(box(1.2, 0.7, 0.12, '#2F5E8C', x, y, sd*z))); }
+// The fleet grows with the city: caravels first, then naos and galleons, and cruise ships at the very end.
+// New ships sail in from the Atlantic past El Morro; ships whose time is over sail back out.
+const ROUTE_W = [[200,40],[290,200],[400,330],[470,420],[520,480]], ROUTE_E = ROUTE_W.concat([[560,600],[640,690],[760,660]]);
+const SHIP_TXT = {caravel:['A caravel sails into the bay', 'Small, quick ships like this brought the first settlers in the 1500s.'],
+  nao:['A nao sails into the bay', 'Bigger cargo ships carried the trade of the 1500s and 1600s.'],
+  galleon:['A galleon sails into the bay', 'Heavily armed galleons sailed with the treasure fleets, and El Morro guarded them.'],
+  cruise:['A cruise ship docks at the old city', 'Today giant cruise ships tie up right beside the walls.']};
+const FLEET = [
+  {kind:'caravel', at:[512,400], ang:2.2, need:0, until:6, r:'w'}, {kind:'caravel', at:[530,455], ang:1.6, need:0, until:8, r:'w'},
+  {kind:'nao', at:[745,505], ang:Math.PI/2, need:2, until:10, r:'e'}, {kind:'nao', at:[560,525], ang:0.6, need:4, until:11, r:'w'},
+  {kind:'galleon', at:[520,420], ang:2.0, need:6, r:'w'}, {kind:'galleon', at:[760,600], ang:0.2, need:8, r:'e'},
+  {kind:'galleon', at:[650,655], ang:-0.3, need:10, r:'e'},
+  {kind:'cruise', at:[836,500], ang:Math.PI/2, need:12, r:'e'}, {kind:'cruise', at:[897,498], ang:Math.PI/2, need:12, morro:true, r:'e'}
+].map(f => { const g = f.kind === 'cruise' ? cruiseModel() : shipModel(f.kind), p = P(...f.at); g.visible = false; scene.add(g);
+  const route = (f.r === 'e' ? ROUTE_E : ROUTE_W).concat([f.at]).map(q => P(...q));
+  return Object.assign(f, {g, p, route, L:polyLen(route), ph:Math.random()*6, state:'off'}); });
+let fleetReady = false;
+function shipWanted(f, m){ return m >= f.need && !(f.until != null && m >= f.until) && (!f.morro || !!S.morro); }
+function updateFleet(now){
+  const m = Object.keys(S.monuments).length, first = !fleetReady; fleetReady = true;
+  FLEET.forEach(f => {
+    const want = shipWanted(f, m);
+    if (want && (f.state === 'off' || f.state === 'out')) {
+      if (first || f.state === 'out') { f.state = 'docked'; }
+      else { f.state = 'in'; f.t0 = now; f.g.visible = true; const tx = SHIP_TXT[f.kind]; setTimeout(() => toast(tx[0], tx[1]), 600); } }
+    if (!want && (f.state === 'docked' || f.state === 'in')) { if (first) { f.state = 'off'; } else { f.state = 'out'; f.t0 = now; } }
+    if (f.state === 'off') { f.g.visible = false; return; }
+    f.g.visible = true;
+    const speed = f.kind === 'cruise' ? 70 : 55, dur = f.L/speed*1000, bob = Math.sin(now/900 + f.ph)*0.35 - 0.6;
+    if (f.state === 'docked') { f.g.position.set(f.p[0]-OX, -3 + bob, f.p[1]-OZ); f.g.rotation.set(Math.sin(now/1100 + f.ph*2)*0.02, f.ang, Math.sin(now/1300 + f.ph)*0.03); return; }
+    let k = Math.min(1, (now - f.t0)/dur); if (f.state === 'out') k = 1 - k;
+    const e = k < 0.85 ? k : 0.85 + (1 - Math.pow(1 - (k - 0.85)/0.15, 2))*0.15;   // slow down to tie up
+    const q = pointAt(f.route, e*f.L), dir = f.state === 'out' ? -1 : 1;
+    let head = Math.atan2(-q.dy*dir, q.dx*dir);
+    if (k > 0.9 && f.state === 'in') { const b = (k - 0.9)/0.1; let d = f.ang - head; d = Math.atan2(Math.sin(d), Math.cos(d)); head += d*b; }
+    f.g.position.set(q.x-OX, -3 + bob, q.y-OZ); f.g.rotation.set(0, head, Math.sin(now/700 + f.ph)*0.05);
+    if (now - f.t0 >= dur) f.state = f.state === 'in' ? 'docked' : 'off';
+  });
+}
 const popping = [];
 const TARGET_H = [1, 1, 1.1, 1.8, 2.4];
 let hovered = null, touching = false, greenKey = '', shownMorro = -1;
@@ -1412,37 +1518,128 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && closeCurre
 let concert = null;
 const crowdMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 2.2, 0.9).translate(0, 1.1, 0), new THREE.MeshLambertMaterial({color:'#FFFFFF'}), 1000); crowdMesh.count = 0; scene.add(crowdMesh);
 const concertGroup = new THREE.Group(); concertGroup.visible = false; scene.add(concertGroup);
-{ concertGroup.add(rbox(22, 1.2, 14, '#F3EEE2', 0, 0, 0, 0.4));
-  concertGroup.add(box(6, 2.6, 4, '#1E1E1E', 1, 1.2, 0));
-  const lid = box(6, 0.3, 4, '#1E1E1E', 1, 4.2, -1); lid.rotation.x = -0.5; concertGroup.add(lid);
-  concertGroup.add(box(1.2, 3, 1.2, '#F3EEE2', -3, 1.2, 0));
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), mat('#3A2A22')); hair.position.set(-3, 5, 0); concertGroup.add(hair); concertGroup.userData.hair = hair;
-  const spot = new THREE.PointLight('#FFE2A8', 0, 90); spot.position.set(0, 16, 6); concertGroup.add(spot); concertGroup.userData.spot = spot;
-  concertGroup.position.copy(W(...STAGE, 0)); concertGroup.rotation.y = 0.9; }
+const rig = {};
+{ const G = concertGroup;
+  G.add(rbox(26, 1.4, 16, '#F3EEE2', 0, 0, 0, 0.4));                                   // the stage
+  G.add(box(7, 2.4, 4.2, '#1E1E1E', 1.6, 1.4, 0));                                      // grand piano body
+  const lid = box(7, 0.3, 4.2, '#1E1E1E', 1.6, 4.4, -1.2); lid.rotation.x = -0.55; G.add(lid);
+  G.add(box(1.2, 0.5, 4.2, '#FAF8F3', -2.2, 3.4, 0)); G.add(box(1.3, 0.3, 4.2, '#1E1E1E', -2.2, 3.9, 0)); // keys
+  // the pianist: long hair, arms on the keys, head that bangs on the beat
+  const P = new THREE.Group(); P.position.set(-4.6, 1.4, 0); G.add(P);
+  P.add(box(1.8, 1.4, 2.6, '#2B2622', 0, 0, 0));                                        // bench
+  P.add(box(1.6, 0.6, 0.6, '#2E3A55', 1.2, 1.4, -0.5)); P.add(box(1.6, 0.6, 0.6, '#2E3A55', 1.2, 1.4, 0.5)); // thighs
+  const torso = new THREE.Group(); torso.position.set(0, 1.4, 0); P.add(torso);
+  torso.add(box(1.1, 2.6, 1.7, '#FAF8F3', 0, 0, 0));                                    // white shirt
+  const head = new THREE.Group(); head.position.set(0.1, 2.7, 0); torso.add(head);
+  const hairC = '#2B1D16';
+  head.add(box(1.0, 1.05, 0.95, '#C98E6B', 0.05, 0, 0));                                // face
+  head.add(box(1.15, 0.5, 1.15, hairC, -0.05, 0.85, 0));                                // top of the hair
+  const strands = [];
+  [[-0.5,-0.45],[-0.5,0],[-0.5,0.45],[-0.25,-0.62],[-0.25,0.62],[0.15,-0.62],[0.15,0.62],[-0.62,-0.2],[-0.62,0.2]].forEach(([x, z], i) => {
+    const s = new THREE.Group(); s.position.set(x, 1.0, z); head.add(s);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.34, 3.1, 0.34).translate(0, -1.55, 0), mat(hairC)); m.castShadow = true; s.add(m);
+    strands.push({g:s, a:0, v:0, side:z, ph:i*0.7}); });
+  const arm = z => { const g = new THREE.Group(); g.position.set(0.1, 2.2, z); torso.add(g);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 2.0, 0.42).translate(0, -1.0, 0), mat('#FAF8F3')); m.castShadow = true; g.add(m);
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45).translate(0, -2.15, 0), mat('#C98E6B')); g.add(h); return g; };
+  const armL = arm(-0.95), armR = arm(0.95);
+  // a lighting truss behind the piano with four sweeping colored beams
+  G.add(box(0.8, 17, 0.8, '#3A3A3A', 8, 1.4, -7.4)); G.add(box(0.8, 17, 0.8, '#3A3A3A', 8, 1.4, 7.4)); G.add(box(0.9, 0.9, 15.6, '#3A3A3A', 8, 18, 0));
+  const beams = ['#FF5FA2', '#4FD6FF', '#FFC94F', '#A77BFF'].map((c, i) => {
+    const pv = new THREE.Group(); pv.position.set(8, 18.2, -5.4 + i*3.6); G.add(pv);
+    pv.add(box(1.1, 1.1, 1.1, '#1E1E1E', 0, -0.6, 0));
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(9, 70, 18, 1, true).translate(0, -35, 0),
+      new THREE.MeshBasicMaterial({color:c, transparent:true, opacity:0.16, depthWrite:false, side:THREE.DoubleSide, blending:THREE.AdditiveBlending}));
+    pv.add(cone); return {pv, cone, ph:i*1.7}; });
+  const spot = new THREE.PointLight('#FFE2A8', 0, 120); spot.position.set(0, 20, 6); G.add(spot);
+  Object.assign(rig, {torso, head, strands, armL, armR, beams, spot});
+  G.scale.setScalar(1.5); G.position.copy(W(...STAGE, 0)); G.rotation.y = 0.9; }
+// raised arms, phone lights and fireworks for the crowd
+const NCROWD = 1000;
+const armMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 1.3, 0.3).translate(0, 0.65, 0), new THREE.MeshLambertMaterial({color:'#FFFFFF'}), NCROWD*2); armMesh.count = 0; scene.add(armMesh);
+const phoneMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.8, 0.2), new THREE.MeshBasicMaterial({color:'#FFF4C8'}), NCROWD); phoneMesh.count = 0; scene.add(phoneMesh);
+const FW_MAX = 900, fwMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), new THREE.MeshBasicMaterial({color:'#FFFFFF', transparent:true, opacity:0.95, depthWrite:false, blending:THREE.AdditiveBlending}), FW_MAX);
+fwMesh.count = 0; fwMesh.frustumCulled = false; scene.add(fwMesh);
+const fw = []; const FW_COLORS = ['#FF5FA2','#4FD6FF','#FFC94F','#A77BFF','#7CFF8A','#FFFFFF'];
+function firework(){
+  const ang = Math.random()*Math.PI*2, at = [MORRO_SITE[0] - 60 - Math.random()*140, MORRO_SITE[1] - 80 - Math.random()*120];   // out over the sea beyond El Morro
+  const c = W(at[0], at[1], 150 + Math.random()*90), col = FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)], col2 = FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)];
+  for (let i = 0; i < 90 && fw.length < FW_MAX; i++) { const u = Math.random()*2-1, t = Math.random()*Math.PI*2, r = Math.sqrt(1-u*u), sp = 38 + Math.random()*10;
+    fw.push({p:c.clone(), v:new THREE.Vector3(r*Math.cos(t)*sp, u*sp + 8, r*Math.sin(t)*sp), c:i%3 ? col : col2, t:0, life:1.8 + Math.random()*0.8}); }
+  sfx.boom();
+}
+function updateFireworks(dt){
+  let n = 0;
+  for (let i = fw.length-1; i >= 0; i--) { const f = fw[i]; f.t += dt; if (f.t > f.life) { fw.splice(i, 1); continue; }
+    f.v.y -= 14*dt; f.v.multiplyScalar(1 - 1.4*dt); f.p.addScaledVector(f.v, dt); }
+  fw.forEach(f => { const k = 1 - f.t/f.life; dummy.position.copy(f.p); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(0.3 + k*1.1); dummy.updateMatrix(); fwMesh.setMatrixAt(n, dummy.matrix); fwMesh.setColorAt(n, tmpColor.set(f.c).multiplyScalar(0.4 + k*0.8)); n++; });
+  fwMesh.count = n; fwMesh.instanceMatrix.needsUpdate = true; if (fwMesh.instanceColor) fwMesh.instanceColor.needsUpdate = true;
+}
 function startConcert(){
   finaleModal.hidden = true; concertBar.hidden = false; help.hidden = true; hideGoalCard('instant'); goalPill.hidden = true;
   const crowd = [], lb = LAWN.reduce((b,p)=>({x0:Math.min(b.x0,p[0]),x1:Math.max(b.x1,p[0]),y0:Math.min(b.y0,p[1]),y1:Math.max(b.y1,p[1])}),{x0:1e9,x1:-1e9,y0:1e9,y1:-1e9});
-  for (let i = 0; i < 900; i++) { let p = null; for (let k = 0; k < 40; k++) { const q = [lb.x0 + Math.random()*(lb.x1-lb.x0), lb.y0 + Math.random()*(lb.y1-lb.y0)]; if (inPoly(q, LAWN) && !inPoly(q, MORRO) && dist(q, STAGE) > 16 && dist(q, STAGE) < 190) { p = q; break; } } if (p) crowd.push({x:p[0], y:p[1], c:ERAS[3].people[i % ERAS[3].people.length], ph:Math.random()*6, d:Math.random()*2500}); }
-  concert = {t:performance.now(), crowd}; concertGroup.visible = true; concertGroup.userData.spot.intensity = 1.4;
+  for (let i = 0; i < NCROWD; i++) { let p = null; for (let k = 0; k < 40; k++) { const q = [lb.x0 + Math.random()*(lb.x1-lb.x0), lb.y0 + Math.random()*(lb.y1-lb.y0)]; if (inPoly(q, LAWN) && !inPoly(q, MORRO) && dist(q, STAGE) > 16 && dist(q, STAGE) < 190) { p = q; break; } } if (p) crowd.push({x:p[0], y:p[1], c:ERAS[3].people[i % ERAS[3].people.length], ph:Math.random()*6, d:Math.random()*2500, phone:Math.random() < 0.4, pd:14000 + Math.random()*14000, r:dist(p, STAGE)}); }
+  concert = {t:performance.now(), crowd, cheered:false, nextFw:30000}; concertGroup.visible = true; rig.spot.intensity = 1.6;
   const t = W(...STAGE, 0); flyTo(t.clone().add(new THREE.Vector3(40, 330, 240)), t, 2600); music.play();
 }
 function updateConcert(now){
-  if (!concert) { crowdMesh.count = 0; return; }
-  let n = 0;
-  concert.crowd.forEach(p => { if (now - concert.t < p.d) return; const face = Math.atan2(STAGE[0]-p.x, STAGE[1]-p.y);
-    dummy.position.copy(W(p.x + Math.sin(now/520 + p.ph)*0.3, p.y, Math.abs(Math.sin(now/400 + p.ph))*0.3)); dummy.rotation.set(0, face, 0); dummy.scale.set(1,1,1); dummy.updateMatrix(); crowdMesh.setMatrixAt(n, dummy.matrix); crowdMesh.setColorAt(n, tmpColor.set(p.c)); n++; });
+  if (!concert) { crowdMesh.count = armMesh.count = phoneMesh.count = 0; if (fw.length) updateFireworks(0.016); return; }
+  const el = now - concert.t, dt = Math.min(0.05, (now - (concert.last || now))/1000); concert.last = now;
+  // the beat: about 100 bpm, with a heavier hit at the top of every bar
+  const beat = el/600, ph = beat % 1, accent = Math.floor(beat) % 6 === 0 ? 1 : 0.45, hit = Math.pow(Math.max(0, Math.cos(ph*Math.PI*2)), 3);
+  const bang = -(0.12 + 0.45*accent)*hit;
+  rig.head.rotation.z = bang + Math.sin(el/260)*0.06; rig.head.rotation.x = Math.sin(el/700)*0.12;
+  rig.torso.rotation.z = bang*0.35 - 0.12; rig.torso.rotation.x = Math.sin(el/900)*0.05;
+  rig.armL.rotation.z = 1.2 - Math.abs(Math.sin(el/150))*0.35 - hit*0.3*accent; rig.armR.rotation.z = 1.2 - Math.abs(Math.sin(el/150 + 1.3))*0.35 - hit*0.3*accent;
+  rig.armL.rotation.x = Math.sin(el/430)*0.22; rig.armR.rotation.x = Math.sin(el/430 + 2)*0.22;
+  // the hair trails the head and flies on each bang
+  rig.strands.forEach(st => { const target = -rig.head.rotation.z*2.4 - 0.15, acc = (target - st.a)*90 - st.v*9; st.v += acc*dt; st.a += st.v*dt;
+    st.g.rotation.z = st.a; st.g.rotation.x = st.side*(0.15 + hit*0.5*accent) + Math.sin(el/180 + st.ph)*0.12; });
+  // sweeping colored beams that pulse on the beat
+  rig.beams.forEach((b, i) => { b.pv.rotation.z = 0.55 + Math.sin(el/1300 + b.ph)*0.6; b.pv.rotation.x = Math.sin(el/1700 + b.ph*1.3)*0.55; b.cone.material.opacity = 0.1 + hit*0.14; });
+  rig.spot.intensity = 1.3 + hit*0.8*accent;
+  // the crowd: bounce, a cheer as the camera arrives, waves of hands, then phone lights as night falls
+  if (!concert.cheered && el > 2400) { concert.cheered = true; sfx.cheer(); }
+  const cheering = el > 2400 && el < 6500;
+  let n = 0, na = 0, np = 0;
+  concert.crowd.forEach(p => { if (el < p.d) return; const face = Math.atan2(STAGE[0]-p.x, STAGE[1]-p.y), hop = Math.abs(Math.sin(now/300 + p.ph))*0.5*(0.5 + hit);
+    const base = W(p.x + Math.sin(now/520 + p.ph)*0.3, p.y, hop);
+    dummy.position.copy(base); dummy.rotation.set(0, face, 0); dummy.scale.set(1,1,1); dummy.updateMatrix(); crowdMesh.setMatrixAt(n, dummy.matrix); crowdMesh.setColorAt(n, tmpColor.set(p.c)); n++;
+    const wave = Math.sin(p.r/9 - el/380), phoneOn = p.phone && el > p.pd, up = cheering || wave > 0.55 || phoneOn;
+    if (up) { const sx = Math.cos(face), sz = -Math.sin(face);
+      [-1, 1].forEach(side => { if (phoneOn && !cheering && side < 0 && wave <= 0.55) return;
+        dummy.position.set(base.x + sx*0.45*side, base.y + 1.9, base.z + sz*0.45*side); dummy.rotation.set(0, face, side*0.35 + Math.sin(now/240 + p.ph)*0.15); dummy.updateMatrix();
+        armMesh.setMatrixAt(na, dummy.matrix); armMesh.setColorAt(na, tmpColor.set(p.c)); na++; });
+      if (phoneOn) { dummy.position.set(base.x + sx*0.85, base.y + 3.3, base.z + sz*0.85); dummy.rotation.set(0, face, 0.35); dummy.updateMatrix(); phoneMesh.setMatrixAt(np++, dummy.matrix); } } });
   crowdMesh.count = n; crowdMesh.instanceMatrix.needsUpdate = true; if (crowdMesh.instanceColor) crowdMesh.instanceColor.needsUpdate = true;
-  concertGroup.userData.hair.position.x = -3 + Math.sin(now/300)*0.4;
+  armMesh.count = na; armMesh.instanceMatrix.needsUpdate = true; if (armMesh.instanceColor) armMesh.instanceColor.needsUpdate = true;
+  phoneMesh.count = np; phoneMesh.instanceMatrix.needsUpdate = true;
+  // fireworks over the sea once night has fallen
+  if (el > concert.nextFw) { firework(); if (Math.random() < 0.5) setTimeout(() => { if (concert) firework(); }, 350); concert.nextFw = el + 2200 + Math.random()*2600; }
+  updateFireworks(dt);
 }
-function endConcert(){ concert = null; concertBar.hidden = true; concertGroup.visible = false; concertGroup.userData.spot.intensity = 0; music.stop(); goalKey = ''; setHome(false); }
+// during the concert the sky goes from golden hour to night over about half a minute
+function concertSky(){ const el = performance.now() - concert.t; return 0.62 + Math.min(1, el/32000)*0.24; }
+function endConcert(){ concert = null; concertBar.hidden = true; concertGroup.visible = false; rig.spot.intensity = 0; music.stop(); goalKey = ''; setHome(false); }
 
 // ============ SOUND (Web Audio, starts on first tap) ============
 const sfx = (() => {
   let ac = null, master = null, on = true, lastAmb = 0;
+  // iPhones mute Web Audio when the ring/silent switch is on, unless the page is also playing media.
+  // A silent looping <audio> element (and the audioSession hint on newer Safari) keeps the game audible.
+  let keep = null;
+  const keepAlive = () => {
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch(e){}
+    try { if (!keep) { keep = document.createElement('audio'); keep.src = 'data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAPAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA'; keep.loop = true; keep.setAttribute('playsinline', ''); keep.preload = 'auto'; }
+      if (keep.paused) { const p = keep.play(); if (p && p.catch) p.catch(() => {}); } } catch(e){}
+  };
   const wake = () => {
+    if (!on) return;
+    keepAlive();
     if (ac && ac.state === 'closed') ac = null;
     if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); } catch(e){ ac = null; return; } }
-    if (ac.state !== 'running') { try { ac.resume(); } catch(e){} }
+    if (ac.state !== 'running') { const stuck = ac; try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch(e){}
+      setTimeout(() => { if (ac === stuck && ac.state !== 'running') { try { ac.close(); } catch(e){} ac = null; } }, 600); }
     try { const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); } catch(e){}
   };
   const env = (node, t, a, peak, d) => { node.gain.setValueAtTime(0.0001, t); node.gain.exponentialRampToValueAtTime(peak, t + a); node.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
@@ -1451,7 +1648,7 @@ const sfx = (() => {
   const PENT = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
   return {
     wake, get ac(){ return ac; }, get master(){ return master; }, get on(){ return on; },
-    toggle(){ on = !on; return on; },
+    toggle(){ on = !on; if (!on && keep) { try { keep.pause(); } catch(e){} } return on; },
     // a short brush of grass being cut
     mow(){ noise(0.28, 1400, 0.6, 0.35, 0, 'bandpass'); noise(0.22, 3200, 0.8, 0.12, 0.04); tone(95, 'sine', 0.01, 0.06, 0.2, 0, 70); },
     pave(){ const base = 0.9 + Math.random()*0.2;
@@ -1462,6 +1659,10 @@ const sfx = (() => {
     tear(){ noise(0.25, 500, 0.8, 0.7); tone(160, 'sine', 0.005, 0.15, 0.2, 0, 70); },
     tier(n){ const base = n === 2 ? 0 : n === 3 ? 1 : 2; [0, 2, 4].forEach((s, i) => tone(PENT[(base + s) % PENT.length], 'sine', 0.01, 0.09, 0.5, i*0.09)); },
     monument(){ [261.63, 329.63, 392, 493.88, 587.33, 783.99].forEach((f, i) => { tone(f, 'triangle', 0.02, 0.09, 1.4, i*0.11); tone(f*2, 'sine', 0.02, 0.03, 1.0, i*0.11); }); },
+    cheer(){ noise(3.2, 1100, 0.35, 0.22, 0); noise(2.6, 2400, 0.5, 0.1, 0.25); noise(1.6, 700, 0.4, 0.12, 0.1);
+      for (let i = 0; i < 9; i++) { const f = 420 + Math.random()*420, w = Math.random()*1.4; tone(f, 'sawtooth', 0.18, 0.008, 0.6, w, f*1.35); } },
+    boom(){ tone(70, 'sine', 0.005, 0.32, 0.9, 0, 38); noise(0.5, 260, 0.6, 0.35, 0, 'lowpass');
+      for (let i = 0; i < 7; i++) noise(0.04, 3000 + Math.random()*3000, 1.5, 0.05, 0.25 + Math.random()*0.7); },
     ambient(L, t){ if (!ac || !on) return; const now = performance.now();
       if (L.night > 0.6 && now - lastAmb > 900 + Math.random()*2600) { lastAmb = now; const v = 0.03 + Math.random()*0.03; tone(1150, 'sine', 0.005, v, 0.07, 0, 1100); tone(1900, 'sine', 0.005, v, 0.12, 0.13, 2250); }
       else if (t > 0.02 && t < 0.07 && now - lastAmb > 7000) { lastAmb = now; [600, 760, 900, 700].forEach((f,i) => tone(f, 'sawtooth', 0.02, 0.012, 0.18, i*0.16, f*1.1)); } }
@@ -1500,7 +1701,7 @@ let lastHint = 0; function hint(msg){ const n = performance.now(); if (n - lastH
 $('zIn').addEventListener('click', () => zoomBy(0.55));
 $('zOut').addEventListener('click', () => zoomBy(2.2));
 $('zHome').addEventListener('click', () => setHome(false));
-$('soundBtn').addEventListener('click', e => { sfx.wake(); const on = sfx.toggle(); e.currentTarget.textContent = on ? 'Sound on' : 'Sound off'; e.currentTarget.setAttribute('aria-pressed', on); });
+$('soundBtn').addEventListener('click', e => { const on = sfx.toggle(); sfx.wake(); e.currentTarget.textContent = on ? 'Sound on' : 'Sound off'; e.currentTarget.setAttribute('aria-pressed', on); });
 $('devBtn').addEventListener('click', e => { const p = $('devPanel'); p.hidden = !p.hidden; e.currentTarget.setAttribute('aria-expanded', !p.hidden); albumEl.hidden = true; });
 $('albumBtn').addEventListener('click', e => { updateAlbum(); albumEl.hidden = !albumEl.hidden; e.currentTarget.setAttribute('aria-expanded', !albumEl.hidden); $('devPanel').hidden = true; });
 $('helpOk').addEventListener('click', () => { help.hidden = true; sfx.wake(); try { localStorage.setItem(KEY+'-help', '1'); } catch(e){} });
@@ -1528,8 +1729,8 @@ function frame(now){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last)/1000); last = now;
   safe(() => settleTick(now)); safe(() => syncWorld(now)); safe(() => updatePeople(dt, now)); safe(() => updateCats(dt, now));
-  safe(() => updateRings(now)); safe(() => updateBricks(now)); safe(() => updateConcert(now)); safe(() => updateCelebrations(dt, now));
-  safe(() => { const t = dayT(), L = lightAt(t); applyLight(L);
+  safe(() => updateRings(now)); safe(() => updateBricks(now)); safe(() => updateConcert(now)); safe(() => updateFleet(now)); safe(() => updateCelebrations(dt, now));
+  safe(() => { const t = concert ? concertSky() : dayT(), L = lightAt(t); applyLight(L);
     const ph = phaseName(t); if (ph !== lastPhase) { clock.textContent = ph; lastPhase = ph; }
     sfx.ambient(L, t); });
   safe(() => { updateFly(now); controls.update(); clampTarget(); });
