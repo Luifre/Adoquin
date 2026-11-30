@@ -772,13 +772,24 @@ function fpBuilding(f, o){
   const am = new THREE.InstancedMesh(ag, mat('#4A3A30'), arch.length); arch.forEach((w, i) => { d.position.set(w[0], w[1], w[2]); d.rotation.set(0, w[3], 0); d.scale.set(1, 1, 1); d.updateMatrix(); am.setMatrixAt(i, d.matrix); }); g.add(am);
   const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, o.floorH*0.95, 0.9).translate(0, o.floorH*0.47, 0), mat(o.trim), arch.length);
   arch.forEach((w, i) => { d.position.set(w[0] + Math.cos(w[3])*1.8, w[1] - 0.3, w[2] - Math.sin(w[3])*1.8); d.rotation.set(0, w[3], 0); d.updateMatrix(); pm.setMatrixAt(i, d.matrix); }); g.add(pm);   // white pilasters between the arches
+  // the Manicomio's entrance: a white portico under a red dome, on the façade facing El Morro
+  if (o.dome) { let best = null; O.forEach((p, i) => { const q = O[(i+1)%O.length], L = Math.hypot(q[0]-p[0], q[1]-p[1]), mx = (p[0]+q[0])/2, my = (p[1]+q[1])/2, d = Math.hypot(mx-o.dome[0], my-o.dome[1]);
+      if (L > 20 && (!best || d < best.d)) best = {d, mx, my, ux:(q[0]-p[0])/L, uy:(q[1]-p[1])/L}; });
+    if (best) { let nx = best.uy, ny = -best.ux; if ((o.dome[0]-best.mx)*nx + (o.dome[1]-best.my)*ny < 0) { nx = -nx; ny = -ny; }
+      const x = best.mx - c[0], z = best.my - c[1], a = -Math.atan2(best.uy, best.ux) + (nx === best.uy && ny === -best.ux ? Math.PI : 0);   // columns face outward
+      const por = new THREE.Group(); por.position.set(x + nx*1.5, 0, z + ny*1.5); por.rotation.y = a; g.add(por);
+      por.add(box(12, H + 1.5, 4, o.trim, 0, 0, 0)); por.add(box(13, 1.6, 4.6, o.trim, 0, H + 1.5, 0));
+      for (let k = -2; k <= 2; k++) por.add(box(1, H - 1, 1, '#FFFFFF', k*2.6, 0, 2.4));
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 3.2, 18), mat(o.trim)); drum.position.set(0, H + 4.6, -1); por.add(drum);
+      const dm = new THREE.Mesh(new THREE.SphereGeometry(3.6, 18, 10, 0, Math.PI*2, 0, Math.PI/2), mat('#B8322E')); dm.position.set(0, H + 6.2, -1); por.add(dm);
+      const lan = box(1.2, 2.4, 1.2, o.trim, 0, H + 9.6, -1); por.add(lan); } }
   if (o.solar) for (let k = 0; k < o.solar; k++) { const sp = box(7, 0.4, 3.2, '#2B3F5C', -10 + (k % 4)*7.4, H, -8 + Math.floor(k/4)*4.2); g.add(sp); }
   g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   g.position.set(c[0]-OX, f.base, c[1]-OZ); g.visible = false; scene.add(g); return g;
 }
 const ballajaGroup = fpBuilding(FP.ballaja, {floors:3, floorH:6.4, wall:'#EBD29C', trim:'#FAF6EC', roof:'#CFC9BC', court:'#B4573F', fountain:true, solar:8, groundDoors:true});
-const asiloGroup = fpBuilding(FP.asilo, {floors:2, floorH:6.4, wall:'#EFD9A6', trim:'#FAF6EC', roof:'#D4CEC2', court:'#B85E44'});
-const manicomioGroup = fpBuilding(FP.manicomio, {floors:2, floorH:6.2, wall:'#F2E6C6', trim:'#FFFFFF', roof:'#D9D4C8', court:'#B85E44'});
+const asiloGroup = fpBuilding(FP.asilo, {floors:2, floorH:6.8, wall:'#EBBF55', trim:'#FAF6EC', roof:'#D4CEC2', court:'#B85E44'});
+const manicomioGroup = fpBuilding(FP.manicomio, {floors:2, floorH:6.2, wall:'#E9C24E', trim:'#FFFFFF', roof:'#D9D4C8', court:'#B85E44', dome:STAGE});
 // The Plaza del Quinto Centenario: three stone terraces with fountains, stepping down toward the sea
 const quintoGroup = (() => { const g = new THREE.Group(), f = FP.quinto, o = f.outer;
   const clipY = (poly, a, b) => { const cut = (P, y, keepAbove) => { const out = []; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i+1)%P.length], ip = keepAbove ? p[1] >= y : p[1] <= y, iq = keepAbove ? q[1] >= y : q[1] <= y;
