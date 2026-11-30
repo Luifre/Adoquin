@@ -114,7 +114,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 25</span></div>
+  <div class="brand">Adoquín <span class="build">build 26</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -880,6 +880,43 @@ function updatePeople(dt, now){
   peopleMesh.instanceMatrix.needsUpdate = true; headMesh.instanceMatrix.needsUpdate = true; if (peopleMesh.instanceColor) peopleMesh.instanceColor.needsUpdate = true;
 }
 
+// ============ CATS: the gatos of Old San Juan ============
+const NCATS = 20, CAT_COLORS = ['#E08A3C','#2B2622','#F3EEE2','#8C8C8C','#E9D3A8','#8A6A4A','#E08A3C','#2B2622'];
+const catMesh = (() => {
+  const parts = [], add = (w,h,d,x,y,z) => parts.push(new THREE.BoxGeometry(w,h,d).translate(x,y,z).toNonIndexed());
+  add(0.75,0.6,1.5, 0,0.7,0);                                   // body
+  add(0.62,0.55,0.55, 0,1.15,0.85);                             // head
+  add(0.16,0.22,0.12, -0.2,1.5,0.85); add(0.16,0.22,0.12, 0.2,1.5,0.85);   // ears
+  [[-0.25,0.55],[0.25,0.55],[-0.25,-0.55],[0.25,-0.55]].forEach(([x,z]) => add(0.18,0.45,0.18, x,0.22,z)); // legs
+  parts.push(new THREE.BoxGeometry(0.14,0.14,0.9).rotateX(-0.7).translate(0,1.25,-0.95).toNonIndexed());   // tail, held up
+  const g = new THREE.BufferGeometry(), pos = [], nor = [];
+  parts.forEach(p => { pos.push(...p.attributes.position.array); nor.push(...p.attributes.normal.array); });
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({color:'#FFFFFF'}), NCATS); m.castShadow = true; m.count = 0; scene.add(m); return m; })();
+let cats = [];
+function spawnCat(old){
+  const opts = STREETS.filter(st => streetOpen(st) && (S.street[st.id].some(v => v > 0) || st.id === 'caleta')); if (!opts.length) return null;
+  const st = opts[Math.floor(Math.random()*opts.length)];
+  return {st, s: 3 + Math.random()*(st.L-6), v:(Math.random()<.5?-1:1)*(2+Math.random()*2.5), side:(Math.random()<.5?-1:1)*(4+Math.random()*4),
+    c: old ? old.c : CAT_COLORS[Math.floor(Math.random()*CAT_COLORS.length)], sit: 0, ph: Math.random()*6};
+}
+function updateCats(dt, now){
+  if (cats.length < NCATS) { const c = spawnCat(); if (c) cats.push(c); }
+  for (let i = 0; i < cats.length; i++) {
+    let c = cats[i];
+    if (c.sit > 0) c.sit -= dt; else {
+      c.s += c.v*dt; if (c.s < 2 || c.s > c.st.L-2) { c.s = Math.max(2, Math.min(c.st.L-2, c.s)); c.v = -c.v; }
+      if (Math.random() < dt*0.25) c.sit = 2 + Math.random()*6;          // stop to sit, groom, stare at a pigeon
+      if (Math.random() < dt*0.06) c.v = -c.v;
+      if (Math.random() < dt*0.01) { const n = spawnCat(c); if (n) { cats[i] = n; c = n; } } }
+    const q = pointAt(c.st.pts, c.s), dir = Math.sign(c.v), walk = c.sit > 0 ? 0 : Math.abs(Math.sin(now/110 + c.ph))*0.12;
+    dummy.position.copy(W(q.x + q.nx*c.side, q.y + q.ny*c.side, walk));
+    dummy.rotation.set(0, Math.atan2(q.dx*dir, q.dy*dir) + (c.sit > 0 ? 0.9 : 0), 0); dummy.scale.set(1, c.sit > 0 ? 0.85 : 1, 1); dummy.updateMatrix();
+    catMesh.setMatrixAt(i, dummy.matrix); catMesh.setColorAt(i, tmpColor.set(c.c));
+  }
+  catMesh.count = cats.length; catMesh.instanceMatrix.needsUpdate = true; if (catMesh.instanceColor) catMesh.instanceColor.needsUpdate = true;
+}
+
 // ============ SYNC VISUALS WITH STATE ============
 const popping = [];
 const TARGET_H = [1, 1, 1.1, 1.8, 2.4];
@@ -1385,7 +1422,7 @@ $('dBuildAll').addEventListener('click', () => { lots.forEach(l => { if (!lotAva
 $('dFast').addEventListener('click', e => { fastSettle = !fastSettle; e.currentTarget.textContent = `Fast settling: ${fastSettle ? 'on' : 'off'}`; });
 $('dReset').addEventListener('click', () => { $('resetConfirm').hidden = false; });
 $('dResetNo').addEventListener('click', () => { $('resetConfirm').hidden = true; });
-$('dResetYes').addEventListener('click', () => { S = fresh(); people = []; doorT0 = null; lastEra = -1; shownMorro = -1; $('resetConfirm').hidden = true; updateHud(); updateAlbum(); save(); if (concert) endConcert(); toast('A fresh, grassy island.'); });
+$('dResetYes').addEventListener('click', () => { S = fresh(); people = []; cats = []; doorT0 = null; lastEra = -1; shownMorro = -1; $('resetConfirm').hidden = true; updateHud(); updateAlbum(); save(); if (concert) endConcert(); toast('A fresh, grassy island.'); });
 $('startConcert').addEventListener('click', startConcert);
 $('laterConcert').addEventListener('click', () => { finaleModal.hidden = true; toast('The concert waits at El Morro.', 'Tap El Morro\'s lawn any time to start it.'); });
 $('endConcert').addEventListener('click', endConcert);
@@ -1397,7 +1434,7 @@ const safe = fn => { try { fn(); } catch(e) { if (errCount++ < 5) console.error(
 function frame(now){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last)/1000); last = now;
-  safe(() => settleTick(now)); safe(() => syncWorld(now)); safe(() => updatePeople(dt, now));
+  safe(() => settleTick(now)); safe(() => syncWorld(now)); safe(() => updatePeople(dt, now)); safe(() => updateCats(dt, now));
   safe(() => updateRings(now)); safe(() => updateBricks(now)); safe(() => updateConcert(now)); safe(() => updateCelebrations(dt, now));
   safe(() => { const t = dayT(), L = lightAt(t); applyLight(L);
     const ph = phaseName(t); if (ph !== lastPhase) { clock.textContent = ph; lastPhase = ph; }
