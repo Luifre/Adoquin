@@ -137,7 +137,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 52</span></div>
+  <div class="brand">Adoquín <span class="build">build 53</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -751,6 +751,31 @@ const bohioGroup = new THREE.Group(); pdtGroup.add(bohioGroup);   // the Taíno 
     });
   }
 }
+// ============ 1800s ARRABALES: humble wooden houses outside the walls, seen soft and grey ============
+// In the 1800s chapter Puerta de Tierra and the shore across the bay (Cataño, Cangrejos) fill with small
+// shacks of wood and zinc. They're drawn pale, grey and half see-through, like something seen through haze.
+const shantyGroup = new THREE.Group(); shantyGroup.visible = false; scene.add(shantyGroup);
+{ let seed = 53; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  const soft = new THREE.MeshLambertMaterial({color:'#FFFFFF', transparent:true, opacity:0.72, depthWrite:false});
+  const N = 420, body = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), soft, N);
+  const roof = new THREE.InstancedMesh(new THREE.ConeGeometry(0.75, 1, 4).rotateY(Math.PI/4).translate(0, 0.5, 0), soft, N);
+  const WALL = ['#B7BABC', '#A9AEB2', '#C4C5C2', '#9EA3A8', '#B0ADA6'], ROOF = ['#8E9499', '#9A9C9C', '#858B91'];
+  const d = new THREE.Object3D(), c = new THREE.Color(), placed = []; let n = 0;
+  const put = p => { if (n >= N || placed.some(q => dist(p, q) < 11)) return; placed.push(p);
+    const w = 6 + rnd()*3, h = 3.6 + rnd()*1.6, dp = 5 + rnd()*2.5, a = rnd()*Math.PI, v = W(p[0], p[1], 0);
+    d.position.copy(v); d.rotation.set(0, a, 0); d.scale.set(w, h, dp); d.updateMatrix(); body.setMatrixAt(n, d.matrix); body.setColorAt(n, c.set(WALL[Math.floor(rnd()*WALL.length)]));
+    d.position.y = v.y + h; d.scale.set(w*1.15, 2 + rnd()*0.8, dp*1.15); d.updateMatrix(); roof.setMatrixAt(n, d.matrix); roof.setColorAt(n, c.set(ROOF[Math.floor(rnd()*ROOF.length)])); n++; };
+  const barrio = (inside, cx, cy, r, k) => { for (let i = 0, t = 0; i < k*12 && t < k; i++) { const a = rnd()*Math.PI*2, e = Math.sqrt(rnd())*r, p = [cx + Math.cos(a)*e, cy + Math.sin(a)*e*0.6]; if (!inside(p)) continue; const before = n; put(p); if (n > before) t++; } };
+  // Puerta de Tierra: clusters along the islet
+  const inPDT = p => inPoly(p, PDT) && polyDist(p, PDT.concat([PDT[0]])) > 10;
+  const bb = PDT.reduce((b,p)=>({x0:Math.min(b.x0,p[0]),x1:Math.max(b.x1,p[0]),y0:Math.min(b.y0,p[1]),y1:Math.max(b.y1,p[1])}),{x0:1e9,x1:-1e9,y0:1e9,y1:-1e9});
+  for (let i = 0, k = 0; i < 300 && k < 9; i++) { const p = [bb.x0 + rnd()*(bb.x1-bb.x0), bb.y0 + rnd()*(bb.y1-bb.y0)]; if (!inPDT(p)) continue; k++; barrio(inPDT, p[0], p[1], 60 + rnd()*50, 14 + Math.floor(rnd()*12)); }
+  // across the bay: Cataño and the shore of Cangrejos (Santurce), close to the water
+  const nearShore = p => inPoly(p, MAINLAND) && polyDist(p, MAINLAND.concat([MAINLAND[0]])) < 260;
+  [[-66.1175, 18.4435, 160, 60], [-66.1045, 18.4440, 120, 34], [-66.0700, 18.4560, 150, 50], [-66.0560, 18.4540, 130, 40], [-66.0880, 18.4470, 110, 26]]
+    .forEach(([lon, lat, r, k]) => { const p = LL(lon, lat); barrio(nearShore, p[0], p[1], r, k); });
+  body.count = roof.count = n; [body, roof].forEach(m => { m.castShadow = false; m.receiveShadow = false; m.instanceMatrix.needsUpdate = true; shantyGroup.add(m); }); }
+
 // ============ PUENTE DOS HERMANOS (1908–1910): the islet's road to Condado, 308 m across the mouth of the Laguna del Condado ============
 // Position from its published coordinates (18.46028 N, 66.08472 W); it runs from Puerta de Tierra's east tip to Condado.
 { const a = LL(-66.0864, 18.46055), b = LL(-66.08300, 18.45998), A = W(a[0], a[1], 0), B = W(b[0], b[1], 0);
@@ -1443,8 +1468,9 @@ const popping = [];
 const TARGET_H = [1, 1, 1.1, 1.8, 2.4];
 let hovered = null, touching = false, greenKey = '', shownMorro = -1;
 let pdtShown = -1;
-function syncPdt(now){ const e = eraIndex(); if (e === pdtShown) return; const first = pdtShown === -1; pdtShown = e;
-  bohioGroup.visible = e < 1;
+function syncPdt(now){ const e = eraIndex(), ch = curEra(), key = e*10 + Math.min(ch, 2); if (key === pdtShown) return; const first = pdtShown === -1; pdtShown = key;
+  bohioGroup.visible = e < 1 && ch <= 1;   // bohíos in the first chapter
+  const sh = e < 1 && ch >= 2; if (sh !== shantyGroup.visible) { shantyGroup.visible = sh; if (sh && !first) popping.push({obj:shantyGroup, t:now, slow:true}); }   // 1800s arrabales
   metroMesh.count = Math.round(metroMesh.userData.n*[0, 0.3, 0.65, 1][e]);
   for (let k = 1; k <= 3; k++) { const on = e >= k; if (on !== pdtEras[k].visible) { pdtEras[k].visible = on; if (on && !first) popping.push({obj:pdtEras[k], t:now, slow:true}); } } }
 function syncWorld(now){
