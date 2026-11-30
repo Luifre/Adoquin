@@ -137,7 +137,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 37</span></div>
+  <div class="brand">Adoquín <span class="build">build 38</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -264,24 +264,25 @@ const PLAZAS = [
   {id:'cementerio', name:'Cementerio', bonus:'Cementerio Santa María Magdalena', at:P(532.3,161.5), streets:['norzagaray','beneficencia'], type:'cemetery'},
   {id:'quinto', name:'Plaza del Quinto Centenario', bonus:'Tótem Telúrico', at:P(573.9,248.8), streets:['norzagaray','sansebastian','beneficencia'], type:'totem'}
 ];
-const MORRO_SITE = P(374.0, 118.5), LIGHTHOUSE = P(393.1, 113.7), STAGE = P(436, 196);
+const MORRO_SITE = P(374.0, 118.5), LIGHTHOUSE = P(393.1, 113.7), STAGE = P(398, 152);
+const STAGE_DIR = (() => { const c = MORRO.reduce((a,p)=>[a[0]+p[0]/MORRO.length, a[1]+p[1]/MORRO.length],[0,0]), d = [STAGE[0]-c[0], STAGE[1]-c[1]], n = Math.hypot(...d); return [d[0]/n, d[1]/n]; })();   // from the fort out toward the crowd
 
 // The rest of Puerto Rico (lon, lat), for context only
 const MAINLAND = [[-66.075,18.458],[-66.05,18.456],[-66.02,18.452],[-66.00,18.450],[-65.96,18.447],[-65.93,18.445],[-65.88,18.437],[-65.83,18.425],[-65.78,18.410],[-65.73,18.395],[-65.68,18.385],[-65.64,18.372],[-65.615,18.385],[-65.62,18.34],[-65.63,18.31],[-65.60,18.26],[-65.64,18.22],[-65.70,18.20],[-65.74,18.16],[-65.76,18.12],[-65.80,18.07],[-65.83,18.03],[-65.88,17.99],[-65.94,17.97],[-66.00,17.96],[-66.06,17.965],[-66.13,17.94],[-66.20,17.945],[-66.28,17.95],[-66.40,17.955],[-66.50,17.97],[-66.61,17.975],[-66.70,17.985],[-66.78,18.00],[-66.85,17.97],[-66.91,17.955],[-67.00,17.95],[-67.10,17.945],[-67.19,17.93],[-67.20,17.97],[-67.18,18.02],[-67.19,18.08],[-67.19,18.12],[-67.16,18.17],[-67.17,18.21],[-67.19,18.285],[-67.235,18.33],[-67.265,18.36],[-67.23,18.385],[-67.20,18.39],[-67.17,18.42],[-67.16,18.46],[-67.14,18.505],[-67.08,18.515],[-67.02,18.515],[-66.95,18.495],[-66.88,18.49],[-66.80,18.485],[-66.72,18.48],[-66.64,18.485],[-66.55,18.49],[-66.46,18.49],[-66.38,18.49],[-66.30,18.485],[-66.25,18.475],[-66.20,18.465],[-66.16,18.47],[-66.134,18.466],[-66.128,18.456],[-66.120,18.448],[-66.112,18.440],[-66.100,18.436],[-66.090,18.438],[-66.086,18.446],[-66.082,18.452],[-66.078,18.455]].map(p => LL(p[0], p[1]));
 const HILLS = [[-66.95,18.20,9000,1500],[-66.80,18.18,10000,1900],[-66.65,18.17,10000,2100],[-66.50,18.16,9000,2000],[-66.35,18.15,8000,1700],[-66.20,18.10,8000,1500],[-66.05,18.08,7000,1200],[-65.79,18.30,7000,1900],[-66.60,18.37,9000,600],[-66.85,18.39,8000,500],[-65.95,18.18,6000,900]];
 const REGION_LABELS = [
-  {t:'Puerto Rico', at:LL(-66.45,18.24), cls:'region big', min:9000},
-  {t:'Océano Atlántico', at:LL(-66.40,18.62), cls:'region sea', min:9000},
-  {t:'Mar Caribe', at:LL(-66.40,17.80), cls:'region sea', min:9000},
-  {t:'El Yunque', at:LL(-65.79,18.30), cls:'region', min:12000},
-  {t:'Ponce', at:LL(-66.61,18.01), cls:'region', min:14000},
-  {t:'Mayagüez', at:LL(-67.14,18.20), cls:'region', min:14000},
-  {t:'Arecibo', at:LL(-66.72,18.46), cls:'region', min:14000},
-  {t:'Vieques', at:LL(-65.43,18.12), cls:'region', min:14000},
-  {t:'Culebra', at:LL(-65.29,18.315), cls:'region', min:14000},
+  // {t:'Puerto Rico', at:LL(-66.45,18.24), cls:'region big', min:9000},   (under the clouds)
+  // {t:'Océano Atlántico', at:LL(-66.40,18.62), cls:'region sea', min:9000},   (under the clouds)
+  // {t:'Mar Caribe', at:LL(-66.40,17.80), cls:'region sea', min:9000},   (under the clouds)
+  // {t:'El Yunque', at:LL(-65.79,18.30), cls:'region', min:12000},   (under the clouds)
+  // {t:'Ponce', at:LL(-66.61,18.01), cls:'region', min:14000},   (under the clouds)
+  // {t:'Mayagüez', at:LL(-67.14,18.20), cls:'region', min:14000},   (under the clouds)
+  // {t:'Arecibo', at:LL(-66.72,18.46), cls:'region', min:14000},   (under the clouds)
+  // {t:'Vieques', at:LL(-65.43,18.12), cls:'region', min:14000},   (under the clouds)
+  // {t:'Culebra', at:LL(-65.29,18.315), cls:'region', min:14000},   (under the clouds)
   {t:'Viejo San Juan', at:P(700,320), cls:'region', min:2600},
-  {t:'Bahía de San Juan', at:LL(-66.112,18.452), cls:'region sea', min:1800, max:30000},
-  {t:'Cataño', at:LL(-66.118,18.443), cls:'region', min:2600, max:30000},
+  // {t:'Bahía de San Juan', at:LL(-66.112,18.452), cls:'region sea', min:1800, max:30000},   (under the clouds)
+  // {t:'Cataño', at:LL(-66.118,18.443), cls:'region', min:2600, max:30000},   (under the clouds)
   {t:'Puerta de Tierra', at:P(1330,300), cls:'region', min:1800, max:20000}
 ];
 
@@ -648,11 +649,12 @@ const moon = new THREE.DirectionalLight('#8FA6E0', 0); moon.position.set(-300, 4
 // Sea and the rest of Puerto Rico (context only: no shadows, no interaction)
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000000, 4000000), new THREE.MeshLambertMaterial({color:'#3F96AA'}));
 sea.rotation.x = -Math.PI/2; sea.position.y = -3; sea.receiveShadow = true; scene.add(sea);
-const mainGroup = new THREE.Group(); scene.add(mainGroup);
+const mainGroup = new THREE.Group(); scene.add(mainGroup); mainGroup.visible = false;   // the rest of Puerto Rico: hidden under the clouds
+const pdtGroup = new THREE.Group(); scene.add(pdtGroup);   // Puerta de Tierra, part of the isleta, stays in view
 { const noShadow = m => { m.castShadow = false; m.receiveShadow = false; return m; };
   mainGroup.add(noShadow(flat(grow(MAINLAND, 1.004), '#E6F2F2', -2.9)));
   mainGroup.add(noShadow(extrude(MAINLAND, 3, '#86BD5C', -3)));
-  mainGroup.add(noShadow(extrude(PDT, 3, '#86BD5C', -3)));
+  pdtGroup.add(noShadow(flat(grow(PDT, 1.01), '#E6F2F2', -2.9))); pdtGroup.add(noShadow(extrude(PDT, 3, '#86BD5C', -3)));
   const ell = (lon, lat, rx, ry) => { const c = LL(lon, lat), pts = []; for (let i = 0; i < 28; i++) { const a = i/28*Math.PI*2; pts.push([c[0] + Math.cos(a)*rx*(1 + 0.12*Math.sin(a*3)), c[1] + Math.sin(a)*ry]); } return pts; };
   mainGroup.add(noShadow(extrude(ell(-65.43, 18.12, 0.17*39403*SC, 0.035*41269*SC), 3, '#86BD5C', -3)));
   mainGroup.add(noShadow(extrude(ell(-65.29, 18.315, 0.05*39403*SC, 0.022*41269*SC), 3, '#86BD5C', -3)));
@@ -666,7 +668,7 @@ const mainGroup = new THREE.Group(); scene.add(mainGroup);
     // meadow patches in a lighter green
     for (let i = 0, k = 0; i < 400 && k < 14; i++) { const c = [bb.x0 + rnd()*(bb.x1-bb.x0), bb.y0 + rnd()*(bb.y1-bb.y0)]; if (!inside(c, 40)) continue; k++;
       const r = 25 + rnd()*40, pts = []; for (let j = 0; j < 14; j++) { const a = j/14*Math.PI*2; pts.push([c[0] + Math.cos(a)*r*(1 + 0.25*Math.sin(a*3 + i)), c[1] + Math.sin(a)*r*0.7]); }
-      mainGroup.add(noShadow(flat(pts, k % 2 ? '#9BCB6C' : '#7FB257', 0.05))); }
+      pdtGroup.add(noShadow(flat(pts, k % 2 ? '#9BCB6C' : '#7FB257', 0.05))); }
     // bushes and palms
     const bush = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), mat('#4F8F3E'), 260); let nb = 0;
     const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35, 0.5, 1, 6).translate(0, 0.5, 0), mat('#8A6A4A'), 70);
@@ -675,7 +677,7 @@ const mainGroup = new THREE.Group(); scene.add(mainGroup);
       if (np < 70 && rnd() < 0.3) { const h = 14 + rnd()*10; d.position.copy(W(p[0], p[1], 0)); d.rotation.set(rnd()*0.12, 0, rnd()*0.12); d.scale.set(1, h, 1); d.updateMatrix(); trunk.setMatrixAt(np, d.matrix);
         d.position.y += h; d.rotation.set(0, rnd()*3, 0); d.scale.set(6.5, 3, 6.5); d.updateMatrix(); frond.setMatrixAt(np, d.matrix); np++; }
       else if (nb < 260) { const r = 2 + rnd()*3.5; d.position.copy(W(p[0], p[1], r*0.3)); d.rotation.set(0, 0, 0); d.scale.set(r, r*0.7, r); d.updateMatrix(); bush.setMatrixAt(nb++, d.matrix); } }
-    bush.count = nb; trunk.count = np; frond.count = np; mainGroup.add(bush); mainGroup.add(trunk); mainGroup.add(frond);
+    bush.count = nb; trunk.count = np; frond.count = np; pdtGroup.add(bush); pdtGroup.add(trunk); pdtGroup.add(frond);
     // three yucayeques (villages), each a ring of bohíos around a swept batey
     const hutWall = mat('#C9A46A'), hutRoof = mat('#A9834A'), dark = mat('#3A2A22');
     const bohio = () => { const g = new THREE.Group();
@@ -685,13 +687,13 @@ const mainGroup = new THREE.Group(); scene.add(mainGroup);
       const door = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3, 0.4).translate(0, 1.5, 4.25), dark); g.add(door); return g; };
     [[1140, 300], [1330, 330], [1560, 420]].map(q => P(...q)).forEach((c, v) => {
       if (!inside(c, 20)) return;
-      mainGroup.add(noShadow(flat(Array.from({length:18}, (_, j) => [c[0] + Math.cos(j/18*Math.PI*2)*30, c[1] + Math.sin(j/18*Math.PI*2)*22]), '#D9C7A0', 0.08)));   // batey
+      pdtGroup.add(noShadow(flat(Array.from({length:18}, (_, j) => [c[0] + Math.cos(j/18*Math.PI*2)*30, c[1] + Math.sin(j/18*Math.PI*2)*22]), '#D9C7A0', 0.08)));   // batey
       const n = 5 + v;
       for (let j = 0; j < n; j++) { const a = j/n*Math.PI*2 + rnd()*0.3, rr = 42 + rnd()*12, p = [c[0] + Math.cos(a)*rr, c[1] + Math.sin(a)*rr*0.75]; if (!inside(p, 8)) continue;
-        const h = bohio(); h.position.copy(W(p[0], p[1], 0)); h.rotation.y = Math.atan2(c[0]-p[0], c[1]-p[1]); h.scale.setScalar(0.9 + rnd()*0.35); mainGroup.add(h); }
+        const h = bohio(); h.position.copy(W(p[0], p[1], 0)); h.rotation.y = Math.atan2(c[0]-p[0], c[1]-p[1]); h.scale.setScalar(0.9 + rnd()*0.35); pdtGroup.add(h); }
       // the caney: the cacique's larger, rectangular house
       const cy = new THREE.Group(); cy.add(box(16, 5, 9, null, 0, 0, 0, hutWall)); [-1, 1].forEach(sd => { const r = new THREE.Mesh(new THREE.BoxGeometry(18, 0.7, 6.4), hutRoof); r.position.set(0, 7.2, sd*2.6); r.rotation.x = sd*0.62; r.castShadow = true; cy.add(r); });
-      const cp = [c[0] + 70, c[1] - 6]; if (inside(cp, 10)) { cy.position.copy(W(cp[0], cp[1], 0)); cy.rotation.y = 0.3; mainGroup.add(cy); }
+      const cp = [c[0] + 70, c[1] - 6]; if (inside(cp, 10)) { cy.position.copy(W(cp[0], cp[1], 0)); cy.rotation.y = 0.3; pdtGroup.add(cy); }
     });
   }
 }
@@ -700,7 +702,35 @@ const metroMat = toon({color:'#ECE6DA', emissive:'#F6C76A', emissiveIntensity:0}
 { const N = 900, mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), metroMat, N); let n = 0, seed = 11; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647; const d = new THREE.Object3D();
   for (let i = 0; i < 6000 && n < N; i++) { const lon = -66.13 + rnd()*0.15, lat = 18.38 + rnd()*0.08, p = LL(lon, lat); if (!inPoly(p, MAINLAND)) continue;
     const near = Math.max(0, 1 - Math.hypot(lon + 66.06, lat - 18.43)/0.07); const h = 10 + rnd()*30 + near*rnd()*140; d.position.copy(W(p[0], p[1], 0)); d.rotation.y = rnd()*0.4; d.scale.set(14 + rnd()*26, h, 14 + rnd()*26); d.updateMatrix(); mesh.setMatrixAt(n++, d.matrix); }
-  mesh.count = n; scene.add(mesh); }
+  mesh.count = n; mesh.visible = false; scene.add(mesh); }
+
+// ============ CLOUDS: the isleta floats in a sea of cloud; whatever lies beyond it stays a mystery ============
+const CLOUD = (() => {
+  const cx = 1102.85*SC - OX, cz = 343.9*SC - OZ, rx = 1080*SC, rz = 470*SC, Y = 115, SZ = 16000;
+  // a cloud deck with a soft oval opening over the isleta, painted on a canvas
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const x = cv.getContext('2d'); let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  x.fillStyle = 'rgba(255,255,255,0.93)'; x.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 2600; i++) { const px = rnd()*1024, py = rnd()*1024, r = 6 + rnd()*34, g = x.createRadialGradient(px, py, 0, px, py, r);
+    const sh = rnd() < 0.5 ? '255,255,255' : '226,232,240'; g.addColorStop(0, `rgba(${sh},0.55)`); g.addColorStop(1, `rgba(${sh},0)`); x.fillStyle = g; x.fillRect(px-r, py-r, 2*r, 2*r); }
+  const k = 1024/SZ; x.save(); x.globalCompositeOperation = 'destination-out'; x.translate(512, 512); x.scale(rx*k, rz*k);
+  const hole = x.createRadialGradient(0, 0, 0, 0, 0, 1); hole.addColorStop(0, 'rgba(0,0,0,1)'); hole.addColorStop(0.86, 'rgba(0,0,0,1)'); hole.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = hole; x.beginPath(); x.arc(0, 0, 1, 0, Math.PI*2); x.fill(); x.restore();
+  // ragged edge: puffs nibbling into the opening
+  for (let i = 0; i < 160; i++) { const a = rnd()*Math.PI*2, e = 0.9 + rnd()*0.16, px = 512 + Math.cos(a)*rx*k*e, py = 512 + Math.sin(a)*rz*k*e, r = 8 + rnd()*16, g = x.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(px-r, py-r, 2*r, 2*r); }
+  const tex = new THREE.CanvasTexture(cv);
+  const g = new THREE.Group(); g.position.set(cx, Y, cz); scene.add(g);
+  const near = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SZ), new THREE.MeshLambertMaterial({map:tex, transparent:true, depthWrite:false})); near.rotation.x = -Math.PI/2; g.add(near);
+  const far = (() => { const sh = new THREE.Shape(); const B = 900000; sh.moveTo(-B, -B); sh.lineTo(B, -B); sh.lineTo(B, B); sh.lineTo(-B, B); sh.lineTo(-B, -B);
+    const hp = new THREE.Path(); const h = SZ/2 - 1; hp.moveTo(-h, -h); hp.lineTo(-h, h); hp.lineTo(h, h); hp.lineTo(h, -h); hp.lineTo(-h, -h); sh.holes.push(hp);
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshLambertMaterial({color:'#F2F5F8', transparent:true, opacity:0.93, depthWrite:false})); m.rotation.x = -Math.PI/2; return m; })(); g.add(far);
+  // a soft wall of cumulus around the opening, so even a low camera can't see past the clouds
+  const N = 260, puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({color:'#FFFFFF', flatShading:true}), N), d = new THREE.Object3D();
+  for (let i = 0; i < N; i++) { const a = i/N*Math.PI*2 + rnd()*0.03, e = 1.02 + rnd()*0.22, r = 70 + rnd()*110;
+    d.position.set(Math.cos(a)*rx*e, -Y + r*0.35 + rnd()*90, Math.sin(a)*rz*e); d.scale.set(r*(1.2 + rnd()*0.6), r*(0.55 + rnd()*0.3), r); d.rotation.set(0, rnd()*3, 0); d.updateMatrix(); puffs.setMatrixAt(i, d.matrix); }
+  g.add(puffs);
+  return {g, near, far, puffs};
+})();
 
 // The isleta: starts as an untouched grassy island
 scene.add(flat(grow(ISLAND, 1.035), '#E6F2F2', -2.9));
@@ -716,7 +746,7 @@ const island = (() => { const {nx, nz, cell, x0, z0} = TERRAIN, pos = new Float3
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshToonMaterial({gradientMap:toonRamp, vertexColors:true, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1}));
   m.receiveShadow = true; m.castShadow = true; scene.add(m); return m; })();
-{ const r = new THREE.Mesh(ribbon(MORRO_ROAD, 4, 0.25), mat('#E8DCC4')); r.receiveShadow = true; scene.add(r); }
+{ const r = new THREE.Mesh(ribbon(MORRO_ROAD, 4, 0.5), mat('#E8DCC4')); r.receiveShadow = true; scene.add(r); }
 const GATE = P(556.3, 355.3);
 const wallStubs = new THREE.Group(), wallRest = new THREE.Group(); scene.add(wallStubs); scene.add(wallRest);
 function wallPiece(p, q){ const A = W(...p), B = W(...q), len = Math.hypot(B.x-A.x, B.z-A.z); if (len < 1) return null; const lo = Math.min(A.y, B.y), hgt = 7 + Math.abs(A.y - B.y); const m = box(len+2, hgt, 4, '#8A7D6B'); m.position.set((A.x+B.x)/2, lo - 1 + hgt/2, (A.z+B.z)/2); m.rotation.y = -Math.atan2(B.z-A.z, B.x-A.x); return m; }
@@ -844,10 +874,10 @@ STREETS.forEach(st => {
   const seg = st.L/st.taps; st.stretch = []; st.walk = []; st.samples = [];
   for (let i = 0; i < st.taps; i++) {
     const pts = []; for (let s = i*seg; s <= (i+1)*seg + 0.01; s += Math.max(1.5, seg/5)) { const q = pointAt(st.pts, Math.min(s, (i+1)*seg)); pts.push([q.x, q.y]); }
-    const g = ribbon(pts, 10, 0.4);
+    const g = ribbon(pts, 10, 1.1);
     const nv = g.attributes.position.count/2, uv = []; for (let k = 0; k < nv; k++) { const u = k/(nv-1)*seg/8; uv.push(u, 0, u, 1.25); } g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     const m = new THREE.Mesh(g, suggestMat); m.receiveShadow = true; m.userData = {kind:'stretch', st, i}; scene.add(m); st.stretch.push(m); stretchMeshes.push(m);
-    const w = new THREE.Mesh(ribbon(pts, 18, 0.28), walkMat); w.receiveShadow = true; w.visible = false; scene.add(w); st.walk.push(w);
+    const w = new THREE.Mesh(ribbon(pts, 18, 0.45), walkMat); w.receiveShadow = true; w.visible = false; scene.add(w); st.walk.push(w);
     st.samples.push(pts);
   }
 });
@@ -872,7 +902,7 @@ lots.forEach(l => {
   const o = new THREE.Mesh(new THREE.PlaneGeometry(13, 11), plotMat); o.rotation.x = -Math.PI/2; o.rotation.z = ang; o.position.copy(W(l.x, l.y, 0.09)); o.receiveShadow = true; o.visible = false; scene.add(o);
   const p = new THREE.Mesh(new THREE.PlaneGeometry(17, 15), patioMat); p.rotation.x = -Math.PI/2; p.rotation.z = ang; p.position.copy(W(l.x, l.y, 0.08)); p.receiveShadow = true; p.visible = false; scene.add(p);
   { const gx = (ground(l.x+4, l.y) - ground(l.x-4, l.y))/8, gz = (ground(l.x, l.y+4) - ground(l.x, l.y-4))/8, q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-gx, 1, -gz).normalize());
-    [o, p].forEach(m => { m.quaternion.premultiply(q); m.position.y += 0.25; }); }   // lawn plots lie on the slope
+    [o, p].forEach(m => { m.quaternion.premultiply(q); m.position.y += 0.45; }); p.position.y += 0.3; }   // lawn plots lie on the slope; patios sit clear of the sidewalk where they overlap
   l.target = t; l.outline = o; l.patio = p; l.group = null; l.shown = -1; l.ang = ang; l.avail = null;
 });
 
@@ -1529,7 +1559,7 @@ function updateCelebrations(dt, now){
     b.m.material.opacity = 0.55*Math.sin(Math.min(1, k)*Math.PI); b.m.scale.set(1 + k*0.4, 0.3 + Math.min(1, k*3)*0.7, 1 + k*0.4); b.m.rotation.y = now/500; }
 }
 function visit(at, height=150){ const t = W(at[0], at[1], 0); flyTo(t.clone().add(new THREE.Vector3(60, height, 150)), t, 1300); }
-function flyToMorro(){ const t = W(...STAGE, 0); flyTo(t.clone().add(new THREE.Vector3(40, 330, 240)), t, 1400); burst(STAGE); beam(STAGE); }
+function flyToMorro(){ const t = W(...STAGE, 0); flyTo(t.clone().add(new THREE.Vector3(STAGE_DIR[0]*300, 260, STAGE_DIR[1]*300)), t, 1400); burst(STAGE); beam(STAGE); }
 let postalQueue = [], postalOpen = false, postalDoneCbs = [], pendingPostals = 0;
 function celebrate(key, at, amount){
   if (!concert) visit(at);
@@ -1700,7 +1730,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && closeCurre
 
 // ============ FINALE: THE CONCERT ============
 let concert = null;
-const crowdMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 2.2, 0.9).translate(0, 1.1, 0), new THREE.MeshLambertMaterial({color:'#FFFFFF'}), 1000); crowdMesh.count = 0; scene.add(crowdMesh);
+const crowdMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 2.2, 0.9).translate(0, 1.1, 0), new THREE.MeshLambertMaterial({color:'#FFFFFF'}), 9000); crowdMesh.count = 0; scene.add(crowdMesh);
 const concertGroup = new THREE.Group(); concertGroup.visible = false; scene.add(concertGroup);
 const rig = {};
 { const G = concertGroup;
@@ -1728,20 +1758,20 @@ const rig = {};
     const h = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45).translate(0, -2.15, 0), mat('#C98E6B')); g.add(h); return g; };
   const armL = arm(-0.95), armR = arm(0.95);
   // a lighting truss behind the piano with four sweeping colored beams
-  G.add(box(0.8, 17, 0.8, '#3A3A3A', 8, 1.4, -7.4)); G.add(box(0.8, 17, 0.8, '#3A3A3A', 8, 1.4, 7.4)); G.add(box(0.9, 0.9, 15.6, '#3A3A3A', 8, 18, 0));
+  G.add(box(0.8, 17, 0.8, '#3A3A3A', -9.5, 1.4, -7.4)); G.add(box(0.8, 17, 0.8, '#3A3A3A', 9.5, 1.4, -7.4)); G.add(box(19.8, 0.9, 0.9, '#3A3A3A', 0, 18, -7.4));   // the lighting truss runs along the back of the stage
   const beams = ['#FF5FA2', '#4FD6FF', '#FFC94F', '#A77BFF'].map((c, i) => {
-    const pv = new THREE.Group(); pv.position.set(8, 18.2, -5.4 + i*3.6); G.add(pv);
+    const pv = new THREE.Group(); pv.position.set(-7.2 + i*4.8, 18.2, -7.4); G.add(pv);
     pv.add(box(1.1, 1.1, 1.1, '#1E1E1E', 0, -0.6, 0));
     const cone = new THREE.Mesh(new THREE.ConeGeometry(9, 70, 18, 1, true).translate(0, -35, 0),
       new THREE.MeshBasicMaterial({color:c, transparent:true, opacity:0.16, depthWrite:false, side:THREE.DoubleSide, blending:THREE.AdditiveBlending}));
     pv.add(cone); return {pv, cone, ph:i*1.7}; });
   const spot = new THREE.PointLight('#FFE2A8', 0, 120); spot.position.set(0, 20, 6); G.add(spot);
   Object.assign(rig, {torso, head, strands, armL, armR, beams, spot});
-  G.scale.setScalar(1.5); G.position.copy(W(...STAGE, 0)); G.rotation.y = 0.9; }
+  G.scale.setScalar(1.5); G.position.copy(W(...STAGE, 0)); G.rotation.y = Math.atan2(STAGE_DIR[0], STAGE_DIR[1]); }   // the stage's front (+z) faces the crowd, the truss backs onto El Morro, and the pianist is seen side-on
 // raised arms, phone lights and fireworks for the crowd
-const NCROWD = 1000;
-const armMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 1.3, 0.3).translate(0, 0.65, 0), new THREE.MeshLambertMaterial({color:'#FFFFFF'}), NCROWD*2); armMesh.count = 0; scene.add(armMesh);
-const phoneMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.8, 0.2), new THREE.MeshBasicMaterial({color:'#FFF4C8'}), NCROWD); phoneMesh.count = 0; scene.add(phoneMesh);
+const NCROWD = 9000, NARMS = 2600;   // the whole lawn fills; the nearest few thousand raise their hands
+const armMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 1.3, 0.3).translate(0, 0.65, 0), new THREE.MeshLambertMaterial({color:'#FFFFFF'}), NARMS*2); armMesh.count = 0; scene.add(armMesh);
+const phoneMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.8, 0.2), new THREE.MeshBasicMaterial({color:'#FFF4C8'}), NARMS); phoneMesh.count = 0; scene.add(phoneMesh);
 const FW_MAX = 900, fwMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), new THREE.MeshBasicMaterial({color:'#FFFFFF', transparent:true, opacity:0.95, depthWrite:false, blending:THREE.AdditiveBlending}), FW_MAX);
 fwMesh.count = 0; fwMesh.frustumCulled = false; scene.add(fwMesh);
 const fw = []; const FW_COLORS = ['#FF5FA2','#4FD6FF','#FFC94F','#A77BFF','#7CFF8A','#FFFFFF'];
@@ -1762,9 +1792,15 @@ function updateFireworks(dt){
 function startConcert(){
   finaleModal.hidden = true; concertBar.hidden = false; help.hidden = true; hideGoalCard('instant'); goalPill.hidden = true;
   const crowd = [], lb = LAWN.reduce((b,p)=>({x0:Math.min(b.x0,p[0]),x1:Math.max(b.x1,p[0]),y0:Math.min(b.y0,p[1]),y1:Math.max(b.y1,p[1])}),{x0:1e9,x1:-1e9,y0:1e9,y1:-1e9});
-  for (let i = 0; i < NCROWD; i++) { let p = null; for (let k = 0; k < 40; k++) { const q = [lb.x0 + Math.random()*(lb.x1-lb.x0), lb.y0 + Math.random()*(lb.y1-lb.y0)]; if (inPoly(q, LAWN) && !inPoly(q, MORRO) && !FOOTPRINTS.some(fp => inPoly(q, fp)) && dist(q, STAGE) > 16 && dist(q, STAGE) < 190) { p = q; break; } } if (p) crowd.push({x:p[0], y:p[1], c:ERAS[3].people[i % ERAS[3].people.length], ph:Math.random()*6, d:Math.random()*2500, phone:Math.random() < 0.4, pd:14000 + Math.random()*14000, r:dist(p, STAGE)}); }
+  { const step = 2.15, cells = [];
+    for (let x = lb.x0; x < lb.x1; x += step) for (let y = lb.y0; y < lb.y1; y += step) { const q = [x + (Math.random()-0.5)*1.2, y + (Math.random()-0.5)*1.2], dx = q[0]-STAGE[0], dy = q[1]-STAGE[1], r = Math.hypot(dx, dy);
+      if (r < 18 || (dx*STAGE_DIR[0] + dy*STAGE_DIR[1]) < r*0.1) continue;   // not on the stage, not behind it
+      if (!inPoly(q, LAWN) || inPoly(q, MORRO) || FOOTPRINTS.some(fp => inPoly(q, fp)) || polyDist(q, MORRO_ROAD) < 1.6) continue;
+      cells.push({q, r}); }
+    cells.sort((A, B) => A.r - B.r);
+    cells.slice(0, NCROWD).forEach(({q, r}, i) => crowd.push({x:q[0], y:q[1], c:ERAS[3].people[i % ERAS[3].people.length], ph:Math.random()*6, d:Math.min(4500, r*9) + Math.random()*600, phone:Math.random() < 0.4, pd:14000 + Math.random()*14000, r, arms:i < NARMS})); }
   concert = {t:performance.now(), crowd, cheered:false, nextFw:30000}; concertGroup.visible = true; rig.spot.intensity = 1.6;
-  const t = W(...STAGE, 0); flyTo(t.clone().add(new THREE.Vector3(40, 330, 240)), t, 2600); music.play();
+  const t = W(...STAGE, 0); flyTo(t.clone().add(new THREE.Vector3(STAGE_DIR[0]*300, 240, STAGE_DIR[1]*300)), t, 2600); music.play();
 }
 function updateConcert(now){
   if (!concert) { crowdMesh.count = armMesh.count = phoneMesh.count = 0; if (fw.length) updateFireworks(0.016); return; }
@@ -1781,7 +1817,7 @@ function updateConcert(now){
   rig.strands.forEach(st => { const target = -rig.head.rotation.z*2.4 - 0.15, acc = (target - st.a)*90 - st.v*9; st.v += acc*dt; st.a += st.v*dt;
     st.g.rotation.z = st.a; st.g.rotation.x = st.side*(0.15 + hit*0.5*accent) + Math.sin(el/180 + st.ph)*0.12; });
   // sweeping colored beams that pulse on the beat
-  rig.beams.forEach((b, i) => { b.pv.rotation.z = 0.55 + Math.sin(el/1300 + b.ph)*0.6; b.pv.rotation.x = Math.sin(el/1700 + b.ph*1.3)*0.55; b.cone.material.opacity = 0.1 + hit*0.14; });
+  rig.beams.forEach((b, i) => { b.pv.rotation.x = -0.6 + Math.sin(el/1700 + b.ph*1.3)*0.35; b.pv.rotation.z = Math.sin(el/1300 + b.ph)*0.6; b.cone.material.opacity = 0.1 + hit*0.14; });
   rig.spot.intensity = 1.3 + hit*0.8*accent;
   // the crowd: bounce, a cheer as the camera arrives, waves of hands, then phone lights as night falls
   if (!concert.cheered && el > 2400) { concert.cheered = true; sfx.cheer(); }
@@ -1790,7 +1826,7 @@ function updateConcert(now){
   concert.crowd.forEach(p => { if (el < p.d) return; const face = Math.atan2(STAGE[0]-p.x, STAGE[1]-p.y), hop = Math.abs(Math.sin(now/300 + p.ph))*0.5*(0.5 + hit);
     const base = W(p.x + Math.sin(now/520 + p.ph)*0.3, p.y, hop);
     dummy.position.copy(base); dummy.rotation.set(0, face, 0); dummy.scale.set(1,1,1); dummy.updateMatrix(); crowdMesh.setMatrixAt(n, dummy.matrix); crowdMesh.setColorAt(n, tmpColor.set(p.c)); n++;
-    const wave = Math.sin(p.r/9 - el/380), phoneOn = p.phone && el > p.pd, up = cheering || wave > 0.55 || phoneOn;
+    const wave = Math.sin(p.r/9 - el/380), phoneOn = p.phone && el > p.pd, up = p.arms && (cheering || wave > 0.55 || phoneOn);
     if (up) { const sx = Math.cos(face), sz = -Math.sin(face);
       [-1, 1].forEach(side => { if (phoneOn && !cheering && side < 0 && wave <= 0.55) return;
         dummy.position.set(base.x + sx*0.45*side, base.y + 1.9, base.z + sz*0.45*side); dummy.rotation.set(0, face, side*0.35 + Math.sin(now/240 + p.ph)*0.15); dummy.updateMatrix();
