@@ -137,7 +137,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 39</span></div>
+  <div class="brand">Adoquín <span class="build">build 40</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -707,19 +707,21 @@ const metroMat = toon({color:'#ECE6DA', emissive:'#F6C76A', emissiveIntensity:0}
 // ============ CLOUDS: scattered cumulus drifting over the rest of Puerto Rico ============
 // You can still make out the island's shape and its towns, but never quite what is on the ground. The isleta stays clear.
 const CLOUD = (() => {
-  const cx = 1102.85*SC - OX, cz = 343.9*SC - OZ, rx = 1080*SC, rz = 470*SC;   // the clear oval over Old San Juan and Puerta de Tierra
+  // the clear sky: Old San Juan, Puerta de Tierra, the bay, Cataño and the shore around them
+  const cx = 1102.85*SC - OX, cz = 520*SC - OZ, rx = 1700*SC, rz = 1050*SC;
   const clear = (x, z, pad) => ((x-cx)/(rx + pad))**2 + ((z-cz)/(rz + pad))**2 < 1;
   let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
   const geo = new THREE.IcosahedronGeometry(1, 2), d = new THREE.Object3D(), g = new THREE.Group(); scene.add(g);
   const make = (n, mat) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; g.add(m); return m; };
-  const white = make(1400, new THREE.MeshLambertMaterial({color:'#FFFFFF', flatShading:true}));
-  const grey = make(700, new THREE.MeshLambertMaterial({color:'#E4E8EE', flatShading:true}));
-  const puff = (x, y, z, r) => { const m = rnd() < 0.7 ? white : grey; if (m.count >= m.instanceMatrix.count) return;
+  const soft = c => new THREE.MeshLambertMaterial({color:c, flatShading:true, transparent:true, opacity:0.5, depthWrite:false});   // half see-through
+  const white = make(1400, soft('#FFFFFF'));
+  const grey = make(700, soft('#E4E8EE'));
+  const puff = (x, y, z, r) => { if (clear(x, z, r*1.7)) return; const m = rnd() < 0.7 ? white : grey; if (m.count >= m.instanceMatrix.count) return;
     d.position.set(x, y, z); d.scale.set(r*(1.1 + rnd()*0.5), r*(0.5 + rnd()*0.25), r*(0.9 + rnd()*0.4)); d.rotation.set(0, rnd()*3, 0); d.updateMatrix(); m.setMatrixAt(m.count++, d.matrix); };
   const cluster = (x, y, z, R, n) => { for (let k = 0; k < n; k++) { const a = rnd()*Math.PI*2, e = rnd()*R*0.9; puff(x + Math.cos(a)*e, y + rnd()*R*0.25, z + Math.sin(a)*e*0.7, R*(0.35 + rnd()*0.45)); } };
   // near: a few small clouds around the bay and the metro, low enough to drift past the camera
-  for (let i = 0, k = 0; i < 400 && k < 70; i++) { const a = rnd()*Math.PI*2, r = 1.15 + rnd()*2.4, x = cx + Math.cos(a)*rx*r, z = cz + Math.sin(a)*rz*r*1.6;
-    if (clear(x, z, 260)) continue; k++; cluster(x, 160 + rnd()*160, z, 160 + rnd()*220, 4 + Math.floor(rnd()*4)); }
+  for (let i = 0, k = 0; i < 600 && k < 70; i++) { const a = rnd()*Math.PI*2, r = 1.3 + rnd()*2.6, x = cx + Math.cos(a)*rx*r, z = cz + Math.sin(a)*rz*r*1.6;
+    if (clear(x, z, 500)) continue; k++; cluster(x, 160 + rnd()*160, z, 160 + rnd()*220, 4 + Math.floor(rnd()*4)); }
   // far: cumulus scattered over the whole island and the sea around it, about a third of the land in shade
   for (let i = 0; i < 260; i++) { const lon = -67.35 + rnd()*2.25, lat = 17.85 + rnd()*0.75, p = LL(lon, lat), x = p[0]-OX, z = p[1]-OZ;
     if (clear(x, z, 1200)) continue; const over = inPoly(p, MAINLAND); if (!over && rnd() < 0.55) continue;
