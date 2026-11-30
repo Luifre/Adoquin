@@ -62,5 +62,13 @@
   "cementerio": {
     "file": "Cementerio Santa María Magdalena de Pazzis.jpg",
     "search": "Santa María Magdalena de Pazzis Cemetery San Juan"
+  },
+  "asilo": {
+    "file": "",
+    "search": "Instituto de Cultura Puertorriqueña Asilo de Beneficencia San Juan"
+  },
+  "manicomio": {
+    "file": "",
+    "search": "Escuela de Artes Plásticas y Diseño de Puerto Rico"
   }
 }
