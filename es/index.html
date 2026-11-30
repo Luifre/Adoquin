@@ -680,8 +680,8 @@ const cemeteryGroup = new THREE.Group(); cemeteryGroup.visible = false; scene.ad
     const big = rnd() < 0.12; d.position.copy(W(p[0], p[1], -0.2)); d.rotation.set(0, -0.35, 0); d.scale.set(big ? 3 : 1.8, big ? 4.5 : 1.6 + rnd()*1.4, big ? 3 : 2.6); d.updateMatrix();
     tombs.setMatrixAt(n, d.matrix); tombs.setColorAt(n++, new THREE.Color(['#FFFFFF','#F1ECE2','#E2DDD2','#DCD6C8'][Math.floor(rnd()*4)])); }
   tombs.count = n; tombs.castShadow = true; tombs.receiveShadow = true; cemeteryGroup.add(tombs);
-  const ch = new THREE.Group(); ch.add(new THREE.Mesh(new THREE.CylinderGeometry(6, 6.4, 8, 20).translate(0, 4, 0), mat('#F3EEE2')));
-  const dm = new THREE.Mesh(new THREE.SphereGeometry(6.2, 18, 10, 0, Math.PI*2, 0, Math.PI/2), mat('#D8C9A6')); dm.position.y = 8; ch.add(dm);
+  const ch = new THREE.Group(); ch.add(new THREE.Mesh(new THREE.CylinderGeometry(6, 6.4, 8, 20).translate(0, 4, 0), mat('#EAD7A0'))); ch.add(new THREE.Mesh(new THREE.CylinderGeometry(6.6, 6.6, 0.8, 20).translate(0, 8, 0), mat('#FAF8F3')));
+  const dm = new THREE.Mesh(new THREE.SphereGeometry(6.2, 18, 10, 0, Math.PI*2, 0, Math.PI/2), mat('#F3EEE2')); dm.position.y = 8.4; ch.add(dm);
   const cr = box(0.5, 3, 0.5, '#F3EEE2', 0, 14, 0); ch.add(cr); ch.add(box(1.8, 0.5, 0.5, '#F3EEE2', 0, 15.6, 0));
   ch.traverse(o => { if (o.isMesh) o.castShadow = true; }); ch.position.copy(W(cx, cy, -0.3)); cemeteryGroup.add(ch); }
 
