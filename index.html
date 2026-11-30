@@ -137,7 +137,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 38</span></div>
+  <div class="brand">Adoquín <span class="build">build 39</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -271,18 +271,18 @@ const STAGE_DIR = (() => { const c = MORRO.reduce((a,p)=>[a[0]+p[0]/MORRO.length
 const MAINLAND = [[-66.075,18.458],[-66.05,18.456],[-66.02,18.452],[-66.00,18.450],[-65.96,18.447],[-65.93,18.445],[-65.88,18.437],[-65.83,18.425],[-65.78,18.410],[-65.73,18.395],[-65.68,18.385],[-65.64,18.372],[-65.615,18.385],[-65.62,18.34],[-65.63,18.31],[-65.60,18.26],[-65.64,18.22],[-65.70,18.20],[-65.74,18.16],[-65.76,18.12],[-65.80,18.07],[-65.83,18.03],[-65.88,17.99],[-65.94,17.97],[-66.00,17.96],[-66.06,17.965],[-66.13,17.94],[-66.20,17.945],[-66.28,17.95],[-66.40,17.955],[-66.50,17.97],[-66.61,17.975],[-66.70,17.985],[-66.78,18.00],[-66.85,17.97],[-66.91,17.955],[-67.00,17.95],[-67.10,17.945],[-67.19,17.93],[-67.20,17.97],[-67.18,18.02],[-67.19,18.08],[-67.19,18.12],[-67.16,18.17],[-67.17,18.21],[-67.19,18.285],[-67.235,18.33],[-67.265,18.36],[-67.23,18.385],[-67.20,18.39],[-67.17,18.42],[-67.16,18.46],[-67.14,18.505],[-67.08,18.515],[-67.02,18.515],[-66.95,18.495],[-66.88,18.49],[-66.80,18.485],[-66.72,18.48],[-66.64,18.485],[-66.55,18.49],[-66.46,18.49],[-66.38,18.49],[-66.30,18.485],[-66.25,18.475],[-66.20,18.465],[-66.16,18.47],[-66.134,18.466],[-66.128,18.456],[-66.120,18.448],[-66.112,18.440],[-66.100,18.436],[-66.090,18.438],[-66.086,18.446],[-66.082,18.452],[-66.078,18.455]].map(p => LL(p[0], p[1]));
 const HILLS = [[-66.95,18.20,9000,1500],[-66.80,18.18,10000,1900],[-66.65,18.17,10000,2100],[-66.50,18.16,9000,2000],[-66.35,18.15,8000,1700],[-66.20,18.10,8000,1500],[-66.05,18.08,7000,1200],[-65.79,18.30,7000,1900],[-66.60,18.37,9000,600],[-66.85,18.39,8000,500],[-65.95,18.18,6000,900]];
 const REGION_LABELS = [
-  // {t:'Puerto Rico', at:LL(-66.45,18.24), cls:'region big', min:9000},   (under the clouds)
-  // {t:'Océano Atlántico', at:LL(-66.40,18.62), cls:'region sea', min:9000},   (under the clouds)
-  // {t:'Mar Caribe', at:LL(-66.40,17.80), cls:'region sea', min:9000},   (under the clouds)
-  // {t:'El Yunque', at:LL(-65.79,18.30), cls:'region', min:12000},   (under the clouds)
-  // {t:'Ponce', at:LL(-66.61,18.01), cls:'region', min:14000},   (under the clouds)
-  // {t:'Mayagüez', at:LL(-67.14,18.20), cls:'region', min:14000},   (under the clouds)
-  // {t:'Arecibo', at:LL(-66.72,18.46), cls:'region', min:14000},   (under the clouds)
-  // {t:'Vieques', at:LL(-65.43,18.12), cls:'region', min:14000},   (under the clouds)
-  // {t:'Culebra', at:LL(-65.29,18.315), cls:'region', min:14000},   (under the clouds)
+  {t:'Puerto Rico', at:LL(-66.45,18.24), cls:'region big', min:9000},
+  {t:'Océano Atlántico', at:LL(-66.40,18.62), cls:'region sea', min:9000},
+  {t:'Mar Caribe', at:LL(-66.40,17.80), cls:'region sea', min:9000},
+  {t:'El Yunque', at:LL(-65.79,18.30), cls:'region', min:12000},
+  {t:'Ponce', at:LL(-66.61,18.01), cls:'region', min:14000},
+  {t:'Mayagüez', at:LL(-67.14,18.20), cls:'region', min:14000},
+  {t:'Arecibo', at:LL(-66.72,18.46), cls:'region', min:14000},
+  {t:'Vieques', at:LL(-65.43,18.12), cls:'region', min:14000},
+  {t:'Culebra', at:LL(-65.29,18.315), cls:'region', min:14000},
   {t:'Viejo San Juan', at:P(700,320), cls:'region', min:2600},
-  // {t:'Bahía de San Juan', at:LL(-66.112,18.452), cls:'region sea', min:1800, max:30000},   (under the clouds)
-  // {t:'Cataño', at:LL(-66.118,18.443), cls:'region', min:2600, max:30000},   (under the clouds)
+  {t:'Bahía de San Juan', at:LL(-66.112,18.452), cls:'region sea', min:1800, max:30000},
+  {t:'Cataño', at:LL(-66.118,18.443), cls:'region', min:2600, max:30000},
   {t:'Puerta de Tierra', at:P(1330,300), cls:'region', min:1800, max:20000}
 ];
 
@@ -649,7 +649,7 @@ const moon = new THREE.DirectionalLight('#8FA6E0', 0); moon.position.set(-300, 4
 // Sea and the rest of Puerto Rico (context only: no shadows, no interaction)
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000000, 4000000), new THREE.MeshLambertMaterial({color:'#3F96AA'}));
 sea.rotation.x = -Math.PI/2; sea.position.y = -3; sea.receiveShadow = true; scene.add(sea);
-const mainGroup = new THREE.Group(); scene.add(mainGroup); mainGroup.visible = false;   // the rest of Puerto Rico: hidden under the clouds
+const mainGroup = new THREE.Group(); scene.add(mainGroup);   // the rest of Puerto Rico
 const pdtGroup = new THREE.Group(); scene.add(pdtGroup);   // Puerta de Tierra, part of the isleta, stays in view
 { const noShadow = m => { m.castShadow = false; m.receiveShadow = false; return m; };
   mainGroup.add(noShadow(flat(grow(MAINLAND, 1.004), '#E6F2F2', -2.9)));
@@ -702,34 +702,30 @@ const metroMat = toon({color:'#ECE6DA', emissive:'#F6C76A', emissiveIntensity:0}
 { const N = 900, mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), metroMat, N); let n = 0, seed = 11; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647; const d = new THREE.Object3D();
   for (let i = 0; i < 6000 && n < N; i++) { const lon = -66.13 + rnd()*0.15, lat = 18.38 + rnd()*0.08, p = LL(lon, lat); if (!inPoly(p, MAINLAND)) continue;
     const near = Math.max(0, 1 - Math.hypot(lon + 66.06, lat - 18.43)/0.07); const h = 10 + rnd()*30 + near*rnd()*140; d.position.copy(W(p[0], p[1], 0)); d.rotation.y = rnd()*0.4; d.scale.set(14 + rnd()*26, h, 14 + rnd()*26); d.updateMatrix(); mesh.setMatrixAt(n++, d.matrix); }
-  mesh.count = n; mesh.visible = false; scene.add(mesh); }
+  mesh.count = n; scene.add(mesh); }
 
-// ============ CLOUDS: the isleta floats in a sea of cloud; whatever lies beyond it stays a mystery ============
+// ============ CLOUDS: scattered cumulus drifting over the rest of Puerto Rico ============
+// You can still make out the island's shape and its towns, but never quite what is on the ground. The isleta stays clear.
 const CLOUD = (() => {
-  const cx = 1102.85*SC - OX, cz = 343.9*SC - OZ, rx = 1080*SC, rz = 470*SC, Y = 115, SZ = 16000;
-  // a cloud deck with a soft oval opening over the isleta, painted on a canvas
-  const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const x = cv.getContext('2d'); let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
-  x.fillStyle = 'rgba(255,255,255,0.93)'; x.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 2600; i++) { const px = rnd()*1024, py = rnd()*1024, r = 6 + rnd()*34, g = x.createRadialGradient(px, py, 0, px, py, r);
-    const sh = rnd() < 0.5 ? '255,255,255' : '226,232,240'; g.addColorStop(0, `rgba(${sh},0.55)`); g.addColorStop(1, `rgba(${sh},0)`); x.fillStyle = g; x.fillRect(px-r, py-r, 2*r, 2*r); }
-  const k = 1024/SZ; x.save(); x.globalCompositeOperation = 'destination-out'; x.translate(512, 512); x.scale(rx*k, rz*k);
-  const hole = x.createRadialGradient(0, 0, 0, 0, 0, 1); hole.addColorStop(0, 'rgba(0,0,0,1)'); hole.addColorStop(0.86, 'rgba(0,0,0,1)'); hole.addColorStop(1, 'rgba(0,0,0,0)');
-  x.fillStyle = hole; x.beginPath(); x.arc(0, 0, 1, 0, Math.PI*2); x.fill(); x.restore();
-  // ragged edge: puffs nibbling into the opening
-  for (let i = 0; i < 160; i++) { const a = rnd()*Math.PI*2, e = 0.9 + rnd()*0.16, px = 512 + Math.cos(a)*rx*k*e, py = 512 + Math.sin(a)*rz*k*e, r = 8 + rnd()*16, g = x.createRadialGradient(px, py, 0, px, py, r);
-    g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(px-r, py-r, 2*r, 2*r); }
-  const tex = new THREE.CanvasTexture(cv);
-  const g = new THREE.Group(); g.position.set(cx, Y, cz); scene.add(g);
-  const near = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SZ), new THREE.MeshLambertMaterial({map:tex, transparent:true, depthWrite:false})); near.rotation.x = -Math.PI/2; g.add(near);
-  const far = (() => { const sh = new THREE.Shape(); const B = 900000; sh.moveTo(-B, -B); sh.lineTo(B, -B); sh.lineTo(B, B); sh.lineTo(-B, B); sh.lineTo(-B, -B);
-    const hp = new THREE.Path(); const h = SZ/2 - 1; hp.moveTo(-h, -h); hp.lineTo(-h, h); hp.lineTo(h, h); hp.lineTo(h, -h); hp.lineTo(-h, -h); sh.holes.push(hp);
-    const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshLambertMaterial({color:'#F2F5F8', transparent:true, opacity:0.93, depthWrite:false})); m.rotation.x = -Math.PI/2; return m; })(); g.add(far);
-  // a soft wall of cumulus around the opening, so even a low camera can't see past the clouds
-  const N = 260, puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({color:'#FFFFFF', flatShading:true}), N), d = new THREE.Object3D();
-  for (let i = 0; i < N; i++) { const a = i/N*Math.PI*2 + rnd()*0.03, e = 1.02 + rnd()*0.22, r = 70 + rnd()*110;
-    d.position.set(Math.cos(a)*rx*e, -Y + r*0.35 + rnd()*90, Math.sin(a)*rz*e); d.scale.set(r*(1.2 + rnd()*0.6), r*(0.55 + rnd()*0.3), r); d.rotation.set(0, rnd()*3, 0); d.updateMatrix(); puffs.setMatrixAt(i, d.matrix); }
-  g.add(puffs);
-  return {g, near, far, puffs};
+  const cx = 1102.85*SC - OX, cz = 343.9*SC - OZ, rx = 1080*SC, rz = 470*SC;   // the clear oval over Old San Juan and Puerta de Tierra
+  const clear = (x, z, pad) => ((x-cx)/(rx + pad))**2 + ((z-cz)/(rz + pad))**2 < 1;
+  let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  const geo = new THREE.IcosahedronGeometry(1, 2), d = new THREE.Object3D(), g = new THREE.Group(); scene.add(g);
+  const make = (n, mat) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; g.add(m); return m; };
+  const white = make(1400, new THREE.MeshLambertMaterial({color:'#FFFFFF', flatShading:true}));
+  const grey = make(700, new THREE.MeshLambertMaterial({color:'#E4E8EE', flatShading:true}));
+  const puff = (x, y, z, r) => { const m = rnd() < 0.7 ? white : grey; if (m.count >= m.instanceMatrix.count) return;
+    d.position.set(x, y, z); d.scale.set(r*(1.1 + rnd()*0.5), r*(0.5 + rnd()*0.25), r*(0.9 + rnd()*0.4)); d.rotation.set(0, rnd()*3, 0); d.updateMatrix(); m.setMatrixAt(m.count++, d.matrix); };
+  const cluster = (x, y, z, R, n) => { for (let k = 0; k < n; k++) { const a = rnd()*Math.PI*2, e = rnd()*R*0.9; puff(x + Math.cos(a)*e, y + rnd()*R*0.25, z + Math.sin(a)*e*0.7, R*(0.35 + rnd()*0.45)); } };
+  // near: a few small clouds around the bay and the metro, low enough to drift past the camera
+  for (let i = 0, k = 0; i < 400 && k < 70; i++) { const a = rnd()*Math.PI*2, r = 1.15 + rnd()*2.4, x = cx + Math.cos(a)*rx*r, z = cz + Math.sin(a)*rz*r*1.6;
+    if (clear(x, z, 260)) continue; k++; cluster(x, 160 + rnd()*160, z, 160 + rnd()*220, 4 + Math.floor(rnd()*4)); }
+  // far: cumulus scattered over the whole island and the sea around it, about a third of the land in shade
+  for (let i = 0; i < 260; i++) { const lon = -67.35 + rnd()*2.25, lat = 17.85 + rnd()*0.75, p = LL(lon, lat), x = p[0]-OX, z = p[1]-OZ;
+    if (clear(x, z, 1200)) continue; const over = inPoly(p, MAINLAND); if (!over && rnd() < 0.55) continue;
+    cluster(x, 1400 + rnd()*2200, z, 1800 + rnd()*3200, 3 + Math.floor(rnd()*4)); }
+  [white, grey].forEach(m => { m.instanceMatrix.needsUpdate = true; m.castShadow = false; });
+  return {g};
 })();
 
 // The isleta: starts as an untouched grassy island
