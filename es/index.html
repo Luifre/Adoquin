@@ -137,7 +137,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 47</span></div>
+  <div class="brand">Adoquín <span class="build">build 48</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -168,6 +168,7 @@ button.primary{background:var(--rosa);color:#fff}
   <button id="dPaveAll">Empedrar todas las calles</button>
   <button id="dBuildAll">Construir todos los solares</button>
   <button id="dFast">Crecimiento rápido: no</button>
+  <button id="dRain">Que llueva</button>
   <button id="dReset">Empezar de nuevo</button>
   <div id="resetConfirm" hidden style="display:flex;gap:6px">
     <button id="dResetYes" class="primary">Borrar la ciudad</button>
@@ -2030,6 +2031,37 @@ function updateCine(now){
   if (s >= CINE_LEN) endCine();
 }
 
+// ============ RAIN: a passing aguacero every so often ============
+// A shower rolls in every 6–12 minutes and lasts about a minute: the sky greys, the light softens,
+// streaks fall around wherever you're looking, and you hear it on the rooftops. Never during the concert.
+const NRAIN = 1600;
+const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(NRAIN*6), 3));
+const rainMat = new THREE.LineBasicMaterial({color:'#D6E4EE', transparent:true, opacity:0, depthWrite:false});
+const rainLines = new THREE.LineSegments(rainGeo, rainMat); rainLines.frustumCulled = false; rainLines.visible = false; scene.add(rainLines);
+const rainDrops = Array.from({length:NRAIN}, () => ({x:Math.random()*2-1, y:Math.random(), z:Math.random()*2-1, v:0.8 + Math.random()*0.4}));
+const weather = {r:0, target:0, next:performance.now() + (240 + Math.random()*180)*1000, until:0};
+const RAIN_GREY = new THREE.Color('#8F9AA4');
+function makeItRain(secs){ const now = performance.now(); weather.target = 1; weather.until = now + secs*1000; weather.next = weather.until + (360 + Math.random()*360)*1000; }
+function updateRain(dt, now){
+  if (concert) weather.target = 0;
+  else if (weather.target === 0 && now > weather.next) makeItRain(45 + Math.random()*45);
+  else if (weather.target === 1 && now > weather.until) weather.target = 0;
+  weather.r += (weather.target - weather.r)*Math.min(1, dt*0.35);   // rolls in and clears over a few seconds
+  if (weather.r < 0.01 && weather.target === 0) weather.r = 0;
+  sfx.rain(weather.r);
+  const d = camDist(); rainLines.visible = weather.r > 0.02 && d < 4000;
+  if (!rainLines.visible) return;
+  const R = Math.max(70, Math.min(700, d*0.55)), H = R*1.4, len = R*0.045, c = controls.target, a = rainGeo.attributes.position.array;
+  rainDrops.forEach((p, i) => {
+    p.y -= p.v*dt*1.6; if (p.y < 0) { p.y += 1; p.x = Math.random()*2-1; p.z = Math.random()*2-1; }
+    const x = c.x + p.x*R, z = c.z + p.z*R, y = c.y + p.y*H - H*0.15;
+    a[i*6] = x; a[i*6+1] = y; a[i*6+2] = z; a[i*6+3] = x + len*0.12; a[i*6+4] = y - len; a[i*6+5] = z; });   // a little slant from the trade winds
+  rainGeo.attributes.position.needsUpdate = true; rainMat.opacity = 0.5*weather.r;
+}
+// greyer sky, softer sun while it rains (runs right after applyLight)
+function rainLight(){ const r = weather.r; if (!r) return;
+  skyC.lerp(RAIN_GREY, 0.6*r); scene.fog.color.copy(skyC); sun.intensity *= 1 - 0.65*r; hemi.intensity *= 1 - 0.2*r; sea.material.color.lerp(RAIN_GREY, 0.3*r); }
+
 // ============ COLOR RING: hold a house to paint its walls (outer ring) and its doors and shutters (inner ring) ============
 const HOLD_MS = 450;
 let ringState = null;
@@ -2135,6 +2167,13 @@ const sfx = (() => {
       for (let i = 0; i < 9; i++) { const f = 420 + Math.random()*420, w = Math.random()*1.4; tone(f, 'sawtooth', 0.18, 0.008, 0.6, w, f*1.35); } },
     boom(){ tone(70, 'sine', 0.005, 0.32, 0.9, 0, 38); noise(0.5, 260, 0.6, 0.35, 0, 'lowpass');
       for (let i = 0; i < 7; i++) noise(0.04, 3000 + Math.random()*3000, 1.5, 0.05, 0.25 + Math.random()*0.7); },
+    // rain on the rooftops: looping noise, a soft low hiss with brighter patter on top
+    rain(r){ if (!ac) return;
+      if (!this._rain && r > 0) { try { const n = ac.sampleRate*2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let l = 0;
+        for (let i = 0; i < n; i++) { const w = Math.random()*2-1; l = l*0.97 + w*0.03; d[i] = w*0.5 + l*3; }
+        const src = ac.createBufferSource(); src.buffer = b; src.loop = true; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+        const g = ac.createGain(); g.gain.value = 0; src.connect(lp).connect(g).connect(master); src.start(); this._rain = g; } catch(e){ this._rain = null; } }
+      if (this._rain) this._rain.gain.setTargetAtTime(on ? 0.16*r : 0, ac.currentTime, 0.3); },
     ambient(L, t){ if (!ac || !on) return; const now = performance.now();
       if (L.night > 0.6 && now - lastAmb > 900 + Math.random()*2600) { lastAmb = now; const v = 0.03 + Math.random()*0.03; tone(1150, 'sine', 0.005, v, 0.07, 0, 1100); tone(1900, 'sine', 0.005, v, 0.12, 0.13, 2250); }
       else if (t > 0.02 && t < 0.07 && now - lastAmb > 7000) { lastAmb = now; [600, 760, 900, 700].forEach((f,i) => tone(f, 'sawtooth', 0.02, 0.012, 0.18, i*0.16, f*1.1)); } }
@@ -2223,6 +2262,7 @@ $('dCompleteNext').addEventListener('click', () => { const st = gateOpen() ? STR
 $('dMorro').addEventListener('click', () => { while (S.morroStage < 3) buildMorroStep(true); buildMorroStep(); });
 $('dPaveAll').addEventListener('click', () => { STREETS.forEach(st => S.street[st.id].forEach((_, i) => { advanceStretch(st, i, true); advanceStretch(st, i, true); })); sfx.pave(); });
 $('dBuildAll').addEventListener('click', () => { lots.forEach(l => { if (!lotAvailable(l)) advanceStretch(l.street, l.stretch, true); build(l, true); }); sfx.build(); });
+$('dRain').addEventListener('click', () => makeItRain(60));
 $('dFast').addEventListener('click', e => { fastSettle = !fastSettle; e.currentTarget.textContent = `Crecimiento rápido: ${fastSettle ? 'sí' : 'no'}`; });
 $('dReset').addEventListener('click', () => { $('resetConfirm').hidden = false; });
 $('dResetNo').addEventListener('click', () => { $('resetConfirm').hidden = true; });
@@ -2239,8 +2279,8 @@ function frame(now){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last)/1000); last = now;
   safe(() => settleTick(now)); safe(() => syncWorld(now)); safe(() => updatePeople(dt, now)); safe(() => updateCats(dt, now));
-  safe(() => updateRings(now)); safe(() => updateBricks(now)); safe(() => updateConcert(now)); safe(() => updateFleet(now)); safe(() => updateCelebrations(dt, now));
-  safe(() => { const t = concert ? concertSky() : dayT(), L = lightAt(t); applyLight(L);
+  safe(() => updateRings(now)); safe(() => updateBricks(now)); safe(() => updateConcert(now)); safe(() => updateFleet(now)); safe(() => updateCelebrations(dt, now)); safe(() => updateRain(dt, now));
+  safe(() => { const t = concert ? concertSky() : dayT(), L = lightAt(t); applyLight(L); rainLight();
     const ph = phaseName(t); if (ph !== lastPhase) { clock.textContent = ph; lastPhase = ph; }
     sfx.ambient(L, t); });
   safe(() => { if (cine) updateCine(now); else { updateFly(now); controls.update(); clampTarget(); } });
