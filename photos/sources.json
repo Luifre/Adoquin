@@ -1,0 +1,17 @@
+{
+  "caleta":       {"file": "Puerta San Juan SJU 06 2019 8631.jpg", "search": "Puerta de San Juan Puerto Rico"},
+  "morro":        {"file": "Castillo San Felipe del Morro aerial, May 2024 - 01.jpg", "search": "Castillo San Felipe del Morro"},
+  "luna":         {"file": "Catedral de San Juan Bautista de Puerto Rico - DSC06868.JPG", "search": "Catedral San Juan Bautista Puerto Rico"},
+  "fortaleza":    {"file": "La Fortaleza in San Juan Puerto Rico.jpg", "search": "La Fortaleza San Juan Puerto Rico"},
+  "norzagaray":   {"file": "Castillo de San Cristóbal, San Juan, Puerto Rico.jpg", "search": "Castillo San Cristóbal San Juan"},
+  "sansebastian": {"file": "San José Catholic Church - San Juan.jpg", "search": "Iglesia San José Viejo San Juan"},
+  "cruz":         {"file": "Plaza de Armas, San Juan, Puerto Rico.JPG", "search": "Plaza de Armas San Juan Puerto Rico"},
+  "cristo":       {"file": "Capilla del Cristo - San Juan, Puerto Rico - DSC07136.JPG", "search": "Capilla del Cristo San Juan"},
+  "colon":        {"file": "Teatro Tapia - San Juan, Puerto Rico - DSC06972.JPG", "search": "Teatro Tapia San Juan"},
+  "princesa":     {"file": "Old San Juan - Carcel La Princesa.jpg", "search": "La Princesa Paseo de la Princesa San Juan"},
+  "beneficencia": {"file": "Cuartel de Ballaja - San Juan IMG 1925.JPG", "search": "Cuartel de Ballajá"},
+  "sanfrancisco": {"file": "Old San Juan - City Hall.jpg", "search": "Alcaldía de San Juan Puerto Rico"},
+  "recintosur":   {"file": "Jose V. Toledo Federal Building and United States Courthouse - San Juan, Puerto Rico - DSC07156.JPG", "search": "José V. Toledo Federal Building San Juan"},
+  "comercio":     {"file": "San Juan - U.S. Custom House (2024).jpg", "search": "Aduana San Juan Puerto Rico"},
+  "quinto":       {"file": "Plaza del Quinto Centenario, San Juan, Puerto Rico.JPG", "search": "Plaza del Quinto Centenario San Juan"}
+}
