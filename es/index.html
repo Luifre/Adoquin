@@ -1,0 +1,1413 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body>
+<title>Adoquín en español</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Work+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one full-screen 3D view of the isleta inside Puerto Rico; a paper HUD floats on top, a goal card under it, toasts at the bottom. */
+:root{
+  --paper:#F5F0E8; --paper-2:#E9E1D4; --ink:#2B2622; --ink-2:#5E554C;
+  --adoquin:#4F6B85; --rosa:#D9426E; --gold:#F6C76A;
+  --display:'DM Serif Display', Georgia, serif; --body:'Work Sans', system-ui, sans-serif;
+  color-scheme: light;
+}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#9FCDE0;color:var(--ink);font-family:var(--body);overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;font-weight:600;color:var(--ink);background:rgba(245,240,232,.9);padding:3px 8px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.15);will-change:transform}
+.lbl.street{background:none;box-shadow:none;color:rgba(43,38,34,.85);font-size:11px;text-shadow:0 0 3px rgba(255,255,255,.95)}
+.lbl.street.night{color:var(--paper);text-shadow:0 0 3px rgba(0,0,0,.85)}
+.lbl.region{background:none;box-shadow:none;font-family:var(--display);font-weight:400;font-size:20px;color:#FFFFFF;text-shadow:0 1px 6px rgba(0,0,0,.55)}
+.lbl.region.big{font-size:34px}
+.lbl.region.sea{font-style:italic;font-size:18px;color:rgba(255,255,255,.85)}
+.float{position:absolute;left:0;top:0;font-weight:600;font-size:14px;color:var(--rosa);text-shadow:0 0 3px #fff,0 0 3px #fff;pointer-events:none}
+.hud{position:fixed;top:0;left:0;right:0;padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;pointer-events:none}
+.hud > *{pointer-events:auto}
+.brand .build{font-family:var(--body);font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--ink-2);vertical-align:middle}
+.brand{font-family:var(--display);font-size:26px;line-height:1;background:var(--paper);padding:8px 14px;border-radius:12px;box-shadow:0 2px 10px rgba(43,38,34,.18)}
+.vida{flex:1 1 260px;min-width:0;background:var(--paper);border-radius:12px;padding:8px 12px;box-shadow:0 2px 10px rgba(43,38,34,.18);display:flex;flex-direction:column;gap:5px}
+.vida-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px}
+.vida-row b{font-size:12px;letter-spacing:.14em;color:var(--adoquin)}
+.num{font-variant-numeric:tabular-nums;font-weight:600}
+.bar{height:10px;border-radius:5px;background:var(--paper-2);overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#D9426E,#E8A58A,#F6C76A);border-radius:5px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.bar s{position:absolute;top:0;bottom:0;width:2px;background:rgba(43,38,34,.25);text-decoration:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--paper);border-radius:999px;padding:7px 12px;font-size:13px;box-shadow:0 2px 10px rgba(43,38,34,.18);white-space:nowrap}
+.chip strong{font-variant-numeric:tabular-nums}
+button{font-family:var(--body);font-size:13px;border:0;border-radius:999px;padding:8px 13px;background:var(--paper);color:var(--ink);box-shadow:0 2px 10px rgba(43,38,34,.18);cursor:pointer;min-height:36px}
+button:focus-visible{outline:3px solid var(--adoquin);outline-offset:2px}
+button.primary{background:var(--rosa);color:#fff}
+.goal{position:fixed;left:max(12px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 72px);max-width:340px;display:flex;gap:10px;align-items:flex-start;background:var(--paper);border-radius:14px;padding:10px 12px;box-shadow:0 4px 16px rgba(43,38,34,.22);font-size:14px;line-height:1.4;text-align:left;border-left:0;min-height:0}
+.goal{touch-action:none;cursor:pointer;overflow:hidden;padding-right:46px}
+.goal:focus-visible{outline:3px solid var(--adoquin);outline-offset:3px}
+.goal.out{animation:gout .3s ease-in both}
+@keyframes gout{to{opacity:0;transform:translateY(-12px)}}
+.goal .gx{position:absolute;top:6px;right:6px;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;font-size:18px;line-height:1;background:rgba(43,38,34,.8);color:#FFFFFF;box-shadow:none}
+.goal .gtimer{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--rosa);transform-origin:left}
+.goal .gtimer.run{animation:shrink 9000ms linear forwards}
+.goal-pill{position:fixed;left:max(12px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 72px);font-size:11px;font-weight:600;letter-spacing:.14em;color:#FFFFFF;background:var(--rosa);padding:6px 12px;min-height:32px}
+.goal .tag{flex:none;font-size:11px;font-weight:600;letter-spacing:.14em;color:#fff;background:var(--rosa);border-radius:999px;padding:3px 8px;margin-top:1px}
+.goal .txt b{font-weight:600}
+.goal .hint{display:block;font-size:12px;color:var(--ink-2);margin-top:2px}
+.viewbtns{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;gap:8px}
+.viewbtns button{width:44px;height:44px;padding:0;font-size:20px;line-height:1}
+.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:min(560px,calc(100% - 130px))}
+.toast{background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;font-size:14px;line-height:1.35;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:tin .35s ease-out both}
+.toast.big{background:var(--paper);color:var(--ink);font-family:var(--display);font-size:22px;padding:14px 20px;border:2px solid var(--rosa)}
+.toast small{display:block;font-family:var(--body);font-size:13px;color:var(--ink-2);margin-top:4px}
+@keyframes tin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 12px);max-width:360px;background:var(--paper);border-radius:14px;padding:14px 16px;box-shadow:0 6px 24px rgba(43,38,34,.25);display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.45}
+.card h2{margin:0;font-family:var(--display);font-weight:400;font-size:22px}
+.card p{margin:0;color:var(--ink-2)}
+.card .row{display:flex;gap:8px;flex-wrap:wrap}
+.panel{position:fixed;right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 70px);background:var(--paper);border-radius:14px;padding:12px;box-shadow:0 6px 24px rgba(43,38,34,.25);display:flex;flex-direction:column;gap:8px;width:220px}
+.panel h3{margin:0 0 2px;font-size:12px;letter-spacing:.14em;color:var(--adoquin)}
+.panel button{width:100%;border-radius:10px;box-shadow:none;background:var(--paper-2)}
+.modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(20,24,40,.45);padding:16px}
+.modal .card{position:static;max-width:420px}
+.concert-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);background:rgba(20,22,40,.82);color:#F5F0E8;padding:12px 16px;border-radius:14px;display:flex;align-items:center;gap:12px;font-size:14px}
+.concert-bar span{font-family:var(--display);font-size:20px}
+/* Postcards: the reward for each landmark */
+.postal-wrap{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;justify-content:center;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));pointer-events:none;z-index:5}
+.postal{position:relative;pointer-events:auto;touch-action:none;width:min(380px,100%);max-height:62vh;overflow:auto;background:#FBF7EF;border-radius:8px;box-shadow:0 16px 40px rgba(0,0,0,.35);animation:rise .5s cubic-bezier(.2,.9,.3,1.15) both;transform-origin:50% 100%;cursor:pointer;text-align:left}
+.postal.out{animation:sink .35s ease-in both}
+@keyframes rise{from{opacity:0;transform:translateY(40px) rotate(-4deg) scale(.9)}to{opacity:1;transform:rotate(-1deg)}}
+@keyframes sink{from{opacity:1;transform:rotate(-1deg)}to{opacity:0;transform:translateY(40px) scale(.92)}}
+.postal:focus-visible{outline:3px solid var(--adoquin);outline-offset:3px}
+.postal .art{height:84px;position:relative;overflow:hidden;border-bottom:3px dashed rgba(43,38,34,.18);display:flex;align-items:flex-end;padding:0 16px 10px}
+.postal .art::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 20%,rgba(255,255,255,.5),transparent 55%),repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 2px,transparent 2px 14px)}
+.postal .art .sun{position:absolute;right:54px;top:14px;width:34px;height:34px;border-radius:50%;background:#F6C76A;box-shadow:0 0 0 7px rgba(246,199,106,.25)}
+.postal .art h2{position:relative;margin:0;font-family:var(--display);font-weight:400;font-size:25px;line-height:1.05;color:#FFFFFF;text-shadow:0 2px 6px rgba(0,0,0,.35);text-wrap:balance;max-width:80%}
+.postal .stamp{position:absolute;top:10px;left:12px;padding:5px 7px;background:#FFFFFF;border:2px dotted rgba(43,38,34,.35);font-size:10px;font-weight:600;letter-spacing:.12em;color:var(--rosa);transform:rotate(-4deg)}
+.postal .x{position:absolute;top:8px;right:8px;z-index:3;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;font-size:20px;line-height:1;background:rgba(43,38,34,.8);color:#FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.postal.dragging{animation:none;cursor:grabbing}
+.postal .body{padding:12px 16px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.45}
+.postal .meta{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--adoquin)}
+.postal p{margin:0;color:var(--ink)}
+.postal .fact{background:#F1E8D8;border-radius:10px;padding:8px 10px;font-size:13px;color:var(--ink-2)}
+.postal .fact b{color:var(--ink);font-weight:600}
+.postal .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.postal .vida-gain{font-family:var(--display);font-size:19px;color:var(--rosa)}
+.postal .go{font-size:13px;font-weight:600;color:var(--adoquin)}
+.postal .timer{height:4px;background:var(--rosa);transform-origin:left;animation:shrink linear forwards}
+@keyframes shrink{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.album{position:fixed;right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 70px);width:min(320px,calc(100% - 24px));max-height:calc(100% - 170px);overflow:auto;background:var(--paper);border-radius:14px;padding:12px;box-shadow:0 6px 24px rgba(43,38,34,.25);display:flex;flex-direction:column;gap:6px}
+.album h3{margin:0 0 4px;font-size:12px;letter-spacing:.14em;color:var(--adoquin)}
+.album button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border-radius:10px;box-shadow:none;background:var(--paper-2);text-align:left}
+.album button[disabled]{opacity:.55;cursor:default}
+.album button span{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.err{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:16px}
+@media (max-width:520px){
+  .panel,.album{top:calc(env(safe-area-inset-top,0px) + 140px)}
+  .brand{font-size:21px;padding:7px 11px}.vida{flex-basis:160px}
+  .goal{top:calc(env(safe-area-inset-top,0px) + 142px);right:max(12px,env(safe-area-inset-right,0px));max-width:none}
+  .card{max-width:none;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
+}
+@media (prefers-reduced-motion:reduce){.toast,.postal,.postal.out{animation:none}.bar i{transition:none}}
+</style>
+
+<div id="stage"></div>
+<div id="labels"></div>
+
+<div class="hud">
+  <div class="brand">Adoquín <span class="build">build 25</span></div>
+  <div class="vida" aria-live="polite">
+    <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
+    <div class="bar" id="bar"><i id="barFill"></i></div>
+  </div>
+  <div class="chips">
+    <div class="chip">Monumentos <strong id="monNum">0/12</strong></div>
+    <button id="albumBtn" aria-expanded="false">Postales <strong id="postNum">0/15</strong></button>
+    <div class="chip" id="clock">Mañana</div>
+    <button id="soundBtn" aria-pressed="true">Sonido sí</button>
+    <button id="devBtn" aria-expanded="false">Herramientas</button>
+  </div>
+</div>
+
+<div class="goal" id="goal" role="button" tabindex="0" aria-live="polite"><span class="tag">SIGUIENTE</span><span class="txt" id="goalTxt">Toca una línea brillante para abrir un camino.</span><button class="gx" id="goalX" aria-label="Cerrar">×</button><div class="gtimer" id="goalTimer"></div></div>
+<button class="goal-pill" id="goalPill" hidden>SIGUIENTE</button>
+
+<div class="viewbtns">
+  <button id="zIn" aria-label="Acercar">+</button>
+  <button id="zOut" aria-label="Alejar">−</button>
+  <button id="zHome" aria-label="Volver al Viejo San Juan">⌂</button>
+</div>
+
+<div class="panel" id="devPanel" hidden>
+  <h3>HERRAMIENTAS DE PRUEBA</h3>
+  <button id="dCompleteNext">Terminar la próxima calle</button>
+  <button id="dMorro">Construir El Morro</button>
+  <button id="dPaveAll">Empedrar todas las calles</button>
+  <button id="dBuildAll">Construir todos los solares</button>
+  <button id="dFast">Crecimiento rápido: no</button>
+  <button id="dReset">Empezar de nuevo</button>
+  <div id="resetConfirm" hidden style="display:flex;gap:6px">
+    <button id="dResetYes" class="primary">Borrar la ciudad</button>
+    <button id="dResetNo">Conservarla</button>
+  </div>
+</div>
+
+<div class="album" id="album" hidden>
+  <h3>POSTALES DE SAN JUAN</h3>
+  <div id="albumList" style="display:flex;flex-direction:column;gap:6px"></div>
+</div>
+
+<div class="card" id="help">
+  <h2>Construye el Viejo San Juan</h2>
+  <p>Toca la isla para ver por dónde irán las calles. Toca una línea brillante una vez para abrir un camino de tierra, y otra vez para poner los adoquines. Toca un cuadro de grama junto a un camino para construir una casita, y mantén el dedo sobre un edificio para derrumbarlo.</p>
+  <p>Camino de tierra: casitas humildes. Tramo empedrado: casas criollas. Calle terminada, empedrada y construida: balcones, un palacete en cada esquina y su monumento.</p>
+  <p>Arrastra para girar, pellizca o usa la rueda para acercar, y mueve con dos dedos o con el botón derecho. Aléjate del todo para ver el resto de Puerto Rico.</p>
+  <div class="row"><button class="primary" id="helpOk">¡A construir!</button></div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<div class="modal" id="finaleModal" hidden>
+  <div class="card">
+    <h2>¡Concierto en El Morro!</h2>
+    <p>Todas las calles están empedradas y llenas de vida, todos los monumentos están en pie y el Tótem se alza sobre la plaza. Casi cinco siglos después de las primeras piedras de El Morro, toda la ciudad va camino a su explanada.</p>
+    <div class="row"><button class="primary" id="startConcert">Empezar el concierto</button><button id="laterConcert">Más tarde</button></div>
+  </div>
+</div>
+
+<div class="concert-bar" id="concertBar" hidden>
+  <span>Concierto en El Morro</span>
+  <button id="endConcert">Volver a la ciudad</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(() => {
+'use strict';
+if (!window.THREE || !THREE.OrbitControls) { document.body.insertAdjacentHTML('beforeend', '<div class="err">No se pudo cargar el motor 3D. Revisa tu conexión y vuelve a cargar la página.</div>'); return; }
+
+// ============ WORLD DATA ============
+// Traced from the TravelMaps / National Geographic maps of Old San Juan (map pixels, about 2.7 m each), then scaled.
+const SC = 1.8;
+const P = (x, y) => [x*SC, y*SC];
+const PL = a => a.map(p => P(p[0], p[1]));
+// Real-world positions for the rest of Puerto Rico, anchored on Plaza de Armas
+const LL = (lon, lat) => P(681 + (lon + 66.1163)*39403, 346 + (18.4654 - lat)*41269);
+
+const ISLAND = PL([[338,88],[372,100],[410,118],[455,140],[500,158],[540,168],[590,172],[640,175],[700,178],[760,182],[820,188],[870,200],[920,214],[970,226],[1020,232],[1020,412],[960,416],[900,422],[840,430],[790,438],[748,446],[742,500],[736,560],[718,610],[690,622],[652,606],[612,562],[596,505],[588,466],[560,452],[532,438],[518,410],[512,382],[500,352],[488,332],[470,314],[430,294],[396,270],[370,242],[350,206],[338,170],[333,130]]);
+const LAWN = PL([[340,96],[372,102],[410,120],[455,142],[500,162],[528,206],[520,232],[490,248],[450,262],[410,262],[378,240],[356,206],[342,170],[338,130]]);
+const MORRO = PL([[338,92],[398,116],[406,152],[372,170],[346,160]]);
+const MORRO_TOP = PL([[356,108],[390,122],[394,146],[370,156],[356,140]]);
+const MORRO_ROAD = PL([[530,236],[470,200],[420,162],[392,136]]);
+const WALLS = [PL([[528,212],[640,220],[760,222],[860,228],[892,240]]), PL([[505,336],[528,358],[538,388],[552,420],[600,428],[662,430]])];
+const PDT = PL([[1015,232],[1320,236],[1700,300],[2100,420],[2340,540],[2360,700],[2100,610],[1700,500],[1320,480],[1015,414]]); // Puerta de Tierra
+const CONNECTORS = [
+  {name:'San José', pts:PL([[650,262],[668,392]])},
+  {name:'San Justo', pts:PL([[720,250],[745,430]])},
+  {name:'Tanca', pts:PL([[758,245],[782,425]])}
+];
+const STREETS = [
+  {id:'norzagaray', name:'Calle Norzagaray', pts:[[590,240],[660,238],[760,238],[860,244]], taps:15, lots:10, blocks:[4,3,3], mon:{name:'Castillo San Cristóbal', type:'fort', at:[905,258]}},
+  {id:'sansebastian', name:'Calle San Sebastián', pts:[[600,274],[800,250]], taps:12, lots:8, blocks:[3,3,2], mon:{name:'Iglesia San José', type:'church', color:'#F1E6C8', at:[604,289]}},
+  {id:'luna', name:'Calle Luna', pts:[[615,302],[880,270]], taps:13, lots:9, blocks:[3,3,3], mon:{name:'Catedral', type:'church', color:'#EFE2C4', at:[604,320], big:true}},
+  {id:'sanfrancisco', name:'Calle San Francisco', pts:[[640,333],[900,302]], taps:14, lots:10, blocks:[4,3,3], mon:{name:'Alcaldía', type:'civic', color:'#F1E6C8', at:[677,317]}},
+  {id:'fortaleza', name:'Calle Fortaleza', pts:[[600,372],[880,338]], taps:15, lots:10, blocks:[4,3,3], mon:{name:'La Fortaleza', type:'civic', color:'#9CC7E6', at:[574,398], big:true}},
+  {id:'recintosur', name:'Calle Recinto Sur', pts:[[690,393],[900,368]], taps:12, lots:8, blocks:[3,3,2], mon:{name:'Antiguo Correo', type:'civic', color:'#E4E0D6', at:[761,404]}},
+  {id:'cristo', name:'Calle del Cristo', pts:[[618,268],[640,412]], taps:8, lots:8, blocks:[4,4], mon:{name:'Capilla del Cristo', type:'chapel', color:'#F1E6C8', at:[643,423]}},
+  {id:'cruz', name:'Calle de la Cruz', pts:[[684,258],[706,388]], taps:7, lots:6, blocks:[3,3], mon:{name:'Plaza de Armas', type:'plaza', at:[681,347]}},
+  {id:'beneficencia', name:'Calle Beneficencia', pts:[[500,276],[556,282],[582,286]], taps:6, lots:6, blocks:[3,3], mon:{name:'Cuartel de Ballajá', type:'civic', color:'#F2E3C2', at:[536,256], big:true}},
+  {id:'caleta', name:'Caleta de San Juan', pts:[[602,330],[569,354],[535,376]], taps:5, lots:4, blocks:[2,2], mon:{name:'Puerta de San Juan', type:'gate', at:[534,376]}},
+  {id:'princesa', name:'Paseo de la Princesa', pts:[[530,377],[527,392],[534,410],[546,428],[580,441],[630,447],[690,452]], taps:8, lots:0, blocks:[], mon:{name:'La Princesa', type:'civic', color:'#F1E6C8', at:[628,468]}},
+  {id:'comercio', name:'Calle Comercio', pts:[[705,432],[800,422],[900,412],[960,406]], taps:7, lots:6, blocks:[3,3], mon:{name:'La Aduana', type:'civic', color:'#E9A3B8', at:[714,470]}}
+];
+STREETS.forEach(st => { st.pts = PL(st.pts); st.mon.at = P(...st.mon.at); });
+const PLAZAS = [
+  {id:'colon', name:'Plaza de Colón', bonus:'Teatro Tapia', at:P(852,326), streets:['fortaleza','sanfrancisco','luna'], type:'theatre'},
+  {id:'quinto', name:'Plaza del Quinto Centenario', bonus:'Tótem Telúrico', at:P(556,232), streets:['norzagaray','sansebastian','beneficencia'], type:'totem'}
+];
+const MORRO_SITE = P(374, 136), LIGHTHOUSE = P(374, 130), STAGE = P(440, 205);
+
+// The rest of Puerto Rico (lon, lat), for context only
+const MAINLAND = [[-66.075,18.458],[-66.05,18.456],[-66.02,18.452],[-66.00,18.450],[-65.96,18.447],[-65.93,18.445],[-65.88,18.437],[-65.83,18.425],[-65.78,18.410],[-65.73,18.395],[-65.68,18.385],[-65.64,18.372],[-65.615,18.385],[-65.62,18.34],[-65.63,18.31],[-65.60,18.26],[-65.64,18.22],[-65.70,18.20],[-65.74,18.16],[-65.76,18.12],[-65.80,18.07],[-65.83,18.03],[-65.88,17.99],[-65.94,17.97],[-66.00,17.96],[-66.06,17.965],[-66.13,17.94],[-66.20,17.945],[-66.28,17.95],[-66.40,17.955],[-66.50,17.97],[-66.61,17.975],[-66.70,17.985],[-66.78,18.00],[-66.85,17.97],[-66.91,17.955],[-67.00,17.95],[-67.10,17.945],[-67.19,17.93],[-67.20,17.97],[-67.18,18.02],[-67.19,18.08],[-67.19,18.12],[-67.16,18.17],[-67.17,18.21],[-67.19,18.285],[-67.235,18.33],[-67.265,18.36],[-67.23,18.385],[-67.20,18.39],[-67.17,18.42],[-67.16,18.46],[-67.14,18.505],[-67.08,18.515],[-67.02,18.515],[-66.95,18.495],[-66.88,18.49],[-66.80,18.485],[-66.72,18.48],[-66.64,18.485],[-66.55,18.49],[-66.46,18.49],[-66.38,18.49],[-66.30,18.485],[-66.25,18.475],[-66.20,18.465],[-66.16,18.47],[-66.134,18.466],[-66.128,18.456],[-66.120,18.448],[-66.112,18.440],[-66.100,18.436],[-66.090,18.438],[-66.086,18.446],[-66.082,18.452],[-66.078,18.455]].map(p => LL(p[0], p[1]));
+const HILLS = [[-66.95,18.20,9000,1500],[-66.80,18.18,10000,1900],[-66.65,18.17,10000,2100],[-66.50,18.16,9000,2000],[-66.35,18.15,8000,1700],[-66.20,18.10,8000,1500],[-66.05,18.08,7000,1200],[-65.79,18.30,7000,1900],[-66.60,18.37,9000,600],[-66.85,18.39,8000,500],[-65.95,18.18,6000,900]];
+const REGION_LABELS = [
+  {t:'Puerto Rico', at:LL(-66.45,18.24), cls:'region big', min:9000},
+  {t:'Océano Atlántico', at:LL(-66.40,18.62), cls:'region sea', min:9000},
+  {t:'Mar Caribe', at:LL(-66.40,17.80), cls:'region sea', min:9000},
+  {t:'El Yunque', at:LL(-65.79,18.30), cls:'region', min:12000},
+  {t:'Ponce', at:LL(-66.61,18.01), cls:'region', min:14000},
+  {t:'Mayagüez', at:LL(-67.14,18.20), cls:'region', min:14000},
+  {t:'Arecibo', at:LL(-66.72,18.46), cls:'region', min:14000},
+  {t:'Vieques', at:LL(-65.43,18.12), cls:'region', min:14000},
+  {t:'Culebra', at:LL(-65.29,18.315), cls:'region', min:14000},
+  {t:'Viejo San Juan', at:P(700,320), cls:'region', min:2600},
+  {t:'Bahía de San Juan', at:LL(-66.112,18.452), cls:'region sea', min:1800, max:30000},
+  {t:'Cataño', at:LL(-66.118,18.443), cls:'region', min:2600, max:30000},
+  {t:'El Capitolio', at:P(1180,300), cls:'region', min:1800, max:20000}
+];
+
+const ERAS = [
+  {name:'Siglo XIX', at:0, people:['#F3EEE2','#E6DCC6','#C9B79C','#2B2622'], cars:null},
+  {name:'Años 30', at:0.2, people:['#F3EEE2','#2B2622','#8A7D6B','#C9A14A'], cars:['#1E1E1E','#3A2A22']},
+  {name:'Años 60', at:0.45, people:['#D9426E','#F6C76A','#5FA8A0','#F3EEE2','#4F6B85'], cars:['#D9426E','#5FA8A0','#F1E6C8','#E8A58A']},
+  {name:'Hoy', at:0.7, people:['#D9426E','#4F6B85','#2B2622','#F6C76A','#A9D8C0','#F3EEE2'], cars:['#F3F1EC','#9AA1A6','#1E1E1E','#C8623F']}
+];
+const V = {mow:1, pave:2, lot:3, tier2:4, tier3:8, tier4:30, monument:150, plaza:200, morroStep:10, walls:100};
+const WOOD = ['#5FA8A0','#E0B84E','#E07A5F','#8F7BD1','#6FA5C9'];
+const MASON = ['#D9426E','#A9D8C0','#E8A58A','#F1E6C8','#9CC7E6','#C9A0DC'];
+
+// Postcard history for every landmark (checked against Wikipedia and the Museo de Arte de Puerto Rico, Nov 2026)
+const INFO = {
+  'morro': {year:'1539', where:'Punta del Morro', color:'#7E7462',
+    text:'El Castillo San Felipe del Morro vigilaba la entrada de la Bahía de San Juan. Resistió a Francis Drake en 1595 y a una flota holandesa en 1625, y solo fue tomado una vez, por el conde de Cumberland en 1598.',
+    fact:'Su faro, el primero de Puerto Rico, data de 1843. El fuerte es Patrimonio de la Humanidad de la UNESCO desde 1983.'},
+  'm:norzagaray': {year:'1634–1783', where:'Calle Norzagaray', color:'#8A7D6B',
+    text:'La mayor fortaleza que España construyó en América, con unas 27 acres. Mientras El Morro vigilaba el mar, San Cristóbal protegía la ciudad de los ataques por tierra.',
+    fact:'El 10 de mayo de 1898 se disparó desde sus baterías el primer tiro de la Guerra Hispanoamericana en Puerto Rico, contra el USS Yale.'},
+  'm:sansebastian': {year:'1532', where:'Calle San Sebastián', color:'#C9A86E',
+    text:'Fundada por frailes dominicos, la Iglesia San José es una de las iglesias más antiguas de América y un raro ejemplo de arquitectura gótica española en el Nuevo Mundo.',
+    fact:'Juan Ponce de León estuvo enterrado en su cripta desde 1559 hasta 1836, cuando sus restos se trasladaron a la Catedral.'},
+  'm:luna': {year:'1513', where:'Calle del Cristo', color:'#D6B77E',
+    text:'La primera catedral aquí era de madera y un huracán la destruyó en 1529. Le siguió una iglesia de piedra, y el edificio actual viene de una reconstrucción terminada en 1802.',
+    fact:'Es la catedral más antigua de América construida como tal que sigue en pie, y guarda la tumba de Juan Ponce de León.'},
+  'm:sanfrancisco': {year:'1604–1789', where:'Calle San Francisco', color:'#C99A6A',
+    text:'La alcaldía de San Juan se construyó por etapas durante casi dos siglos, frente a la Plaza de Armas.',
+    fact:'Su fachada se inspiró en la Casa de la Panadería de la Plaza Mayor de Madrid.'},
+  'm:fortaleza': {year:'1533–1540', where:'Calle Fortaleza', color:'#6FA5C9',
+    text:'Construida como fortaleza bajo el rey Carlos I de España y remodelada después con su fachada neoclásica. Los gobernadores viven y trabajan aquí desde 1544.',
+    fact:'Es la sede ejecutiva en uso continuo más antigua del Nuevo Mundo, y Patrimonio de la Humanidad de la UNESCO desde 1983.'},
+  'm:recintosur': {year:'1914', where:'Calle Recinto Sur', color:'#9AA7AE',
+    text:'El primer gran edificio federal de la isla, construido como correo y tribunal. En 1940 se le añadió un ala Streamline Moderne con dos torres coronadas por linternas.',
+    fact:'Está donde un bastión español, San Justo del Muelle, vigiló el muelle desde 1639 hasta 1897.'},
+  'm:cristo': {year:'1753', where:'Calle del Cristo', color:'#C98A5A',
+    text:'Una capillita al final de la Calle del Cristo, sobre la antigua muralla, mirando al Paseo de la Princesa y a la bahía.',
+    fact:'Cuenta la leyenda que un joven jinete, Baltazar Montañez, se fue por el borde durante una carrera de caballos en esta calle y se salvó, y que la capilla se construyó donde ocurrió.'},
+  'm:cruz': {year:'1521', where:'Plaza de Armas', color:'#6E9B4E',
+    text:'Trazada como la plaza principal y el mercado de San Juan, antes se llamaba Plaza Mayor. Lleva cinco siglos siendo el corazón de la vida de la ciudad.',
+    fact:'Su fuente está rodeada de cuatro estatuas de mármol de las Cuatro Estaciones, encargadas en 1856.'},
+  'm:beneficencia': {year:'1854–1864', where:'Calle Beneficencia', color:'#C9A86E',
+    text:'Cuartel construido para soldados españoles y sus familias alrededor de uno de los mejores patios del siglo XIX en Puerto Rico.',
+    fact:'Fue la última gran obra de la Corona española en América. Hoy alberga el Museo de las Américas.'},
+  'm:caleta': {year:'Muralla', where:'Caleta de San Juan', color:'#D93A3F',
+    text:'La única puerta que sigue en pie en las murallas del Viejo San Juan. Los barcos fondeaban justo afuera, así que por siglos esta fue la entrada principal de la ciudad.',
+    fact:'Antes se llamaba Puerta de Agua, porque abría la ciudad hacia la bahía.'},
+  'm:princesa': {year:'1837', where:'Paseo de la Princesa', color:'#8FA8B8',
+    text:'Construida como cárcel y nombrada en honor a la reina Isabel II, La Princesa tuvo presos hasta 1965. Hoy alberga la Compañía de Turismo de Puerto Rico.',
+    fact:'El paseo junto al mar a su lado se trazó entre 1852 y 1854 y se restauró en 1989.'},
+  'm:comercio': {year:'1924–1931', where:'Calle Comercio', color:'#E9A3B8',
+    text:'La aduana rosada de San Juan, diseñada por Albert B. Nichols en estilo neocolonial español, con una torre central adornada en terracota.',
+    fact:'Está donde hubo una aduana del siglo XVIII y todavía la opera la Aduana de los Estados Unidos.'},
+  'p:colon': {year:'1832', where:'Plaza de Colón', color:'#C9A14A',
+    text:'Empezado en 1824 e inaugurado en 1832, es uno de los teatros más antiguos de América. Adelina Patti y Anna Pavlova actuaron en su escenario.',
+    fact:'En 1937 recibió el nombre de Alejandro Tapia y Rivera, poeta y dramaturgo puertorriqueño del siglo XIX.'},
+  'p:quinto': {year:'1992', where:'Plaza del Quinto Centenario', color:'#A35C3A',
+    text:'El escultor Jaime Suárez hizo esta alta columna de hormigón, cerámica y granito como pieza central de una plaza que conmemora los 500 años de la llegada de Colón a América.',
+    fact:'"Telúrico" quiere decir "de la tierra". Suárez es uno de los ceramistas más reconocidos de Puerto Rico.'}
+};
+
+// ============ GEOMETRY HELPERS ============
+const dist = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+function segDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1];const l=dx*dx+dy*dy;let t=l?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);}
+function polyDist(p,pts){let m=1e9;for(let i=0;i<pts.length-1;i++)m=Math.min(m,segDist(p,pts[i],pts[i+1]));return m;}
+function polyLen(pts){let L=0;for(let i=0;i<pts.length-1;i++)L+=dist(pts[i],pts[i+1]);return L;}
+function pointAt(pts,s){for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],l=dist(a,b);if(s<=l||i===pts.length-2){const t=Math.max(0,Math.min(1,s/l));const dx=(b[0]-a[0])/l,dy=(b[1]-a[1])/l;return {x:a[0]+dx*l*t,y:a[1]+dy*l*t,nx:-dy,ny:dx,dx,dy};}s-=l;}}
+function projectS(pts,p){let best=1e9,bs=0,acc=0,bp=null;for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],l=dist(a,b);const dx=b[0]-a[0],dy=b[1]-a[1];let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(l*l);t=Math.max(0,Math.min(1,t));const qx=a[0]+t*dx,qy=a[1]+t*dy;const d=Math.hypot(p[0]-qx,p[1]-qy);if(d<best){best=d;bs=acc+t*l;bp=[qx,qy];}acc+=l;}return {s:bs,d:best,p:bp};}
+function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a[1]>p[1])!==(b[1]>p[1]))&&(p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]))c=!c;}return c;}
+function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+const BB = ISLAND.reduce((b,p)=>({x0:Math.min(b.x0,p[0]),x1:Math.max(b.x1,p[0]),y0:Math.min(b.y0,p[1]),y1:Math.max(b.y1,p[1])}),{x0:1e9,x1:-1e9,y0:1e9,y1:-1e9});
+const OX = (BB.x0+BB.x1)/2, OZ = (BB.y0+BB.y1)/2;
+const W = (x, y, h=0) => new THREE.Vector3(x-OX, h, y-OZ);
+
+// ============ STREETS, BLOCKS, LOTS ============
+const lots = [], blocks = [];
+const obstacles = [...STREETS.map(s=>s.mon.at), ...PLAZAS.map(p=>p.at), MORRO_SITE];
+STREETS.forEach(st => {
+  st.L = polyLen(st.pts);
+  const n = st.lots, spacing = st.L / n, alt = spacing < 28;
+  const placed = [];
+  for (let i = 0; i < n; i++) {
+    let s0, side;
+    if (alt) { const slots = Math.ceil(n/2); s0 = (Math.floor(i/2)+0.5)*st.L/slots; side = i%2 ? -1 : 1; }
+    else { s0 = (i+0.5)*spacing; side = 1; }
+    let found = null; const tries = [];
+    for (let d = 0; d <= 30; d += 3) tries.push([s0+d, side],[s0-d, side]);
+    for (let d = 0; d <= 30; d += 3) tries.push([s0+d, -side],[s0-d, -side]);
+    for (const [s, sd] of tries) {
+      if (s < 6 || s > st.L-6) continue;
+      const q = pointAt(st.pts, s), off = 15;
+      const p = [q.x + q.nx*off*sd, q.y + q.ny*off*sd];
+      if (!inPoly(p, ISLAND) || inPoly(p, LAWN) || polyDist(p, ISLAND.concat([ISLAND[0]])) < 9) continue;
+      let ok = true;
+      for (const o of STREETS) if (o !== st && polyDist(p, o.pts) < 13) { ok = false; break; }
+      if (ok) for (const c of CONNECTORS) if (polyDist(p, c.pts) < 10) { ok = false; break; }
+      if (ok) for (const w of WALLS) if (polyDist(p, w) < 9) { ok = false; break; }
+      if (ok) for (const o of obstacles) if (dist(p, o) < 22) { ok = false; break; }
+      if (ok) for (const l of lots) if (dist(p, [l.x,l.y]) < 17) { ok = false; break; }
+      if (ok) for (const l of placed) if (dist(p, [l.x,l.y]) < 17) { ok = false; break; }
+      if (ok) { found = {x:p[0], y:p[1], s, fx:-q.nx*sd, fz:-q.ny*sd}; break; }
+    }
+    if (!found) { const q = pointAt(st.pts, s0); found = {x:q.x+q.nx*15*side, y:q.y+q.ny*15*side, s:s0, fx:-q.nx*side, fz:-q.ny*side}; }
+    placed.push(found);
+  }
+  placed.sort((a,b)=>a.s-b.s);
+  let k = 0; st.blockIds = [];
+  st.blocks.forEach((size, bi) => {
+    const b = {id:`${st.id}-b${bi+1}`, street:st, lotIds:[]};
+    for (let j = 0; j < size; j++, k++) {
+      const p = placed[k];
+      const lot = {id:`${st.id}-l${k+1}`, x:p.x, y:p.y, s:p.s, fx:p.fx, fz:p.fz, block:b, street:st, h:hash(`${st.id}${k}`), stretch:Math.min(st.taps-1, Math.floor(p.s/st.L*st.taps))};
+      lots.push(lot); b.lotIds.push(lot.id);
+    }
+    blocks.push(b); st.blockIds.push(b.id);
+  });
+});
+const lotById = Object.fromEntries(lots.map(l=>[l.id,l]));
+const blockById = Object.fromEntries(blocks.map(b=>[b.id,b]));
+blocks.forEach(b => {
+  const ids = b.street.blockIds, i = ids.indexOf(b.id);
+  b.left = i > 0 ? ids[i-1] : null;   // null = street end or wall: counts as a built neighbour
+  b.right = i < ids.length-1 ? ids[i+1] : null;
+  let best = null, bd = 1e9;
+  b.lotIds.forEach(id => { const l = lotById[id]; let d = Math.min(l.s, b.street.L - l.s);
+    for (const o of STREETS) if (o !== b.street) d = Math.min(d, polyDist([l.x,l.y], o.pts));
+    if (d < bd) { bd = d; best = id; } });
+  b.corner = best;
+});
+const MAX_VIDA = STREETS.reduce((a,s)=>a+s.taps*(V.mow+V.pave)+s.lots*(V.lot+V.tier2+V.tier3)+s.blocks.length*V.tier4+V.monument,0) + PLAZAS.length*V.plaza + 3*V.morroStep + V.plaza + V.walls;
+
+// ============ LIVE STATE ============
+// street stretch: 0 = glowing suggestion, 1 = mown dirt path, 2 = paved with adoquines
+let S;
+function fresh(){ return {
+  street:Object.fromEntries(STREETS.map(s=>[s.id, Array(s.taps).fill(0)])),
+  built:Object.fromEntries(lots.map(l=>[l.id,false])),
+  tier:Object.fromEntries(blocks.map(b=>[b.id,0])),
+  dirty:{}, vida:0, ledger:{}, monuments:{}, plazas:{}, morroStage:0, morro:0, walls:0, finaleSeen:false, t0:Date.now()
+};}
+const KEY = 'adoquin-v2-es';
+function load(){ try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw); if (d && d.street && d.built) { const f = fresh(); const s = Object.assign(f, d, {dirty:{}});
+  STREETS.forEach(st => { if (!Array.isArray(s.street[st.id]) || s.street[st.id].length !== st.taps) s.street[st.id] = Array(st.taps).fill(0); });
+  lots.forEach(l => { if (typeof s.built[l.id] !== 'boolean') s.built[l.id] = false; }); blocks.forEach(b => { if (typeof s.tier[b.id] !== 'number') s.tier[b.id] = 0; }); return s; } } } catch(e){} return fresh(); }
+let saveTimer = null;
+function save(){ clearTimeout(saveTimer); saveTimer = setTimeout(()=>{ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }, 400); }
+S = (window.claude?.hot?.data?.S2) || load();
+try { window.claude?.hot?.snapshot?.(() => ({S2:S})); } catch(e){}
+
+const streetPaved = st => S.street[st.id].every(v => v === 2);
+const lotAvailable = l => S.street[l.street.id][l.stretch] >= 1;
+const blockFull = b => b.lotIds.every(id => S.built[id]);
+const blockAny = b => b.lotIds.some(id => S.built[id]);
+const streetBuilt = st => st.blockIds.every(id => blockFull(blockById[id]));
+const streetSettled = st => st.blockIds.every(id => !S.dirty[id]);
+let fastSettle = false;
+const SETTLE = () => fastSettle ? 400 : 2600;
+
+function award(key, amt, x, y, label){
+  if (S.ledger[key]) return false;
+  S.ledger[key] = 1; S.vida += amt;
+  if (x != null) addFloater(x, y, `+${amt}${label ? ' '+label : ''}`);
+  updateHud(); save(); return true;
+}
+function touchBlock(b){ S.dirty[b.id] = performance.now(); }
+function touchStreet(st){ st.blockIds.forEach(id => touchBlock(blockById[id])); }
+// Growth follows the street: a dirt path allows a humble casita, a paved stretch makes the houses beside it
+// casas criollas, and a completed street (every stretch paved, every lot built) brings balconies,
+// a palacete on each block's corner, and the street's monument.
+const streetComplete = st => streetPaved(st) && streetBuilt(st);
+const gateOpen = () => !!S.monuments.caleta;
+const streetOpen = st => st.id === 'caleta' || gateOpen() || S.street[st.id].some(v => v >= 1);
+function lotTier(l){
+  if (!S.built[l.id]) return 0;
+  if (streetComplete(l.street)) return l.id === l.block.corner ? 4 : 3;
+  return S.street[l.street.id][l.stretch] === 2 ? 2 : 1;
+}
+function targetTier(b){
+  if (!blockFull(b)) return blockAny(b) ? 1 : 0;
+  if (!streetPaved(b.street)) return 1;
+  const nOk = [b.left, b.right].every(id => id === null || blockFull(blockById[id]));
+  return nOk ? 4 : 2;
+}
+function blockCenter(b){ let x=0,y=0; b.lotIds.forEach(id=>{x+=lotById[id].x;y+=lotById[id].y;}); return [x/b.lotIds.length, y/b.lotIds.length]; }
+// Teatro Tapia needs its three neighbouring streets. The Tótem Telúrico (1992) is the newest landmark,
+// so it rises last, once El Morro, every street monument and Teatro Tapia stand.
+function plazaReady(p){
+  if (p.id === 'quinto') return eraOpen(4);
+  return p.streets.every(id => S.monuments[id]) && eraOpen(MON_ERA['p:' + p.id]);
+}
+// Landmarks rise in historical chapters. Paving and building stay free, but a monument waits for its era.
+const MON_ERA = {'m:luna':1, 'm:cruz':1, 'm:sansebastian':1, 'm:fortaleza':1, 'morro':1, 'm:sanfrancisco':1, 'm:norzagaray':1, 'm:caleta':1, 'm:cristo':1,
+  'p:colon':2, 'm:princesa':2, 'm:beneficencia':2, 'm:recintosur':3, 'm:comercio':3, 'p:quinto':4};
+const CHAPTERS = {1:'los siglos XVI al XVIII', 2:'el siglo XIX', 3:'el siglo XX', 4:'hoy'};
+const CHAPTER_SUB = {2:'Ya pueden levantarse el Teatro Tapia, La Princesa y el Cuartel de Ballajá.', 3:'Ya pueden levantarse el Antiguo Correo y La Aduana.', 4:'Queda un solo monumento: el Tótem Telúrico.'};
+function landmarkDone(k){ return k === 'morro' ? !!S.morro : k.startsWith('m:') ? !!S.monuments[k.slice(2)] : !!S.plazas[k.slice(2)]; }
+function eraOpen(n){ return Object.keys(MON_ERA).every(k => MON_ERA[k] >= n || landmarkDone(k)); }
+function curEra(){ const left = Object.keys(MON_ERA).filter(k => !landmarkDone(k)).map(k => MON_ERA[k]); return left.length ? Math.min(...left) : 5; }
+const waitNoted = {}, completeAt = {}; let lastChapter = null;
+
+function settleTick(now){
+  // Vida for every house that grows (each step counts once, even after rebuilding)
+  let grew = 0;
+  lots.forEach(l => { const t = lotTier(l); for (let k = 2; k <= t; k++) if (!S.ledger[`grow:${l.id}:${k}`]) { award(`grow:${l.id}:${k}`, V['tier' + k]); grew = Math.max(grew, k); } });
+  if (grew) sfx.tier(grew);
+  STREETS.forEach(st => {
+    if (S.monuments[st.id] || !streetComplete(st)) { delete completeAt[st.id]; return; }
+    if (!completeAt[st.id]) completeAt[st.id] = now;
+    if (now - completeAt[st.id] < 1400) return;   // let the houses grow first, then the monument rises
+    if (!eraOpen(MON_ERA['m:' + st.id])) { if (!waitNoted[st.id]) { waitNoted[st.id] = 1; toast(`${st.mon.name} tendrá que esperar`, `Se construyó en ${INFO['m:' + st.id].year}. Se levantará cuando estén en pie los monumentos más antiguos.`); } return; }
+    S.monuments[st.id] = Date.now();
+    award(`monument:${st.id}`, V.monument, st.mon.at[0], st.mon.at[1]);
+    ringPop(st.mon.at[0], st.mon.at[1], 40, '#F6C76A');
+    sfx.monument(); updateHud(); save();
+    celebrate('m:' + st.id, st.mon.at, V.monument);
+    if (st.id === 'caleta') setTimeout(() => toast('San Juan abre su puerta', 'Las demás calles de la ciudad ya están listas para construir.', true), 2600);
+  });
+  PLAZAS.forEach(p => {
+    if (S.plazas[p.id] || !plazaReady(p)) return;
+    S.plazas[p.id] = Date.now();
+    award(`plaza:${p.id}`, V.plaza, p.at[0], p.at[1]);
+    ringPop(p.at[0], p.at[1], 50, '#F6C76A');
+    sfx.monument(); updateHud(); save();
+    celebrate('p:' + p.id, p.at, V.plaza);
+  });
+  { const pa = STREETS.find(s => s.id === 'princesa');
+    if (!S.walls && gateOpen() && streetPaved(pa)) { S.walls = Date.now(); award('walls', V.walls); sfx.monument(); save();
+      const c = P(600, 300); if (!concert) { const t = W(c[0], c[1], 0); flyTo(t.clone().add(new THREE.Vector3(-120, 520, 420)), t, 1600); }
+      setTimeout(() => toast('Las murallas de la ciudad están completas', 'El Paseo de la Princesa corre a sus pies, desde el agua hasta la puerta.', true), 900); } }
+  { const ce = curEra(); if (ce !== lastChapter) { if (lastChapter !== null && CHAPTER_SUB[ce]) toast(`Un nuevo capítulo: ${CHAPTERS[ce]}`, CHAPTER_SUB[ce], true); lastChapter = ce; } }
+  if (!S.finaleSeen && S.morro && Object.keys(S.monuments).length === STREETS.length && Object.keys(S.plazas).length === PLAZAS.length) {
+    S.finaleSeen = true; save(); whenPostalsDone(() => setTimeout(() => { flyToMorro(); setTimeout(() => { finaleModal.hidden = false; }, 1400); }, 600));
+  }
+}
+
+// ============ ACTIONS ============
+let lastAction = performance.now();
+function advanceStretch(st, i, quiet){
+  const v = S.street[st.id][i]; if (v >= 2) return false;
+  S.street[st.id][i] = v + 1; lastAction = performance.now();
+  const q = pointAt(st.pts, (i+0.5)*st.L/st.taps);
+  if (v === 0) { award(`mow:${st.id}:${i}`, V.mow, q.x, q.y); if (!quiet) { sfx.mow(); grassBurst(q.x, q.y); } }
+  else { award(`pave:${st.id}:${i}`, V.pave, q.x, q.y); if (!quiet) { sfx.pave(); layBricks(st, i); }
+    if (streetPaved(st)) { touchStreet(st); if (!quiet) toast(`${st.name} está empedrada`, streetBuilt(st) ? 'La calle está completa.' : 'Construye en todos los solares para completarla y levantar su monumento.'); } }
+  save(); return true;
+}
+function build(l, quiet){
+  if (S.built[l.id] || !lotAvailable(l)) return;
+  S.built[l.id] = true; touchBlock(l.block); lastAction = performance.now();
+  [l.block.left, l.block.right].forEach(n => { if (n) touchBlock(blockById[n]); });
+  award(`lot:${l.id}`, V.lot, l.x, l.y);
+  if (!quiet) sfx.build();
+  save();
+}
+function tearDown(l){
+  if (!S.built[l.id]) return;
+  S.built[l.id] = false; touchBlock(l.block);
+  [l.block.left, l.block.right].forEach(n => { if (n) touchBlock(blockById[n]); });
+  sfx.tear(); ringPop(l.x, l.y, 10, '#C8B9A0'); save();
+}
+const MORRO_STEPS = ['las murallas de piedra', 'la terraza alta', 'el faro', 'las garitas'];
+function buildMorroStep(quiet){
+  if (S.morroStage >= 4) return;
+  S.morroStage++; lastAction = performance.now();
+  const [x, y] = MORRO_SITE;
+  if (S.morroStage < 4) { award(`morro:${S.morroStage}`, V.morroStep, x, y); if (!quiet) { sfx.build(); sfx.tier(S.morroStage + 1); toast(`El Morro: ya están ${MORRO_STEPS[S.morroStage-1]}`, `Toca otra vez para añadir ${MORRO_STEPS[S.morroStage]}.`); } }
+  else { S.morro = Date.now(); award('morro', V.plaza, x, y); sfx.monument(); celebrate('morro', MORRO_SITE, V.plaza); }
+  ringPop(x, y, 40, '#F6C76A'); save();
+}
+
+// ============ THREE.JS SCENE ============
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({antialias:true, logarithmicDepthBuffer:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 1, 1, 2000000);
+// Toy look: three-step toon shading and soft, rounded boxes
+const toonRamp = (() => { const t = new THREE.DataTexture(new Uint8Array([110, 190, 255]), 3, 1, THREE.LuminanceFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; })();
+const toon = o => new THREE.MeshToonMaterial(Object.assign({gradientMap:toonRamp}, o));
+const matCache = {};
+const mat = c => matCache[c] || (matCache[c] = toon({color:c}));
+const winMat = toon({color:'#3A2F2A', emissive:'#F6C76A', emissiveIntensity:0});
+const geoCache = {};
+function box(w, h, d, color, x=0, y=0, z=0, m){ const g = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m || mat(color)); g.position.set(x, y + h/2, z); g.castShadow = true; g.receiveShadow = true; return g; }
+function rbox(w, h, d, color, x=0, y=0, z=0, r=0.9){
+  r = Math.min(r, w/2-0.05, h/2-0.05, d/2-0.05); const k = 'r'+[w,h,d,r].join(); let g = geoCache[k];
+  if (!g) { const s = new THREE.Shape(), a = w/2-r, b = h/2-r; s.moveTo(-a,-b); s.lineTo(a,-b); s.lineTo(a,b); s.lineTo(-a,b); s.lineTo(-a,-b);
+    g = new THREE.ExtrudeGeometry(s, {depth:Math.max(0.01, d-2*r), bevelEnabled:true, bevelSize:r, bevelThickness:r, bevelSegments:2, curveSegments:4}); g.center(); geoCache[k] = g; }
+  const m = new THREE.Mesh(g, mat(color)); m.position.set(x, y + h/2, z); m.castShadow = true; m.receiveShadow = true; return m;
+}
+function prism(w, rh, d, color, x=0, y=0, z=0){
+  const k = 'p'+[w,rh,d].join(); let g = geoCache[k];
+  if (!g) { const s = new THREE.Shape(); s.moveTo(-w/2,0); s.lineTo(w/2,0); s.lineTo(0,rh); s.lineTo(-w/2,0); g = new THREE.ExtrudeGeometry(s, {depth:d, bevelEnabled:false}); g.translate(0,0,-d/2); geoCache[k] = g; }
+  const m = new THREE.Mesh(g, mat(color)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m;
+}
+function ball(r, color, x, y, z, seg=10){ const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.max(6, seg-2)), mat(color)); m.position.set(x, y, z); m.castShadow = true; return m; }
+function shapeFrom(poly){ const s = new THREE.Shape(); poly.forEach((p,i) => i ? s.lineTo(p[0]-OX, OZ-p[1]) : s.moveTo(p[0]-OX, OZ-p[1])); return s; }
+function flat(poly, color, y, m){ const me = new THREE.Mesh(new THREE.ShapeGeometry(shapeFrom(poly)), m || mat(color)); me.rotation.x = -Math.PI/2; me.position.y = y; me.receiveShadow = true; return me; }
+function extrude(poly, depth, color, y0=0, m){ const me = new THREE.Mesh(new THREE.ExtrudeGeometry(shapeFrom(poly), {depth, bevelEnabled:false}), m || mat(color)); me.rotation.x = -Math.PI/2; me.position.y = y0; me.castShadow = true; me.receiveShadow = true; return me; }
+function grow(poly, k){ const c = poly.reduce((a,p)=>[a[0]+p[0]/poly.length, a[1]+p[1]/poly.length],[0,0]); return poly.map(p => [c[0]+(p[0]-c[0])*k, c[1]+(p[1]-c[1])*k]); }
+function ribbon(pts, width, y){
+  const pos = [], idx = [];
+  pts.forEach((p, i) => { const a = pts[Math.max(0,i-1)], b = pts[Math.min(pts.length-1,i+1)]; let dx = b[0]-a[0], dy = b[1]-a[1]; const l = Math.hypot(dx,dy)||1; dx/=l; dy/=l; const nx = -dy*width/2, ny = dx*width/2;
+    pos.push(p[0]+nx-OX, y, p[1]+ny-OZ, p[0]-nx-OX, y, p[1]-ny-OZ); if (i) { const k = i*2; idx.push(k-2, k, k-1, k-1, k, k+1); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const nrm = g.attributes.normal; for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0);
+  return g;
+}
+
+// Lights
+const hemi = new THREE.HemisphereLight('#DDEEFF', '#A89A80', 0.65); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#FFF3DC', 0.95);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left:-900, right:900, top:700, bottom:-700, near:10, far:3200}); sun.shadow.bias = -0.0008;
+scene.add(sun); scene.add(sun.target);
+const moon = new THREE.DirectionalLight('#8FA6E0', 0); moon.position.set(-300, 400, -200); scene.add(moon);
+
+// Sea and the rest of Puerto Rico (context only: no shadows, no interaction)
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000000, 4000000), new THREE.MeshLambertMaterial({color:'#3F96AA'}));
+sea.rotation.x = -Math.PI/2; sea.position.y = -3; sea.receiveShadow = true; scene.add(sea);
+const mainGroup = new THREE.Group(); scene.add(mainGroup);
+{ const noShadow = m => { m.castShadow = false; m.receiveShadow = false; return m; };
+  mainGroup.add(noShadow(flat(grow(MAINLAND, 1.004), '#E6F2F2', -2.9)));
+  mainGroup.add(noShadow(extrude(MAINLAND, 3, '#86BD5C', -3)));
+  mainGroup.add(noShadow(extrude(PDT, 3, '#86BD5C', -3)));
+  const ell = (lon, lat, rx, ry) => { const c = LL(lon, lat), pts = []; for (let i = 0; i < 28; i++) { const a = i/28*Math.PI*2; pts.push([c[0] + Math.cos(a)*rx*(1 + 0.12*Math.sin(a*3)), c[1] + Math.sin(a)*ry]); } return pts; };
+  mainGroup.add(noShadow(extrude(ell(-65.43, 18.12, 0.17*39403*SC, 0.035*41269*SC), 3, '#86BD5C', -3)));
+  mainGroup.add(noShadow(extrude(ell(-65.29, 18.315, 0.05*39403*SC, 0.022*41269*SC), 3, '#86BD5C', -3)));
+  const hillGeo = new THREE.SphereGeometry(1, 14, 8, 0, Math.PI*2, 0, Math.PI/2);
+  HILLS.forEach(([lon, lat, r, h], i) => { const m = new THREE.Mesh(hillGeo, mat(i === 7 ? '#3F7F3A' : '#5C9846')); const c = LL(lon, lat); m.position.copy(W(c[0], c[1], 0)); m.scale.set(r, h, r*0.62); m.rotation.y = 0.3*i; mainGroup.add(m); });
+  // El Capitolio (1929) in Puerta de Tierra: a white dome you can spot from the walls
+  const cap = P(1180, 300), cg = new THREE.Group();
+  cg.add(rbox(70, 22, 34, '#F3F0E8')); cg.add(rbox(26, 14, 26, '#FFFFFF', 0, 22, 0, 1));
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(13, 16, 10, 0, Math.PI*2, 0, Math.PI/2), mat('#FFFFFF')); dome.position.y = 36; cg.add(dome); cg.add(ball(2, '#E6DCC6', 0, 50, 0, 8));
+  cg.position.copy(W(cap[0], cap[1], 0)); mainGroup.add(cg);
+}
+// The San Juan metro across the bay: hundreds of little buildings that light up at night
+const metroMat = toon({color:'#ECE6DA', emissive:'#F6C76A', emissiveIntensity:0});
+{ const N = 900, mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), metroMat, N); let n = 0, seed = 11; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647; const d = new THREE.Object3D();
+  for (let i = 0; i < 6000 && n < N; i++) { const lon = -66.13 + rnd()*0.15, lat = 18.38 + rnd()*0.08, p = LL(lon, lat); if (!inPoly(p, MAINLAND) && !inPoly(p, PDT)) continue; if (inPoly(p, PDT) && rnd() < 0.6) continue;
+    const near = Math.max(0, 1 - Math.hypot(lon + 66.06, lat - 18.43)/0.07); const h = 10 + rnd()*30 + near*rnd()*140; d.position.copy(W(p[0], p[1], 0)); d.rotation.y = rnd()*0.4; d.scale.set(14 + rnd()*26, h, 14 + rnd()*26); d.updateMatrix(); mesh.setMatrixAt(n++, d.matrix); }
+  mesh.count = n; scene.add(mesh); }
+
+// The isleta: starts as an untouched grassy island
+scene.add(flat(grow(ISLAND, 1.035), '#E6F2F2', -2.9));
+scene.add(extrude(grow(ISLAND, 1.02), 2.6, '#45423F', -3.4));
+const island = extrude(ISLAND, 3, '#86BD5C', -3); scene.add(island);
+scene.add(flat(LAWN, '#9BCB6C', 0.03));
+{ const r = new THREE.Mesh(ribbon(MORRO_ROAD, 4, 0.06), mat('#E8DCC4')); r.receiveShadow = true; scene.add(r); }
+const GATE = P(534, 376);
+const wallStubs = new THREE.Group(), wallRest = new THREE.Group(); scene.add(wallStubs); scene.add(wallRest);
+function wallPiece(p, q){ const A = W(...p), B = W(...q), len = A.distanceTo(B); if (len < 1) return null; const m = box(len+2, 6, 4, '#8A7D6B'); m.position.set((A.x+B.x)/2, 3, (A.z+B.z)/2); m.rotation.y = -Math.atan2(B.z-A.z, B.x-A.x); return m; }
+WALLS.forEach(w => { for (let i = 0; i < w.length-1; i++) { const a = w[i], b = w[i+1], r = projectS([a, b], GATE);
+  if (r.d < 3) { const L = dist(a, b), ux = (b[0]-a[0])/L, uy = (b[1]-a[1])/L, half = 15;
+    [[a, [a[0]+ux*(r.s-half), a[1]+uy*(r.s-half)]], [[a[0]+ux*(r.s+half), a[1]+uy*(r.s+half)], b]].forEach(([p, q]) => { const m = wallPiece(p, q); if (m) wallStubs.add(m); }); }
+  else { const m = wallPiece(a, b); if (m) wallRest.add(m); } } });
+
+// Garita (sentry box): the city's signature piece
+function garita(k=1){
+  const g = new THREE.Group(), dark = mat('#8F8270');
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(2.2*k, 3*k, 12), dark); cone.rotation.x = Math.PI; cone.position.y = 1.5*k; g.add(cone);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(2.6*k, 2.4*k, 1*k, 14), mat('#A3957F')); ring.position.y = 3.3*k; g.add(ring);
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(1.8*k, 1.8*k, 4.5*k, 14), mat('#C8BAA4')); drum.position.y = 6*k; g.add(drum);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(2.4*k, 2.4*k, 0.6*k, 14), mat('#E6DCC6')); cap.position.y = 8.5*k; g.add(cap);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(2.1*k, 14, 8, 0, Math.PI*2, 0, Math.PI/2), mat('#AA9E8B')); dome.position.y = 8.8*k; g.add(dome);
+  const fin = new THREE.Mesh(new THREE.SphereGeometry(0.5*k, 8, 6), dark); fin.position.y = 11.3*k; g.add(fin);
+  const slit = new THREE.Mesh(new THREE.BoxGeometry(0.4*k, 1.4*k, 0.3*k), mat('#3A332D')); slit.position.set(0, 6.5*k, 1.75*k); g.add(slit);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
+}
+
+// El Morro, built by the player in four stages
+const morro = new THREE.Group(); scene.add(morro);
+const morroParts = [new THREE.Group(), new THREE.Group(), new THREE.Group(), new THREE.Group()];
+morroParts.forEach(p => { p.visible = false; morro.add(p); });
+morroParts[0].add(extrude(MORRO, 14, '#6E6556', 0)); morroParts[0].add(flat(MORRO, '#D6C49E', 14.05));
+morroParts[1].add(extrude(MORRO_TOP, 7, '#7E7462', 14)); morroParts[1].add(flat(MORRO_TOP, '#E3D4B2', 21.05));
+{ const at = W(...LIGHTHOUSE); morroParts[2].add(box(5, 18, 5, '#EFE7D6', at.x, 21, at.z));
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(6, 3.5, 6), winMat); lamp.position.set(at.x, 40.8, at.z); morroParts[2].add(lamp);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(4.2, 3.5, 4), mat('#4A443B')); cap.position.set(at.x, 44.3, at.z); cap.rotation.y = Math.PI/4; morroParts[2].add(cap); }
+MORRO.forEach(p => { const g = garita(1.3); g.position.copy(W(p[0], p[1], 14)); morroParts[3].add(g); });
+const suggestMat = new THREE.MeshBasicMaterial({color:'#FFF4B8', transparent:true, opacity:0.3, depthWrite:false});
+const morroGhost = flat(MORRO, null, 0.25, suggestMat); scene.add(morroGhost);
+const morroTarget = new THREE.Mesh(new THREE.CylinderGeometry(60, 60, 50, 12), new THREE.MeshBasicMaterial({visible:false}));
+morroTarget.position.copy(W(...MORRO_SITE, 25)); morroTarget.userData = {kind:'morro'}; scene.add(morroTarget);
+
+// Streets: each stretch is a glowing suggestion, then a dirt path, then adoquines
+function cobbleTexture(){ const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#3B5267'; x.fillRect(0,0,64,64);
+  for (let r = 0; r < 8; r++) for (let k = 0; k < 6; k++) { const ox = (r%2)*5; x.fillStyle = ['#4F6B85','#56728C','#48647E','#5B7791'][(r*5+k)%4]; x.fillRect((k*11+ox)%64, r*8+1, 9, 6); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+const dirtMat = toon({color:'#C9A46A'});
+const dirtHover = toon({color:'#E2BF83', emissive:'#FFE2A0', emissiveIntensity:0.35});
+const suggestHover = new THREE.MeshBasicMaterial({color:'#FFFFFF', transparent:true, opacity:0.85, depthWrite:false});
+const pavedMat = toon({map:cobbleTexture()});
+const walkMat = mat('#EADFCB');
+const stretchMeshes = [];
+STREETS.forEach(st => {
+  const seg = st.L/st.taps; st.stretch = []; st.walk = []; st.samples = [];
+  for (let i = 0; i < st.taps; i++) {
+    const pts = []; for (let s = i*seg; s <= (i+1)*seg + 0.01; s += Math.max(1.5, seg/5)) { const q = pointAt(st.pts, Math.min(s, (i+1)*seg)); pts.push([q.x, q.y]); }
+    const g = ribbon(pts, 10, 0.12);
+    const uv = []; for (let k = 0; k < pts.length; k++) { const u = k/(pts.length-1)*seg/8; uv.push(u, 0, u, 1.25); } g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const m = new THREE.Mesh(g, suggestMat); m.receiveShadow = true; m.userData = {kind:'stretch', st, i}; scene.add(m); st.stretch.push(m); stretchMeshes.push(m);
+    const w = new THREE.Mesh(ribbon(pts, 18, 0.07), walkMat); w.receiveShadow = true; w.visible = false; scene.add(w); st.walk.push(w);
+    st.samples.push(pts);
+  }
+});
+const connMeshes = CONNECTORS.map(c => { const m = new THREE.Mesh(ribbon(c.pts, 5, 0.06), mat('#C9B98C')); m.receiveShadow = true; m.visible = false; scene.add(m); return m; });
+
+// Little bricks that drop into place when a stretch is paved
+const brickGeo = new THREE.BoxGeometry(2.6, 0.9, 1.6), brickMats = ['#4F6B85','#5B7791','#48647E'].map(mat);
+const falling = [];
+function layBricks(st, i){
+  const seg = st.L/st.taps, now = performance.now();
+  for (let k = 0; k < 10; k++) { const q = pointAt(st.pts, i*seg + (k%5 + 0.5)*seg/5), side = k < 5 ? -2.2 : 2.2;
+    const b = new THREE.Mesh(brickGeo, brickMats[k%3]); const p = W(q.x + q.nx*side, q.y + q.ny*side, 0); b.position.set(p.x, 14, p.z); b.rotation.y = -Math.atan2(q.dy, q.dx) + (Math.random()-.5)*0.4; scene.add(b); falling.push({b, t:now + k*52 + Math.random()*12}); }
+}
+function updateBricks(now){ for (let i = falling.length-1; i >= 0; i--) { const f = falling[i], k = (now - f.t)/260; if (k < 0) continue; if (k >= 1.6) { scene.remove(f.b); falling.splice(i,1); continue; } const e = Math.min(1, k); f.b.position.y = 14*(1-e*e) + 0.5 + (k > 1 ? Math.sin((k-1)*Math.PI/0.6)*0.6*(1.6-k) : 0); } }
+
+// Lots: appear as trimmed lawn squares once a path is mown beside them
+const pickMat = new THREE.MeshBasicMaterial({visible:false});
+const plotMat = mat('#B9DE8C'), patioMat = mat('#EEE4D0');
+lots.forEach(l => {
+  const ang = Math.atan2(l.fx, l.fz);
+  const t = new THREE.Mesh(new THREE.BoxGeometry(14, 10, 12), pickMat); t.position.copy(W(l.x, l.y, 5)); t.rotation.y = ang; t.userData = {kind:'lot', lot:l}; scene.add(t);
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(13, 11), plotMat); o.rotation.x = -Math.PI/2; o.rotation.z = ang; o.position.copy(W(l.x, l.y, 0.09)); o.receiveShadow = true; o.visible = false; scene.add(o);
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(17, 15), patioMat); p.rotation.x = -Math.PI/2; p.rotation.z = ang; p.position.copy(W(l.x, l.y, 0.08)); p.receiveShadow = true; p.visible = false; scene.add(p);
+  l.target = t; l.outline = o; l.patio = p; l.group = null; l.shown = -1; l.ang = ang; l.avail = null;
+});
+
+const dummy = new THREE.Object3D(), tmpColor = new THREE.Color();
+// Greenery: grass tufts and round trees, mown away as the city grows
+const greenSpots = [];
+{ let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  const nearStreet = p => STREETS.some(s => polyDist(p, s.pts) < 7) || lots.some(l => dist(p, [l.x,l.y]) < 8) || inPoly(p, MORRO) || polyDist(p, MORRO_ROAD) < 4;
+  for (let i = 0; i < 6000 && greenSpots.length < 2400; i++) { const p = [BB.x0 + rnd()*(BB.x1-BB.x0), BB.y0 + rnd()*(BB.y1-BB.y0)]; if (!inPoly(p, ISLAND) || nearStreet(p)) continue; greenSpots.push({p, tree:false, s:0.7 + rnd()*0.7, r:rnd()*6}); }
+  let trees = 0;
+  for (let i = 0; i < 2500 && trees < 220; i++) { const p = [BB.x0 + rnd()*(BB.x1-BB.x0), BB.y0 + rnd()*(BB.y1-BB.y0)]; if (!inPoly(p, ISLAND) || nearStreet(p) || inPoly(p, LAWN) || polyDist(p, ISLAND.concat([ISLAND[0]])) < 10) continue; greenSpots.push({p, tree:true, s:0.8 + rnd()*0.6, r:rnd()*6, palm:rnd() < 0.3}); trees++; }
+  const spots = [...STREETS.map(s => ({at:s.mon.at, on:() => !!S.monuments[s.id]})), ...PLAZAS.map(p => ({at:p.at, on:() => !!S.plazas[p.id]})), {at:MORRO_SITE, on:() => S.morroStage > 0}];
+  greenSpots.forEach(g => { const R = g.tree ? 15 : 11; g.lots = lots.filter(l => dist(g.p, [l.x,l.y]) < R);
+    g.str = []; STREETS.forEach(st => st.samples.forEach((pts, i) => { if (polyDist(g.p, pts) < (g.tree ? 13 : 10)) g.str.push([st.id, i]); }));
+    g.mon = spots.filter(m => dist(g.p, m.at) < (m.at === MORRO_SITE ? 70 : 24)); }); }
+const tuftList = greenSpots.filter(g => !g.tree), treeList = greenSpots.filter(g => g.tree);
+const tuftMesh = new THREE.InstancedMesh(new THREE.ConeGeometry(1.1, 2.8, 5).translate(0, 1.4, 0), mat('#5E9E3E'), tuftList.length); scene.add(tuftMesh);
+const trunkMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.7, 5, 6).translate(0, 2.5, 0), mat('#7A5638'), treeList.length); trunkMesh.castShadow = true; scene.add(trunkMesh);
+const crownMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(4, 10, 8).translate(0, 7.5, 0), mat('#4F9A3E'), treeList.length); crownMesh.castShadow = true; scene.add(crownMesh);
+function updateGreenery(){
+  const cleared = g => g.lots.some(l => S.built[l.id]) || g.str.some(([id, i]) => S.street[id][i] >= 1) || g.mon.some(m => m.on());
+  tuftList.forEach((g, i) => { const c = cleared(g); dummy.position.copy(W(g.p[0], g.p[1], 0)); dummy.rotation.set(0, g.r, 0); const s = c ? 0.0001 : g.s; dummy.scale.set(s, s, s); dummy.updateMatrix(); tuftMesh.setMatrixAt(i, dummy.matrix); });
+  treeList.forEach((g, i) => { const c = cleared(g); dummy.position.copy(W(g.p[0], g.p[1], 0)); dummy.rotation.set(0, g.r, 0); const s = c ? 0.0001 : g.s; dummy.scale.set(s, g.palm ? s*1.5 : s, s); dummy.updateMatrix(); trunkMesh.setMatrixAt(i, dummy.matrix); crownMesh.setMatrixAt(i, dummy.matrix); });
+  tuftMesh.instanceMatrix.needsUpdate = trunkMesh.instanceMatrix.needsUpdate = crownMesh.instanceMatrix.needsUpdate = true;
+}
+
+// La Perla: colourful homes on the slope between the north wall and the sea
+{ const homes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), toon({color:'#FFFFFF'}), 60); let n = 0, seed = 3; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  const cols = ['#8F7BD1','#E07A5F','#5FA8A0','#E0B84E','#D9426E','#6FA5C9'];
+  for (let i = 0; i < 800 && n < 60; i++) { const p = P(580 + rnd()*280, 178 + rnd()*40); if (!inPoly(p, ISLAND) || polyDist(p, WALLS[0]) < 7 || polyDist(p, ISLAND.concat([ISLAND[0]])) < 6) continue; const yN = p[1]; if (yN > WALLS[0][0][1] + (p[0] - WALLS[0][0][0])*0.04) continue;
+    dummy.position.copy(W(p[0], p[1], 0)); dummy.rotation.set(0, rnd()*0.5, 0); dummy.scale.set(7 + rnd()*3, 5 + rnd()*4, 6 + rnd()*2); dummy.updateMatrix(); homes.setMatrixAt(n, dummy.matrix); homes.setColorAt(n, tmpColor.set(cols[n % cols.length])); n++; }
+  homes.count = n; homes.castShadow = true; if (homes.instanceColor) homes.instanceColor.needsUpdate = true; scene.add(homes); }
+
+// The guide arrow
+const hintArrow = new THREE.Group();
+{ const c = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5, 4), mat('#D9426E')); c.rotation.x = Math.PI; c.position.y = 2.5; hintArrow.add(c); hintArrow.add(rbox(3.2, 1.6, 2.2, '#4F6B85', 0, 6.4, 0, 0.4)); }
+scene.add(hintArrow);
+
+function windowsRow(g, w, y, z, n, h=2){ const out = []; for (let i = 0; i < n; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.4, h, 0.4), winMat); m.position.set(-w/2 + (i+0.5)*w/n, y, z); g.add(m); out.push(m); } return out; }
+const SHUTTERS = ['#2F8C7A','#2F5D8A','#7A4E9A','#1E6B52','#B5523B'];
+const FLOWERS = ['#E0487A','#F2C14E','#E86A3B','#C24BA6'];
+function cuteWindow(g, x, y, z, w, h, sh, flowers){
+  g.add(rbox(w+0.9, h+0.9, 0.5, '#FFFFFF', x, y-0.45, z, 0.2));
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.6), winMat); m.position.set(x, y + h/2, z + 0.05); g.add(m);
+  g.add(rbox(w*0.55, h+0.4, 0.4, sh, x - w*0.85, y-0.2, z + 0.1, 0.15)); g.add(rbox(w*0.55, h+0.4, 0.4, sh, x + w*0.85, y-0.2, z + 0.1, 0.15));
+  if (flowers) { g.add(rbox(w+1.2, 0.8, 1.1, '#FFFFFF', x, y-1.1, z + 0.5, 0.25)); for (let i = 0; i < 3; i++) g.add(ball(0.5, flowers, x - w/2 + 0.2 + i*(w-0.4)/2, y - 0.1, z + 0.6, 6)); }
+}
+function potPlant(g, x, z){ g.add(rbox(1.6, 1.4, 1.6, '#C8623F', x, 0, z, 0.3)); g.add(ball(1.3, '#4F9A3E', x, 2.2, z, 8)); }
+function buildingModel(l, t){
+  const g = new THREE.Group(), sh = SHUTTERS[(l.h>>5) % SHUTTERS.length], fl = FLOWERS[(l.h>>7) % FLOWERS.length];
+  if (t === 1) {
+    const c = WOOD[l.h % WOOD.length];
+    g.add(rbox(1.2, 0.8, 1.2, '#7A5638', -4.6, 0, -3.2, 0.2)); g.add(rbox(1.2, 0.8, 1.2, '#7A5638', 4.6, 0, -3.2, 0.2));
+    g.add(rbox(10.5, 6.2, 8, c, 0, 0.6, 0, 0.6));
+    g.add(prism(12, 4.2, 9.6, '#B4BCC2', 0, 6.7, 0)); g.add(rbox(12.4, 0.5, 9.8, '#9AA3AA', 0, 6.5, 0, 0.2));
+    g.add(rbox(2.4, 4.2, 0.6, '#6B4A33', -2.5, 0.6, 4.1, 0.35)); g.add(rbox(3.4, 0.6, 1.6, '#C9B08A', -2.5, 0, 4.8, 0.2));
+    cuteWindow(g, 2.4, 3.2, 4.0, 2.2, 2, sh); potPlant(g, 5.6, 4.6);
+  } else if (t === 2) {
+    const c = MASON[l.h % MASON.length];
+    g.add(rbox(13, 8, 10, c, 0, 0, 0, 0.9)); g.add(rbox(13.8, 0.9, 10.8, '#FFFFFF', 0, 7.8, 0, 0.35));
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(10.4, 5, 4), mat('#D0683F')); roof.rotation.y = Math.PI/4; roof.scale.set(1, 1, 0.8); roof.position.y = 11.2; g.add(roof);
+    g.add(rbox(2.8, 5.2, 0.6, '#6B4A33', 0, 0, 5.1, 0.9)); g.add(rbox(3.6, 0.5, 0.7, '#FFFFFF', 0, 5.2, 5.1, 0.2));
+    cuteWindow(g, -4, 3.4, 5.0, 2.2, 2.6, sh, fl); cuteWindow(g, 4, 3.4, 5.0, 2.2, 2.6, sh, fl); potPlant(g, -6.8, 6); potPlant(g, 6.8, 6);
+  } else if (t === 3) {
+    const c = MASON[(l.h>>3) % MASON.length];
+    g.add(rbox(13, 15, 10, c, 0, 0, 0, 0.9));
+    g.add(rbox(14, 1, 11, '#FFFFFF', 0, 14.6, 0, 0.4)); g.add(rbox(13.2, 1.4, 10.2, c, 0, 15.6, 0, 0.5)); g.add(rbox(13.6, 0.5, 10.6, '#FFFFFF', 0, 17, 0, 0.2));
+    g.add(rbox(13.6, 0.6, 2.8, '#FFFFFF', 0, 7.4, 6, 0.25));
+    g.add(rbox(13.6, 0.35, 0.35, '#1E1E1E', 0, 9.6, 7.3, 0.1)); for (let i = 0; i < 9; i++) g.add(box(0.22, 2.2, 0.22, '#1E1E1E', -6.4 + i*1.6, 7.9, 7.3));
+    for (let i = 0; i < 4; i++) g.add(ball(0.7, FLOWERS[(i + l.h) % FLOWERS.length], -5 + i*3.3, 8.6, 6.2, 6));
+    g.add(rbox(2.6, 5.2, 0.6, '#6B4A33', 0, 0, 5.1, 0.8)); cuteWindow(g, -4.2, 2.4, 5.0, 2.1, 2.8, sh); cuteWindow(g, 4.2, 2.4, 5.0, 2.1, 2.8, sh);
+    cuteWindow(g, -4.2, 9.3, 5.0, 2.1, 3.2, sh); cuteWindow(g, 0, 9.3, 5.0, 2.1, 3.2, sh); cuteWindow(g, 4.2, 9.3, 5.0, 2.1, 3.2, sh);
+  } else {
+    g.add(rbox(19, 19, 13, '#EDA88C', 0, 0, 0, 1.1));
+    g.add(rbox(20.2, 1.4, 14.2, '#FFFFFF', 0, 18.6, 0, 0.5)); g.add(rbox(19.4, 2.2, 13.4, '#EDA88C', 0, 20, 0, 0.6));
+    for (let i = 0; i < 9; i++) g.add(rbox(0.7, 1.6, 0.7, '#FFFFFF', -8.8 + i*2.2, 22.2, 6.3, 0.2));
+    g.add(rbox(19.6, 0.5, 0.9, '#FFFFFF', 0, 23.8, 6.3, 0.2));
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(3.2, 14, 8, 0, Math.PI*2, 0, Math.PI/2), mat('#FFFFFF')); dome.position.set(5.5, 22.2, -2); g.add(dome); g.add(ball(0.5, '#C9A14A', 5.5, 25.8, -2, 6));
+    g.add(rbox(19.6, 0.7, 3, '#FFFFFF', 0, 7.2, 7.6, 0.3)); for (let i = 0; i < 12; i++) g.add(rbox(0.6, 1.8, 0.6, '#FFFFFF', -9 + i*1.64, 7.9, 8.6, 0.25)); g.add(rbox(19.6, 0.5, 0.9, '#FFFFFF', 0, 9.6, 8.6, 0.2));
+    for (let i = 0; i < 4; i++) { const x = -7.1 + i*4.7; g.add(rbox(3.6, 5.6, 0.6, '#FFFFFF', x, 0, 6.6, 1.2)); g.add(rbox(2.6, 4.8, 0.7, '#3A2F2A', x, 0, 6.7, 1.0)); }
+    for (let i = 0; i < 4; i++) { const x = -7.1 + i*4.7; cuteWindow(g, x, 10.6, 6.5, 2, 3.2, sh); cuteWindow(g, x, 15.4, 6.5, 2, 2.4, sh); }
+    for (let i = 0; i < 5; i++) g.add(ball(0.7, FLOWERS[(i + l.h) % FLOWERS.length], -8 + i*4, 8.8, 7.8, 6));
+    potPlant(g, -10.6, 7.6); potPlant(g, 10.6, 7.6);
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+
+// Monuments
+function extrudeLocal(poly, depth, color){ const s = new THREE.Shape(); poly.forEach((p,i)=> i ? s.lineTo(p[0],p[1]) : s.moveTo(p[0],p[1])); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, {depth, bevelEnabled:false}), mat(color)); m.rotation.x = -Math.PI/2; m.castShadow = true; m.receiveShadow = true; return m; }
+function monumentModel(m){
+  const g = new THREE.Group(), tp = m.type;
+  if (tp === 'church' || tp === 'chapel') {
+    const w = m.big ? 24 : 15, h = m.big ? 18 : 11;
+    g.add(rbox(w, h, 16, m.color, 0, 0, 0, 0.8)); g.add(rbox(w+1, 1, 17, '#FAF8F3', 0, h, 0, 0.3));
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(m.big ? 6 : 3.6, 16, 10, 0, Math.PI*2, 0, Math.PI/2), mat('#D8C9A6')); dome.position.set(0, h+1, -2); g.add(dome);
+    (m.big ? [-w/2+2.5, w/2-2.5] : [-w/2+2]).forEach(x => { g.add(rbox(5, h+9, 5, '#FAF8F3', x, 0, 6, 0.5)); const c = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 6, 0, Math.PI*2, 0, Math.PI/2), mat('#D8C9A6')); c.position.set(x, h+9, 6); g.add(c); });
+    g.add(rbox(4, 7, 0.5, '#5A3E2E', 0, 0, 8.1, 1.4));
+  } else if (tp === 'fort') {
+    const shape = [[-30,12],[26,12],[34,-4],[-18,-16]];
+    g.add(extrudeLocal(shape, 12, '#6E6556'));
+    const top = extrudeLocal(shape.map(p=>[p[0]*0.88,p[1]*0.88]), 0.3, '#D6C49E'); top.position.y = 12; g.add(top);
+    [[-30,12],[26,12],[34,-4],[-18,-16]].forEach(p => { const gg = garita(0.95); gg.position.set(p[0], 12, -p[1]); g.add(gg); });
+  } else if (tp === 'gate') {
+    g.add(box(34, 14, 6, '#8F8473'));
+    g.add(box(4, 16, 7, '#D93A3F', -5.5, 0, 0.5)); g.add(box(4, 16, 7, '#D93A3F', 5.5, 0, 0.5)); g.add(box(15, 4, 7, '#D93A3F', 0, 12, 0.5));
+    g.add(box(16, 1.2, 7.6, '#FAF8F3', 0, 16)); g.add(box(8, 2, 0.4, '#FAF8F3', 0, 13, 4.1)); g.add(box(7, 11.5, 7.2, '#3E3A36', 0, 0, 0.4));
+  } else if (tp === 'plaza') {
+    g.add(box(30, 0.3, 22, '#E6DCC6'));
+    const f = new THREE.Mesh(new THREE.CylinderGeometry(5, 5.4, 1.4, 20), mat('#E6DCC6')); f.position.y = 0.7; g.add(f);
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 0.3, 20), mat('#7FB3D0')); w.position.y = 1.45; g.add(w);
+    g.add(box(1, 4, 1, '#FAF8F3', 0, 1.4, 0));
+    [[-11,-7],[11,-7],[-11,7],[11,7]].forEach(p => { g.add(box(1.2, 2.6, 1.2, '#FFFFFF', p[0]*0.55, 0.3, p[1]*0.55)); const tr = new THREE.Mesh(new THREE.SphereGeometry(2.8, 10, 8), mat('#6E9B4E')); tr.position.set(p[0], 5, p[1]); g.add(tr); g.add(box(0.6, 3, 0.6, '#6B4E3A', p[0], 0, p[1])); });
+  } else if (tp === 'totem') {
+    g.add(box(30, 0.3, 22, '#C9BDAA')); g.add(box(6, 3, 6, '#2B2622', 0, 0.3, 0));
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2, 34, 12), mat('#8A4A2A')); col.position.y = 20.3; g.add(col);
+    for (let i = 0; i < 8; i++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, 0.8, 12), mat(i%2 ? '#6A3720' : '#A35C3A')); r.position.y = 6 + i*4; g.add(r); }
+  } else if (tp === 'theatre') {
+    g.add(rbox(24, 14, 16, '#E8D9B5', 0, 0, 0, 0.8)); g.add(rbox(25, 1.2, 17, '#FAF8F3', 0, 14, 0, 0.4)); g.add(rbox(24, 0.6, 2.4, '#FAF8F3', 0, 6, 9, 0.2));
+    windowsRow(g, 22, 9.5, 8.1, 5, 3); windowsRow(g, 22, 2.8, 8.1, 3, 4.5);
+  } else {
+    const w = m.big ? 28 : 19, h = m.big ? 15 : 12;
+    g.add(rbox(w, h, 15, m.color, 0, 0, 0, 0.9)); g.add(rbox(w+1, 1.2, 16, '#FAF8F3', 0, h, 0, 0.4)); g.add(rbox(w, 1.5, 15, m.color, 0, h+1.2, 0, 0.5));
+    if (m.big) { g.add(box(w, 0.5, 2.4, '#1E1E1E', 0, h*0.5, 8.6)); g.add(box(w, 1.4, 0.2, '#1E1E1E', 0, h*0.5+0.4, 9.7)); }
+    windowsRow(g, w-2, h*0.72, 7.6, m.big ? 6 : 4, 2.8); windowsRow(g, w-2, h*0.25, 7.6, m.big ? 6 : 4, 2.8);
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+function faceAngle(at, pts){ const r = projectS(pts, at); return Math.atan2(r.p[0]-at[0], r.p[1]-at[1]); }
+const ghostMat = new THREE.MeshLambertMaterial({color:'#FFFFFF', transparent:true, opacity:0.55, emissive:'#FFFFFF', emissiveIntensity:0.3});
+const monuments = [];
+STREETS.forEach(st => monuments.push({key:'m:'+st.id, def:st.mon, at:st.mon.at, ang:faceAngle(st.mon.at, st.pts), unlocked:() => !!S.monuments[st.id], label:st.mon.name, street:st}));
+PLAZAS.forEach(p => { let best = STREETS[0], bd = 1e9; p.streets.forEach(id => { const st = STREETS.find(s => s.id === id); const d = polyDist(p.at, st.pts); if (d < bd) { bd = d; best = st; } });
+  monuments.push({key:'p:'+p.id, def:{type:p.type}, at:p.at, ang:faceAngle(p.at, best.pts), unlocked:() => !!S.plazas[p.id], label:p.bonus}); });
+// the gate is set into the wall: its long side runs along the wall, and you pass through it from the bay into the city
+{ const g = monuments.find(m => m.key === 'm:caleta'); const w = WALLS[1]; const dx = w[2][0]-w[1][0], dz = w[2][1]-w[1][1]; g.ang = Math.atan2(-dz, dx); }
+monuments.forEach(m => { const gh = new THREE.Mesh(new THREE.OctahedronGeometry(3), ghostMat); gh.position.copy(W(m.at[0], m.at[1], 6)); scene.add(gh); m.ghost = gh; m.group = null; });
+const doorL = new THREE.Group(), doorR = new THREE.Group();
+const gateGroup = (() => { const g = new THREE.Group(), stone = '#8F8473';
+  g.add(box(13.5, 14, 6, stone, -10.25, 0, 0)); g.add(box(13.5, 14, 6, stone, 10.25, 0, 0)); g.add(box(7, 4, 6, stone, 0, 10, 0));
+  g.add(box(4, 16, 7.4, '#D93A3F', -5.5, 0, 0)); g.add(box(4, 16, 7.4, '#D93A3F', 5.5, 0, 0)); g.add(box(15, 4, 7.4, '#D93A3F', 0, 12, 0));
+  g.add(box(16, 1.2, 8, '#FAF8F3', 0, 16, 0)); g.add(box(8, 2, 8.2, '#FAF8F3', 0, 13, 0));
+  doorL.position.set(-3.5, 0, 0); doorL.add(box(3.5, 10, 0.7, '#6B4A33', 1.75, 0, 0)); doorL.add(box(0.4, 9, 0.9, '#3A2A22', 3.2, 0.5, 0));
+  doorR.position.set(3.5, 0, 0); doorR.add(box(3.5, 10, 0.7, '#6B4A33', -1.75, 0, 0)); doorR.add(box(0.4, 9, 0.9, '#3A2A22', -3.2, 0.5, 0));
+  g.add(doorL); g.add(doorR);
+  const m = monuments.find(x => x.key === 'm:caleta'); g.position.copy(W(...GATE, 0)); g.rotation.y = m.ang; scene.add(g);
+  m.group = g; m.static = true; m.ghost.position.copy(W(...GATE, 6)); g.visible = false; return g; })();
+let doorT0 = null;
+
+// People, cars, lamps (instanced)
+const MAXP = 220;
+const peopleMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 2.6, 1.1).translate(0, 1.3, 0), new THREE.MeshLambertMaterial({color:'#FFFFFF'}), MAXP);
+peopleMesh.castShadow = true; peopleMesh.count = 0; scene.add(peopleMesh);
+const headMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.55, 6, 4).translate(0, 3.1, 0), mat('#6B4E3A'), MAXP); headMesh.count = 0; scene.add(headMesh);
+const MAXC = 80;
+const carMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(5.6, 2, 2.8).translate(0, 1, 0), new THREE.MeshLambertMaterial({color:'#FFFFFF'}), MAXC); carMesh.castShadow = true; carMesh.count = 0; scene.add(carMesh);
+const MAXL = 120;
+const postMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.3, 6, 6).translate(0, 3, 0), mat('#1E1E1E'), MAXL); postMesh.count = 0; scene.add(postMesh);
+const bulbMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 1.4, 1.2).translate(0, 6.6, 0), new THREE.MeshLambertMaterial({color:'#2B2622', emissive:'#F6C76A', emissiveIntensity:0}), MAXL); bulbMesh.count = 0; scene.add(bulbMesh);
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,'rgba(255,220,150,1)'); g.addColorStop(1,'rgba(255,200,120,0)'); x.fillStyle = g; x.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); })();
+const glowGeo = new THREE.BufferGeometry(); glowGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(MAXL*3), 3)); glowGeo.setDrawRange(0, 0);
+const glowMat = new THREE.PointsMaterial({map:glowTex, size:16, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, opacity:0});
+scene.add(new THREE.Points(glowGeo, glowMat));
+
+let dressKey = '';
+function rebuildDressing(){
+  const era = ERAS[eraIndex()];
+  let c = 0, p = 0;
+  const gp = glowGeo.attributes.position.array;
+  STREETS.forEach(st => { const seg = st.L/st.taps; S.street[st.id].forEach((v, i) => {
+    if (v < 2) return;
+    if (i % 2 === 0 && p < MAXL) { const q = pointAt(st.pts, (i+0.5)*seg); const vv = W(q.x + q.nx*6.2, q.y + q.ny*6.2, 0); dummy.position.copy(vv); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); postMesh.setMatrixAt(p, dummy.matrix); bulbMesh.setMatrixAt(p, dummy.matrix); gp[p*3] = vv.x; gp[p*3+1] = 6.8; gp[p*3+2] = vv.z; p++; }
+    if (era.cars && hash(st.id+i) % 3 === 0 && c < MAXC) { const q = pointAt(st.pts, (i+0.3)*seg); dummy.position.copy(W(q.x - q.nx*3, q.y - q.ny*3, 0.1)); dummy.rotation.set(0, -Math.atan2(q.dy, q.dx), 0); dummy.scale.set(1,1,1); dummy.updateMatrix(); carMesh.setMatrixAt(c, dummy.matrix); carMesh.setColorAt(c, tmpColor.set(era.cars[hash(st.id+'c'+i) % era.cars.length])); c++; }
+  }); });
+  carMesh.count = c; carMesh.instanceMatrix.needsUpdate = true; if (carMesh.instanceColor) carMesh.instanceColor.needsUpdate = true;
+  postMesh.count = bulbMesh.count = p; postMesh.instanceMatrix.needsUpdate = true; bulbMesh.instanceMatrix.needsUpdate = true;
+  glowGeo.attributes.position.needsUpdate = true; glowGeo.setDrawRange(0, p);
+}
+
+// ============ PEOPLE ============
+let people = [];
+function eraIndex(){ const f = S.vida/MAX_VIDA; let e = 0; ERAS.forEach((er,i)=>{ if (f >= er.at) e = i; }); return e; }
+function wantedPeople(){ return Math.min(MAXP, Math.floor(3 + (S.vida/MAX_VIDA)*150 + Object.keys(S.monuments).length*4 + Object.keys(S.plazas).length*8)); }
+function pavedRuns(st){ const r = []; let a = -1; S.street[st.id].forEach((v,i)=>{ const p = v === 2; if (p && a<0) a = i; if ((!p || i === st.taps-1) && a >= 0) { r.push([a, p ? i : i-1]); a = -1; } }); return r; }
+function spawnPerson(){
+  const opts = STREETS.filter(st => S.street[st.id].some(v => v === 2)); if (!opts.length) return null;
+  const st = opts[Math.floor(Math.random()*opts.length)], runs = pavedRuns(st), run = runs[Math.floor(Math.random()*runs.length)];
+  const seg = st.L/st.taps, lo = run[0]*seg+2, hi = (run[1]+1)*seg-2, e = ERAS[eraIndex()];
+  return {st, s: lo + Math.random()*(hi-lo), lo, hi, v:(Math.random()<.5?-1:1)*(5+Math.random()*7), side:(Math.random()-.5)*7, c:e.people[Math.floor(Math.random()*e.people.length)], ph:Math.random()*6};
+}
+function updatePeople(dt, now){
+  const want = wantedPeople();
+  while (people.length < want) { const p = spawnPerson(); if (!p) break; people.push(p); }
+  if (people.length > want) people.length = want;
+  for (let i = 0; i < people.length; i++) {
+    let p = people[i];
+    p.s += p.v*dt; if (p.s < p.lo) { p.s = p.lo; p.v = -p.v; } if (p.s > p.hi) { p.s = p.hi; p.v = -p.v; }
+    if (Math.random() < dt*0.02) { const np = spawnPerson(); if (np) { people[i] = np; p = np; } }
+    const q = pointAt(p.st.pts, p.s), dir = Math.sign(p.v);
+    dummy.position.copy(W(q.x + q.nx*p.side, q.y + q.ny*p.side, 0.1 + Math.abs(Math.sin(now/160 + p.ph))*0.25));
+    dummy.rotation.set(0, Math.atan2(q.dx*dir, q.dy*dir), 0); dummy.scale.set(1,1,1); dummy.updateMatrix();
+    peopleMesh.setMatrixAt(i, dummy.matrix); headMesh.setMatrixAt(i, dummy.matrix); peopleMesh.setColorAt(i, tmpColor.set(p.c));
+  }
+  peopleMesh.count = headMesh.count = people.length;
+  peopleMesh.instanceMatrix.needsUpdate = true; headMesh.instanceMatrix.needsUpdate = true; if (peopleMesh.instanceColor) peopleMesh.instanceColor.needsUpdate = true;
+}
+
+// ============ SYNC VISUALS WITH STATE ============
+const popping = [];
+const TARGET_H = [1, 1, 1.1, 1.8, 2.4];
+let hovered = null, touching = false, greenKey = '', shownMorro = -1;
+function syncWorld(now){
+  const pulse = 0.5 + 0.5*Math.sin(now/450);
+  const firstSteps = !STREETS.some(st => S.street[st.id].some(v => v >= 1));
+  suggestMat.opacity = touching ? 0.62 + 0.18*pulse : (firstSteps ? 0.32 + 0.2*pulse : 0.14 + 0.08*pulse);
+  STREETS.forEach(st => st.stretch.forEach((m, i) => { const v = S.street[st.id][i];
+    const want = v === 2 ? pavedMat : v === 1 ? (m === hovered ? dirtHover : dirtMat) : (m === hovered ? suggestHover : suggestMat);
+    if (m.material !== want) m.material = want; st.walk[i].visible = v === 2; m.visible = streetOpen(st); }));
+  CONNECTORS.forEach((c, i) => { connMeshes[i].visible = gateOpen(); });   // the side lanes appear once the gate opens the city
+  // the gate's doors swing open once the Caleta is complete
+  // the gate rises when the Caleta is complete, then its doors swing open
+  { const on = !!S.monuments.caleta, m = monuments.find(x => x.key === 'm:caleta');
+    if (on !== gateGroup.visible) { gateGroup.visible = on; m.ghost.visible = !on;
+      if (on && shownMorro !== -1) popping.push({obj:gateGroup, t:now, slow:true}); if (!on) doorT0 = null; } }
+  if (S.monuments.caleta && doorT0 === null) doorT0 = shownMorro === -1 ? -1e9 : now + 1500;
+  { const k = doorT0 === null ? 0 : Math.max(0, Math.min(1, (now - doorT0)/1700)), e = k*k*(3-2*k); doorL.rotation.y = 1.65*e; doorR.rotation.y = -1.65*e; }
+  // the rest of the city walls rise when the Paseo de la Princesa is paved
+  if (!!S.walls !== wallRest.visible) { wallRest.visible = !!S.walls; if (S.walls && shownMorro !== -1) popping.push({obj:wallRest, t:now, slow:true}); }
+  // El Morro stages
+  if (S.morroStage !== shownMorro) {
+    morroParts.forEach((p, i) => { const on = i < S.morroStage; if (on && !p.visible && shownMorro >= 0) popping.push({obj:p, t:now, slow:true}); p.visible = on; });
+    morroGhost.visible = S.morroStage === 0; shownMorro = S.morroStage;
+  }
+  const gk = STREETS.map(st => S.street[st.id].join('')).join('|') + lots.map(l => S.built[l.id] ? 1 : 0).join('') + Object.keys(S.monuments).length + Object.keys(S.plazas).length + S.morroStage;
+  if (gk !== greenKey) { greenKey = gk; updateGreenery(); }
+  lots.forEach(l => {
+    const av = lotAvailable(l); if (av !== l.avail) { l.avail = av; if (!S.built[l.id]) l.outline.visible = av; }
+    const t = lotTier(l); if (t === l.shown) return;
+    if (l.group) scene.remove(l.group);
+    l.group = null; l.outline.visible = !t && av; l.patio.visible = !!t;
+    l.target.scale.y = TARGET_H[t]; l.target.position.y = 5*TARGET_H[t];
+    if (t) { l.group = buildingModel(l, t); l.group.position.copy(W(l.x, l.y, 0)); l.group.rotation.y = l.ang; scene.add(l.group); if (l.shown >= 0) { popping.push({obj:l.group, t:now}); if (t > 1 && t > l.shown) ringPop(l.x, l.y, 14, '#FFFFFF'); } }
+    l.shown = t;
+  });
+  monuments.forEach(m => {
+    if (m.static) return;
+    const on = m.unlocked(); if (on === !!m.group) return;
+    if (on) { m.group = monumentModel(m.def); m.group.position.copy(W(m.at[0], m.at[1], 0)); m.group.rotation.y = m.ang; scene.add(m.group); m.ghost.visible = false; popping.push({obj:m.group, t:now, slow:true}); }
+    else { scene.remove(m.group); m.group = null; m.ghost.visible = true; }
+  });
+  const key = eraIndex() + ':' + STREETS.map(st => S.street[st.id].join('')).join('|');
+  if (key !== dressKey) { dressKey = key; rebuildDressing(); }
+  for (let i = popping.length-1; i >= 0; i--) { const p = popping[i], k = (now - p.t)/(p.slow ? 1200 : 420); if (k >= 1) { p.obj.scale.set(1,1,1); popping.splice(i,1); continue; }
+    const e = 1 - Math.pow(1-k, 3), over = Math.sin(k*Math.PI)*0.12; p.obj.scale.set(p.slow ? 1 : 0.7 + 0.3*e + over, (p.slow ? Math.max(0.02, e) : 0.4 + 0.6*e) + over, p.slow ? 1 : 0.7 + 0.3*e + over); }
+  monuments.forEach(m => { if (m.ghost.visible) { m.ghost.rotation.y = now/900; m.ghost.position.y = 6 + Math.sin(now/600 + m.at[0])*1.2; } });
+}
+
+// Rings that expand on the ground, and grass clippings when a path is mown
+const rings = [];
+function ringPop(x, y, r, color){ const m = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 32), new THREE.MeshBasicMaterial({color, transparent:true, opacity:0.9, depthWrite:false})); m.rotation.x = -Math.PI/2; m.position.copy(W(x, y, 0.4)); scene.add(m); rings.push({m, t:performance.now(), r}); }
+function updateRings(now){ for (let i = rings.length-1; i >= 0; i--) { const r = rings[i], k = (now - r.t)/900; if (k >= 1) { scene.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); rings.splice(i,1); continue; } const s = 1 + k*r.r; r.m.scale.set(s, s, s); r.m.material.opacity = 0.9*(1-k); } }
+
+// ============ DAY AND NIGHT ============
+const DAY = 240000; // one in-game day = 4 minutes
+function dayT(){ return ((Date.now() - S.t0) % DAY) / DAY; }
+function lightAt(t){
+  const sm = (a,b,x) => { const k = Math.max(0,Math.min(1,(x-a)/(b-a))); return k*k*(3-2*k); };
+  let night = 0, gold = 0;
+  if (t < 0.06) night = 1 - sm(0, 0.06, t); else if (t > 0.68) night = sm(0.68, 0.78, t);
+  if (t > 0.5 && t < 0.76) gold = sm(0.5, 0.6, t) * (1 - sm(0.68, 0.76, t));
+  if (t < 0.08) gold = Math.max(gold, sm(0, 0.03, t) * (1 - sm(0.03, 0.08, t)) * 0.8);
+  const day = t < 0.06 ? 0 : t > 0.72 ? 1 : (t - 0.06) / 0.66;
+  return {night, gold, day};
+}
+function phaseName(t){ if (t < 0.06) return 'Amanecer'; if (t < 0.25) return 'Mañana'; if (t < 0.5) return 'Tarde'; if (t < 0.68) return 'Hora dorada'; if (t < 0.78) return 'Atardecer'; return 'Noche'; }
+const SKY_DAY = new THREE.Color('#9FCDE0'), SKY_GOLD = new THREE.Color('#F2B36B'), SKY_NIGHT = new THREE.Color('#141A33'), skyC = new THREE.Color();
+const SEA_DAY = new THREE.Color('#3F96AA'), SEA_NIGHT = new THREE.Color('#0E2235');
+scene.fog = new THREE.Fog('#9FCDE0', 2000, 8000);
+let lastNightCls = null;
+function applyLight(L){
+  skyC.copy(SKY_DAY).lerp(SKY_GOLD, L.gold*0.75).lerp(SKY_NIGHT, L.night);
+  scene.background = skyC; scene.fog.color.copy(skyC);
+  sea.material.color.copy(SEA_DAY).lerp(SEA_NIGHT, L.night*0.85);
+  const a = L.day*Math.PI; // the sun rises over San Cristóbal (east) and sets past El Morro (west)
+  sun.position.set(Math.cos(a)*900, 140 + Math.sin(a)*900, 420); sun.target.position.set(0, 0, 0);
+  sun.intensity = 0.95*(1-L.night); sun.color.set(L.gold > 0.2 ? '#FFC98A' : '#FFF3DC');
+  hemi.intensity = 0.62 - 0.32*L.night; hemi.color.set(L.night > 0.5 ? '#6E7FB8' : '#DDEEFF');
+  moon.intensity = 0.28*L.night;
+  const glow = Math.max(0, (L.night - 0.25)/0.75);
+  winMat.emissiveIntensity = 1.3*glow; metroMat.emissiveIntensity = 0.9*glow; bulbMesh.material.emissiveIntensity = 1.6*glow; glowMat.opacity = 0.9*glow;
+  const nightCls = L.night > 0.5; if (nightCls !== lastNightCls) { lastNightCls = nightCls; labelEls.forEach((e, k) => { if (k.startsWith('s:')) e.classList.toggle('night', nightCls); }); }
+}
+
+// ============ CAMERA AND CONTROLS ============
+let controls;
+const HOME = {target:new THREE.Vector3(40, 0, -50), dir:new THREE.Vector3(0, 0.8, 0.6).normalize()};
+function homeDistance(){ return 1250 * Math.max(1, 1.45/camera.aspect); }
+let fly = null;
+function flyTo(pos, target, ms){ if (!ms) { camera.position.copy(pos); controls.target.copy(target); controls.update(); fly = null; return; } fly = {p0:camera.position.clone(), t0:controls.target.clone(), p1:pos.clone(), t1:target.clone(), s:performance.now(), ms}; }
+function updateFly(now){ if (!fly) return; const k = Math.min(1, (now - fly.s)/fly.ms), e = k*k*(3-2*k); camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e); if (k >= 1) fly = null; }
+function setHome(instant){ const pos = HOME.target.clone().addScaledVector(HOME.dir, homeDistance()); flyTo(pos, HOME.target, instant ? 0 : 900); }
+function resize(){ const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+const camDist = () => camera.position.distanceTo(controls.target);
+
+// ============ INPUT ============
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pick(cx, cy, list){ const r = renderer.domElement.getBoundingClientRect(); ndc.set(((cx - r.left)/r.width)*2 - 1, -((cy - r.top)/r.height)*2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObjects(list, true); return h.length ? h[0] : null; }
+function pickables(){ const a = lots.filter(l => l.avail || S.built[l.id]).map(l => l.target); a.push(...stretchMeshes.filter(m => m.visible)); if (S.morroStage < 4 && gateOpen()) a.push(morroTarget); return a; }
+let mode = null, start = null, holdTimer = null, held = false, swiped = null;
+const activePointers = new Set();
+const cvs = renderer.domElement;
+function resetInput(){ activePointers.clear(); clearTimeout(holdTimer); if (controls) controls.enabled = true; mode = null; start = null; touching = false; }
+cvs.addEventListener('pointerdown', e => {
+  sfx.wake();
+  if (e.isPrimary) resetInput();   // a new first finger means any earlier touch has ended, even if its lift was lost
+  activePointers.add(e.pointerId); fly = null; touching = true;
+  if (activePointers.size > 1) { clearTimeout(holdTimer); controls.enabled = true; mode = 'gesture'; return; }
+  held = false; start = {x:e.clientX, y:e.clientY, moved:false};
+  if (concert || e.button === 2) { mode = 'orbit'; return; }
+  const close = camDist() < 4000;
+  const h = close ? pick(e.clientX, e.clientY, pickables()) : null;
+  if (h && h.object.userData.kind === 'lot') {
+    const l = h.object.userData.lot; mode = 'lot'; start.lot = l;
+    if (S.built[l.id]) holdTimer = setTimeout(() => { held = true; tearDown(l); }, 480);
+    return;
+  }
+  if (h && h.object.userData.kind === 'stretch') { mode = 'pave'; controls.enabled = false; swiped = new Set(); const {st, i} = h.object.userData; swiped.add(st.id + i); advanceStretch(st, i); return; }
+  if (h && h.object.userData.kind === 'morro') { mode = 'morro'; return; }
+  const mgs = monuments.filter(m => m.group && m.unlocked()).map(m => m.group);
+  if (close && mgs.length) { const hm = pick(e.clientX, e.clientY, mgs); if (hm) { let o = hm.object; while (o && !mgs.includes(o)) o = o.parent; const m = monuments.find(x => x.group === o); if (m) start.mon = m.key; } }
+  if (close && S.morro && !start.mon && pick(e.clientX, e.clientY, [morro])) start.mon = 'morro';
+  if (close && S.finaleSeen) { const g = pick(e.clientX, e.clientY, [island]); if (g) { const plan = [g.point.x+OX, g.point.z+OZ]; if (inPoly(plan, LAWN)) start.lawn = true; } }
+  mode = 'orbit';
+});
+window.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse' && e.buttons === 0 && e.target === cvs && !concert) {
+    const h = camDist() < 4000 ? pick(e.clientX, e.clientY, pickables()) : null;
+    hovered = h && h.object.userData.kind === 'stretch' && S.street[h.object.userData.st.id][h.object.userData.i] < 2 ? h.object : null;
+    cvs.style.cursor = h ? 'pointer' : 'grab';
+  }
+  if (!start || !activePointers.has(e.pointerId)) return;
+  if (Math.hypot(e.clientX-start.x, e.clientY-start.y) > 8) { start.moved = true; clearTimeout(holdTimer); }
+  // a swipe advances each stretch it crosses by one step: grass to dirt, or dirt to adoquines
+  if (mode === 'pave') { const h = pick(e.clientX, e.clientY, stretchMeshes.filter(m => m.visible)); if (h) { const {st, i} = h.object.userData; if (!swiped.has(st.id + i)) { swiped.add(st.id + i); advanceStretch(st, i); } } }
+});
+function endPointer(e){
+  if (!activePointers.has(e.pointerId)) return;
+  activePointers.delete(e.pointerId); clearTimeout(holdTimer);
+  if (mode === 'lot' && start && !start.moved && !held) {
+    const l = start.lot;
+    if (!S.built[l.id]) build(l); else { if (l.group) popping.push({obj:l.group, t:performance.now()}); hint('Mantén el dedo sobre un edificio para derrumbarlo.'); }
+  }
+  if (mode === 'morro' && start && !start.moved) buildMorroStep();
+  if (mode === 'orbit' && start && !start.moved && start.mon) showPostal(start.mon, 0);
+  else if (mode === 'orbit' && start && !start.moved && start.lawn) finaleModal.hidden = false;
+  if (activePointers.size === 0) { controls.enabled = true; mode = null; start = null; touching = false; }
+}
+window.addEventListener('pointerup', endPointer); window.addEventListener('pointercancel', endPointer);
+['pointerup', 'touchend', 'click'].forEach(t => window.addEventListener(t, () => sfx.wake(), {passive:true}));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { resetInput(); sfx.wake(); } });
+window.addEventListener('blur', () => resetInput());
+window.addEventListener('pageshow', () => { resetInput(); sfx.wake(); });
+cvs.addEventListener('webglcontextlost', e => { e.preventDefault(); showWake(); });
+cvs.addEventListener('webglcontextrestored', () => location.reload());
+function showWake(){
+  if (document.getElementById('wakeCity')) return;
+  document.body.insertAdjacentHTML('beforeend', '<div class="modal" id="wakeCity"><div class="card"><h2>La ciudad se quedó dormida</h2><p>Tu teléfono pausó la vista 3D. Tu progreso está guardado.</p><div class="row"><button class="primary" id="wakeBtn">Despertar la ciudad</button></div></div></div>');
+  document.getElementById('wakeBtn').addEventListener('click', () => location.reload());
+}
+
+controls = new THREE.OrbitControls(camera, cvs);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 35; controls.maxDistance = 170000; controls.maxPolarAngle = 1.38; controls.minPolarAngle = 0.12;
+controls.screenSpacePanning = false; controls.zoomSpeed = 1.2; controls.rotateSpeed = 0.6; controls.panSpeed = 0.9;
+controls.touches = {ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN};
+controls.mouseButtons = {LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN};
+cvs.addEventListener('contextmenu', e => e.preventDefault());
+resize(); setHome(true);
+window.addEventListener('resize', resize);
+// near the city you stay over the isleta; zoomed out you can drift around the whole island
+const PR_BOX = MAINLAND.reduce((b,p)=>({x0:Math.min(b.x0,p[0]-OX),x1:Math.max(b.x1,p[0]-OX),z0:Math.min(b.z0,p[1]-OZ),z1:Math.max(b.z1,p[1]-OZ)}),{x0:1e9,x1:-1e9,z0:1e9,z1:-1e9});
+function clampTarget(){ const t = controls.target, d = camDist(), r = Math.max(900, d*0.9);
+  t.x = Math.max(Math.max(PR_BOX.x0, -r), Math.min(Math.min(PR_BOX.x1, r), t.x)); t.z = Math.max(Math.max(PR_BOX.z0, -r), Math.min(Math.min(PR_BOX.z1, r), t.z)); t.y = 0;
+  scene.fog.near = Math.max(2500, d*2.5); scene.fog.far = Math.max(9000, d*9); }
+function zoomBy(k){ const d = camera.position.clone().sub(controls.target); const nd = Math.max(controls.minDistance, Math.min(controls.maxDistance, d.length()*k)); flyTo(controls.target.clone().add(d.setLength(nd)), controls.target, 350); }
+
+// ============ LABELS AND FLOATING VIDA ============
+const labelsEl = document.getElementById('labels');
+const labelEls = new Map();
+function lbl(key, text, cls){ let e = labelEls.get(key); if (!e) { e = document.createElement('div'); e.className = 'lbl ' + (cls||''); e.textContent = text; labelsEl.appendChild(e); labelEls.set(key, e); } return e; }
+const v3 = new THREE.Vector3();
+function place(e, vec, show){ if (!show) { e.style.display = 'none'; return; } v3.copy(vec).project(camera); const vis = v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1; e.style.display = vis ? '' : 'none'; if (vis) e.style.transform = `translate(${(v3.x*0.5+0.5)*innerWidth}px, ${(-v3.y*0.5+0.5)*innerHeight}px) translate(-50%,-50%)`; }
+const floatersList = [];
+function addFloater(x, y, text){ const e = document.createElement('div'); e.className = 'float'; e.textContent = text; labelsEl.appendChild(e); floatersList.push({e, pos:W(x, y, 12), t:performance.now()}); }
+function updateLabels(now){
+  const d = camDist();
+  STREETS.forEach(st => { const mid = pointAt(st.pts, st.L/2); place(lbl('s:'+st.id, st.name.replace('Calle ',''), 'street'), W(mid.x - mid.nx*9, mid.y - mid.ny*9, 1), streetOpen(st) && (touching || S.street[st.id].some(v => v >= 1)) && d < 1100 && !concert); });
+  monuments.forEach(m => place(lbl('m:'+m.key, m.label), W(m.at[0], m.at[1], m.def.type === 'totem' ? 42 : 30), m.unlocked() && d < 2600 && !concert));
+  place(lbl('m:morro', 'El Morro'), W(...MORRO_SITE, 50), !!S.morro && d < 2600 && !concert);
+  REGION_LABELS.forEach((r, i) => place(lbl('r:'+i, r.t, r.cls), W(r.at[0], r.at[1], 20), d >= r.min && (!r.max || d < r.max)));
+  for (let i = floatersList.length-1; i >= 0; i--) { const f = floatersList[i], k = (now - f.t)/1200; if (k >= 1) { f.e.remove(); floatersList.splice(i,1); continue; }
+    v3.copy(f.pos).project(camera); f.e.style.opacity = 1-k; f.e.style.transform = `translate(${(v3.x*0.5+0.5)*innerWidth}px, ${(-v3.y*0.5+0.5)*innerHeight - k*30}px) translate(-50%,-50%)`; }
+}
+
+// ============ THE GUIDE: what to do next ============
+const goalEl = document.getElementById('goal'), goalTxt = document.getElementById('goalTxt');
+let goal = null, goalKey = '';
+function stretchPos(st, i){ const q = pointAt(st.pts, (i+0.5)*st.L/st.taps); return [q.x, q.y]; }
+function streetWork(st){ const s = S.street[st.id]; return {mow:s.filter(v => v === 0).length, pave:s.filter(v => v < 2).length, build:st.blockIds.reduce((a, id) => a + blockById[id].lotIds.filter(l => !S.built[l]).length, 0)}; }
+function streetGoal(st){
+  const w = streetWork(st), s = S.street[st.id];
+  const parts = []; if (w.pave) parts.push(`${w.pave} tramo${w.pave > 1 ? 's' : ''} por terminar`); if (w.build) parts.push(`${w.build} solar${w.build > 1 ? 'es' : ''} por construir`);
+  let at = null;
+  const iMow = s.findIndex(v => v === 0), iPave = s.findIndex(v => v === 1);
+  const lotFree = st.blockIds.flatMap(id => blockById[id].lotIds).map(id => lotById[id]).find(l => !S.built[l.id] && lotAvailable(l));
+  if (lotFree) at = [lotFree.x, lotFree.y]; else if (iPave >= 0) at = stretchPos(st, iPave); else if (iMow >= 0) at = stretchPos(st, iMow);
+  const how = parts.length ? parts.join(' y ') + '.' : 'Ya casi: las manzanas se están asentando.';
+  return {key:'st:' + st.id + JSON.stringify(w), html:`Termina <b>${st.name}</b> para levantar <b>${st.mon.name}</b>.<span class="hint">${how}</span>`, at};
+}
+function computeGoal(){
+  if (concert) return null;
+  const any = f => STREETS.some(st => S.street[st.id].some(f));
+  const caleta = STREETS.find(s => s.id === 'caleta');
+  if (!any(v => v >= 1)) return {key:'mow', html:'<b>Toca la línea brillante</b> para abrir un camino de tierra por la Caleta de San Juan.<span class="hint">Lleva al lugar donde se alzará la puerta de la ciudad. Termínala para levantar la puerta y abrir San Juan.</span>', at:stretchPos(caleta, 1)};
+  if (!any(v => v === 2)) { const st = STREETS.find(s => S.street[s.id].some(v => v === 1)); const i = S.street[st.id].findIndex(v => v === 1); return {key:'pave', html:'<b>Toca otra vez el camino de tierra</b> para poner los adoquines.<span class="hint">También puedes deslizar el dedo por la calle para hacer varios tramos a la vez.</span>', at:stretchPos(st, i)}; }
+  if (!lots.some(l => S.built[l.id])) { const l = lots.find(l => lotAvailable(l)); return {key:'build', html:'<b>Toca un cuadro de grama</b> junto a tu camino para construir una casita.', at:l ? [l.x, l.y] : null}; }
+  if (!gateOpen()) { const g = streetGoal(caleta); g.html += '<span class="hint">Termínala y se levanta la Puerta de San Juan, que abre la ciudad.</span>'; return g; }
+  if (!S.walls) { const pa = STREETS.find(s => s.id === 'princesa'), w = streetWork(pa), i = S.street.princesa.findIndex(v => v < 2);
+    return {key:'paseo' + w.pave, html:`Empiedra el <b>Paseo de la Princesa</b>, el camino por fuera de las murallas.<span class="hint">Aquí desembarcaban los barcos y la gente entraba por la puerta. Empiédralo entero y se levantan las murallas. Faltan ${w.pave} tramo${w.pave > 1 ? 's' : ''}.</span>`, at:stretchPos(pa, Math.max(0, i))}; }
+  const nMon = Object.keys(S.monuments).length;
+  if (nMon >= 1 && S.morroStage < 4) return {key:'morro' + S.morroStage, html:`El Morro se empezó a construir en 1539. <b>Toca la punta de la isla</b> para levantar ${MORRO_STEPS[S.morroStage]}.<span class="hint">Paso ${S.morroStage + 1} de 4.</span>`, at:MORRO_SITE};
+  const ce = curEra(), score = st => { const w = streetWork(st); return w.mow + w.pave + w.build*1.5; };
+  const unfinished = STREETS.filter(st => !S.monuments[st.id] && score(st) > 0);
+  const nowStreets = unfinished.filter(st => MON_ERA['m:' + st.id] <= ce);
+  const open = nowStreets.length ? nowStreets : unfinished;
+  if (open.length) {
+    const st = open.slice().sort((a, b) => score(a) - score(b))[0];
+    const g = streetGoal(st);
+    if (MON_ERA['m:' + st.id] > ce) g.html += `<span class="hint">${st.mon.name} es de ${INFO['m:' + st.id].year}, así que se levantará cuando estén en pie los monumentos más antiguos.</span>`;
+    if (nMon === 0) g.html += '<span class="hint">Al empedrar un tramo, las casitas junto a él se vuelven casas criollas. Termina la calle entera y les crecen balcones.</span>';
+    return g;
+  }
+  if (!S.plazas.colon) return {key:'colon', html:'El Teatro Tapia está a punto de abrir en la Plaza de Colón.', at:PLAZAS[0].at};
+  if (!S.plazas.quinto) return {key:'quinto', html:'Un último monumento: el <b>Tótem Telúrico</b> se alza sobre su plaza.', at:PLAZAS[1].at};
+  return {key:'finale', html:'La ciudad está completa. <b>Toca la explanada de El Morro</b> para empezar el concierto.', at:STAGE};
+}
+let goalTick = 0;
+// keep the goal card, album and test tools just below the HUD, however many rows the HUD wraps into
+function layoutHud(){ const b = Math.round(document.querySelector('.hud').getBoundingClientRect().bottom) + 8; goalEl.style.top = b + 'px'; goalPill.style.top = b + 'px'; albumEl.style.top = b + 'px'; document.getElementById('devPanel').style.top = b + 'px'; }
+function updateGoal(now){
+  if (now - goalTick > 400) { goalTick = now; layoutHud(); goal = computeGoal(); const k = goal ? goal.key : '';
+    if (k !== goalKey) { goalKey = k; if (goal) { goalTxt.innerHTML = goal.html; showGoalCard(); } else { hideGoalCard('instant'); goalPill.hidden = true; } } }
+  const d = camDist();
+  hintArrow.visible = !!(goal && goal.at) && d < 6000 && !touching;
+  if (hintArrow.visible) { const s = Math.max(1, d/700); hintArrow.scale.set(s, s, s); hintArrow.position.copy(W(goal.at[0], goal.at[1], (goal.key.startsWith('morro') ? 26 : 5) + Math.abs(Math.sin(now/300))*4*s)); hintArrow.rotation.y = now/700; }
+}
+// The goal card: slides in for a new goal, stays about 9 seconds, tap to fly there, swipe or × to close.
+// When hidden, a small SIGUIENTE pill brings it back.
+const goalPill = document.getElementById('goalPill'), goalX = document.getElementById('goalX'), goalTimer = document.getElementById('goalTimer');
+const GOAL_MS = 9000;
+let goalVisible = false, goalTm = null, goalLeft = GOAL_MS, goalStarted = 0, goalPaused = false, gDrag = null, gDragged = false;
+function resetGoalStyle(){ goalEl.style.transition = ''; goalEl.style.transform = ''; goalEl.style.opacity = ''; goalEl.classList.remove('out'); }
+function showGoalCard(){
+  if (!goal) return;
+  clearTimeout(goalTm); resetGoalStyle(); goalEl.hidden = false; goalPill.hidden = true; goalVisible = true; goalPaused = false;
+  goalTimer.classList.remove('run'); void goalTimer.offsetWidth; goalTimer.classList.add('run'); goalTimer.style.animationPlayState = 'running';
+  goalLeft = GOAL_MS; goalStarted = performance.now(); goalTm = setTimeout(() => hideGoalCard(), GOAL_MS);
+}
+function hideGoalCard(how){
+  clearTimeout(goalTm); if (!goalVisible) { if (how === 'instant') goalEl.hidden = true; return; }
+  goalVisible = false; gDrag = null;
+  if (how === 'instant') { goalEl.hidden = true; resetGoalStyle(); }
+  else if (how === 'fling') setTimeout(() => { goalEl.hidden = true; resetGoalStyle(); }, 260);
+  else { goalEl.classList.add('out'); setTimeout(() => { goalEl.hidden = true; resetGoalStyle(); }, 300); }
+  goalPill.hidden = !goal || !!concert;
+}
+const goalPause = () => { if (goalPaused || !goalVisible) return; goalPaused = true; clearTimeout(goalTm); goalLeft -= performance.now() - goalStarted; goalTimer.style.animationPlayState = 'paused'; };
+const goalResume = () => { if (!goalPaused || !goalVisible) return; goalPaused = false; goalStarted = performance.now(); goalLeft = Math.max(1500, goalLeft); goalTm = setTimeout(() => hideGoalCard(), goalLeft); goalTimer.style.animationPlayState = 'running'; };
+function goalGo(){ const g = goal; hideGoalCard(); if (g && g.at) { const t = W(g.at[0], g.at[1], 0); flyTo(t.clone().add(new THREE.Vector3(60, 200, 170)), t, 900); } }
+goalEl.addEventListener('mouseenter', goalPause);
+goalEl.addEventListener('mouseleave', () => { if (!gDrag) goalResume(); });
+goalEl.addEventListener('pointerdown', e => { if (e.target === goalX || !goalVisible) return; gDrag = {x:e.clientX, y:e.clientY, id:e.pointerId}; gDragged = false; goalPause(); try { goalEl.setPointerCapture(e.pointerId); } catch(err){} });
+goalEl.addEventListener('pointermove', e => { if (!gDrag || e.pointerId !== gDrag.id) return; const dx = e.clientX - gDrag.x, dy = e.clientY - gDrag.y;
+  if (!gDragged && Math.hypot(dx, dy) > 8) { gDragged = true; goalEl.style.transition = 'none'; }
+  if (gDragged) { goalEl.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx/22}deg)`; goalEl.style.opacity = String(Math.max(0.25, 1 - Math.hypot(dx, dy)/300)); } });
+const goalEnd = (e, cancelled) => { if (!gDrag || e.pointerId !== gDrag.id) return; const dx = e.clientX - gDrag.x, dy = e.clientY - gDrag.y; gDrag = null;
+  if (gDragged && !cancelled && Math.hypot(dx, dy) > 60) { goalEl.style.transition = 'transform .26s ease-in, opacity .26s'; goalEl.style.transform = `translate(${dx*3}px, ${dy*3}px) rotate(${dx/9}deg)`; goalEl.style.opacity = '0'; hideGoalCard('fling'); }
+  else if (gDragged || cancelled) { goalEl.style.transition = 'transform .25s cubic-bezier(.2,.9,.3,1.2), opacity .25s'; goalEl.style.transform = ''; goalEl.style.opacity = ''; if (!goalEl.matches(':hover')) goalResume(); }
+  else goalGo(); };
+goalEl.addEventListener('pointerup', e => goalEnd(e, false));
+goalEl.addEventListener('pointercancel', e => goalEnd(e, true));
+goalEl.addEventListener('keydown', e => { if (e.target === goalX) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goalGo(); } });
+goalX.addEventListener('click', e => { e.stopPropagation(); hideGoalCard(); });
+goalPill.addEventListener('click', () => showGoalCard());
+
+// ============ LANDMARK REWARDS: confetti, light, a camera visit and a postcard ============
+const LABELS = Object.fromEntries(monuments.map(m => [m.key, m.label])); LABELS.morro = 'El Morro';
+// the album runs in rough historical order, from the Cathedral's first stones to the Tótem (1992)
+const ALBUM_KEYS = ['m:luna', 'm:cruz', 'm:sansebastian', 'm:fortaleza', 'morro', 'm:sanfrancisco', 'm:norzagaray', 'm:caleta', 'm:cristo', 'p:colon', 'm:princesa', 'm:beneficencia', 'm:recintosur', 'm:comercio', 'p:quinto'];
+const isUnlocked = k => k === 'morro' ? !!S.morro : !!(monuments.find(m => m.key === k) || {unlocked:() => false}).unlocked();
+const CONF_MAX = 600, CONF_COLORS = ['#D9426E','#F6C76A','#5FA8A0','#4F6B85','#E8A58A','#FFFFFF','#A9D8C0'];
+const confMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.5, 0.9), new THREE.MeshBasicMaterial({side:THREE.DoubleSide}), CONF_MAX);
+confMesh.count = 0; confMesh.frustumCulled = false; scene.add(confMesh);
+let confetti = [];
+function burst(at){
+  const c = W(at[0], at[1], 24);
+  for (let i = 0; i < 180 && confetti.length < CONF_MAX; i++) { const a = Math.random()*Math.PI*2, s = 18 + Math.random()*34;
+    confetti.push({p:c.clone(), v:new THREE.Vector3(Math.cos(a)*s*0.6, 30 + Math.random()*38, Math.sin(a)*s*0.6), r:new THREE.Euler(Math.random()*6, Math.random()*6, Math.random()*6), w:new THREE.Vector3(Math.random()*8-4, Math.random()*8-4, Math.random()*8-4), c:CONF_COLORS[i % CONF_COLORS.length], life:3.2 + Math.random()*1.5}); }
+}
+function grassBurst(x, y){
+  const c = W(x, y, 1);
+  for (let i = 0; i < 26 && confetti.length < CONF_MAX; i++) { const a = Math.random()*Math.PI*2, s = 6 + Math.random()*10;
+    confetti.push({p:c.clone().add(new THREE.Vector3((Math.random()-.5)*8, 0, (Math.random()-.5)*8)), v:new THREE.Vector3(Math.cos(a)*s, 10 + Math.random()*12, Math.sin(a)*s), r:new THREE.Euler(Math.random()*6, Math.random()*6, Math.random()*6), w:new THREE.Vector3(Math.random()*10-5, Math.random()*10-5, Math.random()*10-5), c:['#5E9E3E','#86BD5C','#4F8A3E','#C9A46A'][i % 4], life:1.2 + Math.random()*0.6}); }
+}
+const beams = [];
+function beam(at){ const m = new THREE.Mesh(new THREE.CylinderGeometry(7, 9, 160, 20, 1, true), new THREE.MeshBasicMaterial({color:'#FFE2A0', transparent:true, opacity:0, depthWrite:false, side:THREE.DoubleSide, blending:THREE.AdditiveBlending})); m.position.copy(W(at[0], at[1], 80)); scene.add(m); beams.push({m, t:performance.now()}); }
+function updateCelebrations(dt, now){
+  for (let i = confetti.length-1; i >= 0; i--) { const p = confetti[i]; p.life -= dt; if (p.life <= 0 || p.p.y < 0.2) { confetti.splice(i, 1); continue; }
+    p.v.y -= 38*dt; p.v.multiplyScalar(1 - 1.6*dt); p.v.x += Math.sin(now/300 + i)*4*dt; p.p.addScaledVector(p.v, dt); p.r.x += p.w.x*dt; p.r.y += p.w.y*dt; p.r.z += p.w.z*dt; }
+  confetti.forEach((p, i) => { dummy.position.copy(p.p); dummy.rotation.copy(p.r); dummy.scale.set(1,1,1); dummy.updateMatrix(); confMesh.setMatrixAt(i, dummy.matrix); confMesh.setColorAt(i, tmpColor.set(p.c)); });
+  confMesh.count = confetti.length; confMesh.instanceMatrix.needsUpdate = true; if (confMesh.instanceColor) confMesh.instanceColor.needsUpdate = true;
+  for (let i = beams.length-1; i >= 0; i--) { const b = beams[i], k = (now - b.t)/2600; if (k >= 1) { scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); beams.splice(i, 1); continue; }
+    b.m.material.opacity = 0.55*Math.sin(Math.min(1, k)*Math.PI); b.m.scale.set(1 + k*0.4, 0.3 + Math.min(1, k*3)*0.7, 1 + k*0.4); b.m.rotation.y = now/500; }
+}
+function visit(at, height=150){ const t = W(at[0], at[1], 0); flyTo(t.clone().add(new THREE.Vector3(60, height, 150)), t, 1300); }
+function flyToMorro(){ const t = W(...STAGE, 0); flyTo(t.clone().add(new THREE.Vector3(40, 330, 240)), t, 1400); burst(STAGE); beam(STAGE); }
+let postalQueue = [], postalOpen = false, postalDoneCbs = [], pendingPostals = 0;
+function celebrate(key, at, amount){
+  if (!concert) visit(at);
+  pendingPostals++;
+  setTimeout(() => { burst(at); beam(at); }, 450);
+  setTimeout(() => { pendingPostals--; postalQueue.push({key, amount}); nextPostal(); }, 1700);
+  updateAlbum();
+}
+function whenPostalsDone(cb){ if (!postalOpen && !postalQueue.length && !pendingPostals) cb(); else postalDoneCbs.push(cb); }
+function nextPostal(){
+  if (postalOpen) return;
+  const n = postalQueue.shift();
+  if (!n) { if (!pendingPostals) { const cbs = postalDoneCbs; postalDoneCbs = []; cbs.forEach(f => f()); } return; }
+  showPostal(n.key, n.amount);
+}
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+// Postcards slide up without stopping play, stay about 9 seconds (hover pauses them),
+// and tapping one flies the camera to that landmark and dismisses it.
+const POSTAL_MS = 9000;
+let closeCurrentPostal = null;
+function placeOf(key){ return key === 'morro' ? MORRO_SITE : (monuments.find(m => m.key === key) || {}).at; }
+function showPostal(key, amount){
+  const info = INFO[key]; if (!info) return;
+  if (closeCurrentPostal) closeCurrentPostal(true);
+  postalOpen = true;
+  const wrap = el('div', 'postal-wrap'), card = el('div', 'postal');
+  card.setAttribute('role', 'button'); card.tabIndex = 0; card.setAttribute('aria-label', `${LABELS[key]}. ${info.text} Tócala para ir allí, o deslízala para cerrarla.`);
+  const art = el('div', 'art'); art.style.background = `linear-gradient(160deg, ${info.color}, ${info.color}CC 55%, #2B2622)`;
+  art.appendChild(el('div', 'sun')); art.appendChild(el('div', 'stamp', 'VIEJO SAN JUAN · ' + info.year.toUpperCase())); art.appendChild(el('h2', null, LABELS[key]));
+  const x = el('button', 'x', '×'); x.setAttribute('aria-label', 'Cerrar');
+  const body = el('div', 'body');
+  body.appendChild(el('div', 'meta', (info.where + ' · ' + info.year).toUpperCase()));
+  body.appendChild(el('p', null, info.text));
+  const f = el('div', 'fact'); f.appendChild(el('b', null, '¿Sabías que…? ')); f.appendChild(document.createTextNode(info.fact)); body.appendChild(f);
+  const row = el('div', 'row');
+  row.appendChild(amount ? el('span', 'vida-gain', `+${amount} Vida`) : el('span'));
+  row.appendChild(el('span', 'go', 'Toca para ir allí · desliza para cerrar'));
+  body.appendChild(row);
+  const timer = el('div', 'timer'); timer.style.animationDuration = POSTAL_MS + 'ms';
+  card.appendChild(x); card.appendChild(art); card.appendChild(body); card.appendChild(timer); wrap.appendChild(card); document.body.appendChild(wrap);
+  let done = false, paused = false, left = POSTAL_MS, startedAt = performance.now(), tm = setTimeout(() => close(), left);
+  function close(how){
+    if (done) return; done = true; clearTimeout(tm); closeCurrentPostal = null; postalOpen = false;
+    if (how === 'instant') wrap.remove();
+    else if (how === 'fling') setTimeout(() => wrap.remove(), 260);
+    else { card.classList.add('out'); setTimeout(() => wrap.remove(), 360); }
+    setTimeout(nextPostal, how === 'instant' ? 0 : 400);
+  }
+  closeCurrentPostal = c => close(c ? 'instant' : undefined);
+  const pause = () => { if (paused || done) return; paused = true; clearTimeout(tm); left -= performance.now() - startedAt; timer.style.animationPlayState = 'paused'; };
+  const resume = () => { if (!paused || done) return; paused = false; startedAt = performance.now(); left = Math.max(1500, left); tm = setTimeout(() => close(), left); timer.style.animationPlayState = 'running'; };
+  card.addEventListener('mouseenter', pause);
+  card.addEventListener('mouseleave', () => { if (!drag) resume(); });
+  const go = () => { const at = placeOf(key); close(); if (at && !concert) { const t = W(at[0], at[1], 0); flyTo(t.clone().add(new THREE.Vector3(40, 80, 95)), t, 1200); } };
+  // tap to visit; drag the card any direction and let go to fling it away
+  let drag = null, dragged = false;
+  card.addEventListener('pointerdown', e => { if (e.target === x || done) return; drag = {x:e.clientX, y:e.clientY, id:e.pointerId}; dragged = false; pause(); try { card.setPointerCapture(e.pointerId); } catch(err){} });
+  card.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!dragged && Math.hypot(dx, dy) > 8) { dragged = true; card.classList.add('dragging'); card.style.transition = 'none'; }
+    if (dragged) { card.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx/18}deg)`; card.style.opacity = String(Math.max(0.25, 1 - Math.hypot(dx, dy)/320)); } });
+  const endDrag = (e, cancelled) => { if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = null;
+    if (dragged && !cancelled && Math.hypot(dx, dy) > 70) { card.style.transition = 'transform .26s ease-in, opacity .26s'; card.style.transform = `translate(${dx*3}px, ${dy*3}px) rotate(${dx/8}deg)`; card.style.opacity = '0'; close('fling'); }
+    else if (dragged || cancelled) { card.style.transition = 'transform .25s cubic-bezier(.2,.9,.3,1.2), opacity .25s'; card.style.transform = 'rotate(-1deg)'; card.style.opacity = '1'; if (!card.matches(':hover')) resume(); }
+    else go(); };
+  card.addEventListener('pointerup', e => endDrag(e, false));
+  card.addEventListener('pointercancel', e => endDrag(e, true));
+  card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  x.addEventListener('click', e => { e.stopPropagation(); close(); });
+}
+const albumEl = document.getElementById('album'), albumList = document.getElementById('albumList');
+function updateAlbum(){
+  const got = ALBUM_KEYS.filter(isUnlocked).length;
+  document.getElementById('postNum').textContent = `${got}/${ALBUM_KEYS.length}`;
+  albumList.textContent = '';
+  ALBUM_KEYS.forEach(k => { const on = isUnlocked(k), b = el('button', null, on ? LABELS[k] : 'Por descubrir'); b.appendChild(el('span', null, on ? INFO[k].year : '?')); b.disabled = !on;
+    if (on) b.addEventListener('click', () => { albumEl.hidden = true; document.getElementById('albumBtn').setAttribute('aria-expanded', 'false'); showPostal(k, 0); }); albumList.appendChild(b); });
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && closeCurrentPostal) closeCurrentPostal(); });
+
+// ============ FINALE: THE CONCERT ============
+let concert = null;
+const crowdMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 2.2, 0.9).translate(0, 1.1, 0), new THREE.MeshLambertMaterial({color:'#FFFFFF'}), 1000); crowdMesh.count = 0; scene.add(crowdMesh);
+const concertGroup = new THREE.Group(); concertGroup.visible = false; scene.add(concertGroup);
+{ concertGroup.add(rbox(22, 1.2, 14, '#F3EEE2', 0, 0, 0, 0.4));
+  concertGroup.add(box(6, 2.6, 4, '#1E1E1E', 1, 1.2, 0));
+  const lid = box(6, 0.3, 4, '#1E1E1E', 1, 4.2, -1); lid.rotation.x = -0.5; concertGroup.add(lid);
+  concertGroup.add(box(1.2, 3, 1.2, '#F3EEE2', -3, 1.2, 0));
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), mat('#3A2A22')); hair.position.set(-3, 5, 0); concertGroup.add(hair); concertGroup.userData.hair = hair;
+  const spot = new THREE.PointLight('#FFE2A8', 0, 90); spot.position.set(0, 16, 6); concertGroup.add(spot); concertGroup.userData.spot = spot;
+  concertGroup.position.copy(W(...STAGE, 0)); concertGroup.rotation.y = 0.9; }
+function startConcert(){
+  finaleModal.hidden = true; concertBar.hidden = false; help.hidden = true; hideGoalCard('instant'); goalPill.hidden = true;
+  const crowd = [], lb = LAWN.reduce((b,p)=>({x0:Math.min(b.x0,p[0]),x1:Math.max(b.x1,p[0]),y0:Math.min(b.y0,p[1]),y1:Math.max(b.y1,p[1])}),{x0:1e9,x1:-1e9,y0:1e9,y1:-1e9});
+  for (let i = 0; i < 900; i++) { let p = null; for (let k = 0; k < 40; k++) { const q = [lb.x0 + Math.random()*(lb.x1-lb.x0), lb.y0 + Math.random()*(lb.y1-lb.y0)]; if (inPoly(q, LAWN) && !inPoly(q, MORRO) && dist(q, STAGE) > 16 && dist(q, STAGE) < 190) { p = q; break; } } if (p) crowd.push({x:p[0], y:p[1], c:ERAS[3].people[i % ERAS[3].people.length], ph:Math.random()*6, d:Math.random()*2500}); }
+  concert = {t:performance.now(), crowd}; concertGroup.visible = true; concertGroup.userData.spot.intensity = 1.4;
+  const t = W(...STAGE, 0); flyTo(t.clone().add(new THREE.Vector3(40, 330, 240)), t, 2600); music.play();
+}
+function updateConcert(now){
+  if (!concert) { crowdMesh.count = 0; return; }
+  let n = 0;
+  concert.crowd.forEach(p => { if (now - concert.t < p.d) return; const face = Math.atan2(STAGE[0]-p.x, STAGE[1]-p.y);
+    dummy.position.copy(W(p.x + Math.sin(now/520 + p.ph)*0.3, p.y, Math.abs(Math.sin(now/400 + p.ph))*0.3)); dummy.rotation.set(0, face, 0); dummy.scale.set(1,1,1); dummy.updateMatrix(); crowdMesh.setMatrixAt(n, dummy.matrix); crowdMesh.setColorAt(n, tmpColor.set(p.c)); n++; });
+  crowdMesh.count = n; crowdMesh.instanceMatrix.needsUpdate = true; if (crowdMesh.instanceColor) crowdMesh.instanceColor.needsUpdate = true;
+  concertGroup.userData.hair.position.x = -3 + Math.sin(now/300)*0.4;
+}
+function endConcert(){ concert = null; concertBar.hidden = true; concertGroup.visible = false; concertGroup.userData.spot.intensity = 0; music.stop(); goalKey = ''; setHome(false); }
+
+// ============ SOUND (Web Audio, starts on first tap) ============
+const sfx = (() => {
+  let ac = null, master = null, on = true, lastAmb = 0;
+  const wake = () => {
+    if (ac && ac.state === 'closed') ac = null;
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); } catch(e){ ac = null; return; } }
+    if (ac.state !== 'running') { try { ac.resume(); } catch(e){} }
+    try { const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); } catch(e){}
+  };
+  const env = (node, t, a, peak, d) => { node.gain.setValueAtTime(0.0001, t); node.gain.exponentialRampToValueAtTime(peak, t + a); node.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  const tone = (f, type, a, peak, d, when = 0, f2) => { if (!ac || !on) return; const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + a + d); env(g, t, a, peak, d); o.connect(g).connect(master); o.start(t); o.stop(t + a + d + 0.05); };
+  const noise = (dur, freq, q, peak, when = 0, type = 'bandpass') => { if (!ac || !on) return; const t = ac.currentTime + when, n = Math.max(1, Math.floor(ac.sampleRate*dur)), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) { const k = 1 - i/n; d[i] = (Math.random()*2-1)*k*k; } const s = ac.createBufferSource(); s.buffer = b; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = ac.createGain(); g.gain.value = peak; s.connect(f).connect(g).connect(master); s.start(t); };
+  const PENT = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+  return {
+    wake, get ac(){ return ac; }, get master(){ return master; }, get on(){ return on; },
+    toggle(){ on = !on; return on; },
+    // a short brush of grass being cut
+    mow(){ noise(0.28, 1400, 0.6, 0.35, 0, 'bandpass'); noise(0.22, 3200, 0.8, 0.12, 0.04); tone(95, 'sine', 0.01, 0.06, 0.2, 0, 70); },
+    pave(){ const base = 0.9 + Math.random()*0.2;
+      for (let k = 0; k < 10; k++) { const w = 0.26 + k*0.052 + Math.random()*0.012, p = base*(0.85 + Math.random()*0.3), v = 0.7 + Math.random()*0.3;
+        noise(0.03, 620*p, 1.1, 0.45*v, w); tone(240*p, 'sine', 0.002, 0.05*v, 0.07, w, 200*p); tone(92*p, 'sine', 0.003, 0.14*v, 0.11, w, 62*p); }
+      const end = 0.26 + 10*0.052 + 0.05; tone(78*base, 'sine', 0.006, 0.26, 0.22, end, 44); noise(0.12, 260, 0.7, 0.45, end, 'lowpass'); },
+    build(){ tone(240, 'sine', 0.004, 0.25, 0.12, 0, 150); tone(480, 'triangle', 0.003, 0.06, 0.08); noise(0.04, 900, 2, 0.4); },
+    tear(){ noise(0.25, 500, 0.8, 0.7); tone(160, 'sine', 0.005, 0.15, 0.2, 0, 70); },
+    tier(n){ const base = n === 2 ? 0 : n === 3 ? 1 : 2; [0, 2, 4].forEach((s, i) => tone(PENT[(base + s) % PENT.length], 'sine', 0.01, 0.09, 0.5, i*0.09)); },
+    monument(){ [261.63, 329.63, 392, 493.88, 587.33, 783.99].forEach((f, i) => { tone(f, 'triangle', 0.02, 0.09, 1.4, i*0.11); tone(f*2, 'sine', 0.02, 0.03, 1.0, i*0.11); }); },
+    ambient(L, t){ if (!ac || !on) return; const now = performance.now();
+      if (L.night > 0.6 && now - lastAmb > 900 + Math.random()*2600) { lastAmb = now; const v = 0.03 + Math.random()*0.03; tone(1150, 'sine', 0.005, v, 0.07, 0, 1100); tone(1900, 'sine', 0.005, v, 0.12, 0.13, 2250); }
+      else if (t > 0.02 && t < 0.07 && now - lastAmb > 7000) { lastAmb = now; [600, 760, 900, 700].forEach((f,i) => tone(f, 'sawtooth', 0.02, 0.012, 0.18, i*0.16, f*1.1)); } }
+  };
+})();
+const music = (() => {
+  let timer = null, step = 0;
+  // A slow, open-voiced piano ballad in C: a placeholder until Luis's own track goes in.
+  const CH = [[48,55,64,67,71],[45,52,60,64,71],[41,48,57,60,64],[43,50,59,62,69],[48,55,64,67,74],[45,52,60,64,67],[41,48,53,57,64],[43,50,55,59,62]];
+  const hz = m => 440*Math.pow(2,(m-69)/12);
+  function note(m, when, dur, vel){ const ac = sfx.ac; if (!ac || !sfx.on) return; const t = ac.currentTime + when; [1,2,3].forEach((h, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = i ? 'sine' : 'triangle'; o.frequency.value = hz(m)*h; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel/(h*h), t+0.008); g.gain.exponentialRampToValueAtTime(0.0001, t+dur); o.connect(g).connect(sfx.master); o.start(t); o.stop(t+dur+0.05); }); }
+  function bar(){ const c = CH[step % CH.length], beat = 0.55;
+    note(c[0]-12, 0, 3.6, 0.12); note(c[0], 0, 3.2, 0.08);
+    [1,2,3,4,3,2].forEach((ix, i) => note(c[ix], i*beat*0.66 + beat*0.5, 1.8, 0.06));
+    [c[4]+12, c[3]+12, c[4]+12-((step%2)?2:0)].forEach((m, i) => note(m, beat*1.2 + i*beat*1.3, 1.6, 0.07)); step++; }
+  return { play(){ sfx.wake(); step = 0; bar(); clearInterval(timer); timer = setInterval(bar, 3600); }, stop(){ clearInterval(timer); timer = null; } };
+})();
+
+// ============ HUD ============
+const $ = id => document.getElementById(id);
+const vidaNum = $('vidaNum'), eraName = $('eraName'), barFill = $('barFill'), monNum = $('monNum'), clock = $('clock'), toasts = $('toasts');
+const finaleModal = $('finaleModal'), concertBar = $('concertBar'), help = $('help');
+ERAS.slice(1).forEach(e => { const m = document.createElement('s'); m.style.left = (e.at*100) + '%'; m.title = e.name; $('bar').appendChild(m); });
+let lastEra = -1;
+function updateHud(){
+  vidaNum.textContent = S.vida.toLocaleString('en-US');
+  barFill.style.width = Math.min(100, S.vida/MAX_VIDA*100) + '%';
+  const e = eraIndex(); eraName.textContent = ERAS[e].name;
+  if (lastEra >= 0 && e > lastEra) toast(`Una nueva época: ${ERAS[e].name}`, 'La gente de la ciudad cambia con los tiempos.', true);
+  lastEra = e;
+  monNum.textContent = `${Object.keys(S.monuments).length}/${STREETS.length}`;
+}
+function toast(title, sub, big){ const d = document.createElement('div'); d.className = 'toast' + (big ? ' big' : ''); d.textContent = title; if (sub) { const s = document.createElement('small'); s.textContent = sub; d.appendChild(s); } toasts.appendChild(d); while (toasts.children.length > 3) toasts.firstChild.remove(); setTimeout(() => d.remove(), big ? 4200 : 2600); }
+let lastHint = 0; function hint(msg){ const n = performance.now(); if (n - lastHint < 3000) return; lastHint = n; toast(msg); }
+
+$('zIn').addEventListener('click', () => zoomBy(0.55));
+$('zOut').addEventListener('click', () => zoomBy(2.2));
+$('zHome').addEventListener('click', () => setHome(false));
+$('soundBtn').addEventListener('click', e => { sfx.wake(); const on = sfx.toggle(); e.currentTarget.textContent = on ? 'Sonido sí' : 'Sonido no'; e.currentTarget.setAttribute('aria-pressed', on); });
+$('devBtn').addEventListener('click', e => { const p = $('devPanel'); p.hidden = !p.hidden; e.currentTarget.setAttribute('aria-expanded', !p.hidden); albumEl.hidden = true; });
+$('albumBtn').addEventListener('click', e => { updateAlbum(); albumEl.hidden = !albumEl.hidden; e.currentTarget.setAttribute('aria-expanded', !albumEl.hidden); $('devPanel').hidden = true; });
+$('helpOk').addEventListener('click', () => { help.hidden = true; sfx.wake(); try { localStorage.setItem(KEY+'-help', '1'); } catch(e){} });
+try { if (localStorage.getItem(KEY+'-help')) help.hidden = true; } catch(e){}
+$('dCompleteNext').addEventListener('click', () => { const st = gateOpen() ? STREETS.find(s => !S.monuments[s.id] && MON_ERA['m:' + s.id] <= curEra()) || STREETS.find(s => !S.monuments[s.id]) : STREETS.find(s => s.id === 'caleta'); if (!st) { toast('Todas las calles ya están completas.'); return; }
+  S.street[st.id].forEach((_, i) => { advanceStretch(st, i, true); advanceStretch(st, i, true); }); st.blockIds.forEach(id => blockById[id].lotIds.forEach(l => build(lotById[l], true))); touchStreet(st); sfx.pave();
+  const q = pointAt(st.pts, st.L/2), tgt = W(q.x, q.y, 0); flyTo(tgt.clone().add(new THREE.Vector3(60, 200, 170)), tgt, 1000);
+  toast(`Terminando ${st.name}`, 'Mira cómo las manzanas se asientan y crecen.'); });
+$('dMorro').addEventListener('click', () => { while (S.morroStage < 3) buildMorroStep(true); buildMorroStep(); });
+$('dPaveAll').addEventListener('click', () => { STREETS.forEach(st => S.street[st.id].forEach((_, i) => { advanceStretch(st, i, true); advanceStretch(st, i, true); })); sfx.pave(); });
+$('dBuildAll').addEventListener('click', () => { lots.forEach(l => { if (!lotAvailable(l)) advanceStretch(l.street, l.stretch, true); build(l, true); }); sfx.build(); });
+$('dFast').addEventListener('click', e => { fastSettle = !fastSettle; e.currentTarget.textContent = `Crecimiento rápido: ${fastSettle ? 'sí' : 'no'}`; });
+$('dReset').addEventListener('click', () => { $('resetConfirm').hidden = false; });
+$('dResetNo').addEventListener('click', () => { $('resetConfirm').hidden = true; });
+$('dResetYes').addEventListener('click', () => { S = fresh(); people = []; doorT0 = null; lastEra = -1; shownMorro = -1; $('resetConfirm').hidden = true; updateHud(); updateAlbum(); save(); if (concert) endConcert(); toast('Una isla nueva, cubierta de grama.'); });
+$('startConcert').addEventListener('click', startConcert);
+$('laterConcert').addEventListener('click', () => { finaleModal.hidden = true; toast('El concierto te espera en El Morro.', 'Toca la explanada de El Morro cuando quieras para empezarlo.'); });
+$('endConcert').addEventListener('click', endConcert);
+
+// ============ LOOP ============
+// each step runs on its own, so a hiccup in one part can never freeze the camera or the whole game
+let last = performance.now(), lastPhase = '', errCount = 0;
+const safe = fn => { try { fn(); } catch(e) { if (errCount++ < 5) console.error('[Adoquín]', e); } };
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  safe(() => settleTick(now)); safe(() => syncWorld(now)); safe(() => updatePeople(dt, now));
+  safe(() => updateRings(now)); safe(() => updateBricks(now)); safe(() => updateConcert(now)); safe(() => updateCelebrations(dt, now));
+  safe(() => { const t = dayT(), L = lightAt(t); applyLight(L);
+    const ph = phaseName(t); if (ph !== lastPhase) { clock.textContent = ph; lastPhase = ph; }
+    sfx.ambient(L, t); });
+  safe(() => { updateFly(now); controls.update(); clampTarget(); });
+  safe(() => updateGoal(now));
+  safe(() => renderer.render(scene, camera)); safe(() => updateLabels(now));
+}
+updateHud(); lastEra = eraIndex(); updateAlbum();
+requestAnimationFrame(frame);
+})();
+</script>
+</body></html>

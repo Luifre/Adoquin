@@ -1,1 +1,8 @@
-# Adoquin
+# Adoquín
+
+A small city-building toy set in Old San Juan, Puerto Rico. Mow the dirt paths, pave them with adoquines, and watch the colonial city grow street by street, from the Caleta and the Puerta de San Juan to the concert on El Morro's lawn.
+
+- English: `index.html`
+- Español: `es/index.html`
+
+Each file is self-contained and runs in any modern browser, on a phone or a computer. three.js loads from a CDN, so the page needs an internet connection.
