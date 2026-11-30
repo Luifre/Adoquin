@@ -93,6 +93,14 @@ button.primary{background:var(--rosa);color:#fff}
 .postal .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .postal .vida-gain{font-family:var(--display);font-size:19px;color:var(--rosa)}
 .postal .go{font-size:13px;font-weight:600;color:var(--adoquin)}
+.postal .flip{transition:transform .22s ease-in;transform-origin:50% 50%}
+.postal .flip.turn{transform:perspective(900px) rotateY(90deg)}
+.postal .photo{position:relative;height:clamp(180px,34vh,300px);background:#2B2622;display:flex;align-items:center;justify-content:center;color:#F3EEE2;font-size:13px;text-align:center;padding:0}
+.postal .photo img{width:100%;height:100%;object-fit:cover;display:block}
+.postal .photo .cap{position:absolute;left:0;right:0;bottom:0;padding:22px 14px 10px;background:linear-gradient(transparent,rgba(0,0,0,.65));color:#FFFFFF;font-family:var(--display);font-size:21px;text-align:left}
+.postal .credit{font-size:11px;line-height:1.4;color:var(--ink-2)}
+.postal .credit a{color:var(--ink-2)}
+.postal .visit{font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;background:var(--adoquin);color:#FFFFFF;min-height:0}
 .postal .timer{height:4px;background:var(--rosa);transform-origin:left;animation:shrink linear forwards}
 @keyframes shrink{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .album{position:fixed;right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 70px);width:min(320px,calc(100% - 24px));max-height:calc(100% - 170px);overflow:auto;background:var(--paper);border-radius:14px;padding:12px;box-shadow:0 6px 24px rgba(43,38,34,.25);display:flex;flex-direction:column;gap:6px}
@@ -114,7 +122,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 26</span></div>
+  <div class="brand">Adoquín <span class="build">build 27</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -1255,6 +1263,41 @@ function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.c
 // Postcards slide up without stopping play, stay about 9 seconds (hover pauses them),
 // and tapping one flies the camera to that landmark and dismisses it.
 const POSTAL_MS = 9000;
+// real photos of each place, from Wikimedia Commons; the credit and license are read from Commons itself
+const PHOTOS = {
+  'm:caleta':'Puerta San Juan SJU 06 2019 8631.jpg',
+  'morro':'Castillo San Felipe del Morro aerial, May 2024 - 01.jpg',
+  'm:luna':'Catedral de San Juan Bautista de Puerto Rico - DSC06868.JPG',
+  'm:fortaleza':'La Fortaleza in San Juan Puerto Rico.jpg',
+  'm:norzagaray':'Castillo de San Cristóbal, San Juan, Puerto Rico.jpg',
+  'm:sansebastian':'San José Catholic Church - San Juan.jpg',
+  'm:cruz':'Plaza de Armas, San Juan, Puerto Rico.JPG',
+  'm:cristo':'Capilla del Cristo - San Juan, Puerto Rico - DSC07136.JPG',
+  'p:colon':'Teatro Tapia - San Juan, Puerto Rico - DSC06972.JPG',
+  'm:princesa':'Old San Juan - Carcel La Princesa.jpg',
+  'm:beneficencia':'Cuartel de Ballaja - San Juan IMG 1925.JPG',
+  'm:sanfrancisco':'Old San Juan - City Hall.jpg',
+  'm:recintosur':'Jose V. Toledo Federal Building and United States Courthouse - San Juan, Puerto Rico - DSC07156.JPG',
+  'm:comercio':'San Juan - U.S. Custom House (2024).jpg',
+  'p:quinto':'Plaza del Quinto Centenario, San Juan, Puerto Rico.JPG'
+};
+const PHOTO_TXT = {hint:'Tap to see the real place · swipe to close', back:'Tap the card to turn it back', go:'Take me there', loading:'Loading the photo…', none:'The photo could not load here. It shows on the public site, with an internet connection.', by:'Photo', src:'Wikimedia Commons'};
+let photoInfo = null, photoReq = null;
+function loadPhotos(){
+  if (photoReq) return photoReq;
+  const titles = Object.values(PHOTOS).map(t => 'File:' + t).join('|');
+  const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=800&titles=' + encodeURIComponent(titles);
+  const strip = h => { const d = document.createElement('div'); d.innerHTML = h || ''; return (d.textContent || '').trim(); };
+  photoReq = fetch(url).then(r => r.json()).then(j => {
+    const norm = {}; (j.query.normalized || []).forEach(n => norm[n.to] = n.from); (j.query.redirects || []).forEach(n => norm[n.to] = norm[n.from] || n.from);
+    const byTitle = {}; Object.values(j.query.pages).forEach(p => { const ii = p.imageinfo && p.imageinfo[0]; if (!ii) return; const md = ii.extmetadata || {};
+      byTitle[(norm[p.title] || p.title).replace(/_/g, ' ')] = {src: ii.thumburl || ii.url, page: ii.descriptionurl, artist: strip(md.Artist && md.Artist.value), license: strip(md.LicenseShortName && md.LicenseShortName.value)}; });
+    photoInfo = {}; for (const k in PHOTOS) photoInfo[k] = byTitle['File:' + PHOTOS[k]] || null;
+    for (const k in photoInfo) if (photoInfo[k]) { const im = new Image(); im.src = photoInfo[k].src; }
+    return photoInfo;
+  }).catch(() => (photoInfo = {}));
+  return photoReq;
+}
 let closeCurrentPostal = null;
 function placeOf(key){ return key === 'morro' ? MORRO_SITE : (monuments.find(m => m.key === key) || {}).at; }
 function showPostal(key, amount){
@@ -1262,7 +1305,8 @@ function showPostal(key, amount){
   if (closeCurrentPostal) closeCurrentPostal(true);
   postalOpen = true;
   const wrap = el('div', 'postal-wrap'), card = el('div', 'postal');
-  card.setAttribute('role', 'button'); card.tabIndex = 0; card.setAttribute('aria-label', `${LABELS[key]}. ${info.text} Tap to visit, or swipe it away to close.`);
+  card.setAttribute('role', 'button'); card.tabIndex = 0; card.setAttribute('aria-label', `${LABELS[key]}. ${info.text} Tap to turn it over and see the real place, or swipe it away to close.`);
+  loadPhotos();
   const art = el('div', 'art'); art.style.background = `linear-gradient(160deg, ${info.color}, ${info.color}CC 55%, #2B2622)`;
   art.appendChild(el('div', 'sun')); art.appendChild(el('div', 'stamp', 'VIEJO SAN JUAN · ' + info.year.toUpperCase())); art.appendChild(el('h2', null, LABELS[key]));
   const x = el('button', 'x', '×'); x.setAttribute('aria-label', 'Close');
@@ -1272,10 +1316,35 @@ function showPostal(key, amount){
   const f = el('div', 'fact'); f.appendChild(el('b', null, '¿Sabías que…? ')); f.appendChild(document.createTextNode(info.fact)); body.appendChild(f);
   const row = el('div', 'row');
   row.appendChild(amount ? el('span', 'vida-gain', `+${amount} Vida`) : el('span'));
-  row.appendChild(el('span', 'go', 'Tap to visit · swipe to close'));
+  row.appendChild(el('span', 'go', PHOTO_TXT.hint));
   body.appendChild(row);
   const timer = el('div', 'timer'); timer.style.animationDuration = POSTAL_MS + 'ms';
-  card.appendChild(x); card.appendChild(art); card.appendChild(body); card.appendChild(timer); wrap.appendChild(card); document.body.appendChild(wrap);
+  const flip = el('div', 'flip'); flip.appendChild(art); flip.appendChild(body);
+  card.appendChild(x); card.appendChild(flip); card.appendChild(timer);
+  let back = null, flipped = false, turning = false;
+  function buildBack(){
+    const b = el('div'), ph = el('div', 'photo'), p = photoInfo && photoInfo[key];
+    const fill = p => { ph.textContent = ''; if (p) { const im = el('img'); im.src = p.src; im.alt = LABELS[key]; im.onerror = () => { ph.textContent = PHOTO_TXT.none; }; ph.appendChild(im); ph.appendChild(el('div', 'cap', LABELS[key])); } else { ph.appendChild(el('div', null, PHOTO_TXT.none)); ph.style.padding = '0 24px'; } };
+    if (photoInfo) fill(p); else { ph.textContent = PHOTO_TXT.loading; loadPhotos().then(() => { fill(photoInfo[key]); credit(); }); }
+    const bb = el('div', 'body'), cr = el('div', 'credit');
+    function credit(){ cr.textContent = ''; const q = photoInfo && photoInfo[key]; if (!q) return;
+      cr.appendChild(document.createTextNode(`${PHOTO_TXT.by}: ${q.artist || '?'}${q.license ? ' · ' + q.license : ''} · `));
+      const a = el('a', null, PHOTO_TXT.src); a.href = q.page; a.target = '_blank'; a.rel = 'noopener'; cr.appendChild(a); }
+    credit();
+    const r = el('div', 'row'), v = el('button', 'visit', PHOTO_TXT.go); v.addEventListener('click', e => { e.stopPropagation(); go(); });
+    r.appendChild(el('span', 'go', PHOTO_TXT.back)); r.appendChild(v);
+    bb.appendChild(cr); bb.appendChild(r); b.appendChild(ph); b.appendChild(bb); return b;
+  }
+  // tap turns the card over: front is the postcard, back is a real photo of the place
+  function turn(){
+    if (turning || done) return; turning = true; flip.classList.add('turn');
+    setTimeout(() => { flipped = !flipped;
+      if (flipped) { if (!back) back = buildBack(); art.hidden = body.hidden = true; flip.appendChild(back); }
+      else { if (back) back.remove(); art.hidden = body.hidden = false; }
+      flip.classList.remove('turn'); setTimeout(() => { turning = false; }, 220);
+      if (flipped) { pause(); timer.style.visibility = 'hidden'; } else { timer.style.visibility = ''; if (!card.matches(':hover')) resume(); }
+    }, 220);
+  } wrap.appendChild(card); document.body.appendChild(wrap);
   let done = false, paused = false, left = POSTAL_MS, startedAt = performance.now(), tm = setTimeout(() => close(), left);
   function close(how){
     if (done) return; done = true; clearTimeout(tm); closeCurrentPostal = null; postalOpen = false;
@@ -1288,21 +1357,21 @@ function showPostal(key, amount){
   const pause = () => { if (paused || done) return; paused = true; clearTimeout(tm); left -= performance.now() - startedAt; timer.style.animationPlayState = 'paused'; };
   const resume = () => { if (!paused || done) return; paused = false; startedAt = performance.now(); left = Math.max(1500, left); tm = setTimeout(() => close(), left); timer.style.animationPlayState = 'running'; };
   card.addEventListener('mouseenter', pause);
-  card.addEventListener('mouseleave', () => { if (!drag) resume(); });
+  card.addEventListener('mouseleave', () => { if (!drag && !flipped) resume(); });
   const go = () => { const at = placeOf(key); close(); if (at && !concert) { const t = W(at[0], at[1], 0); flyTo(t.clone().add(new THREE.Vector3(40, 80, 95)), t, 1200); } };
   // tap to visit; drag the card any direction and let go to fling it away
   let drag = null, dragged = false;
-  card.addEventListener('pointerdown', e => { if (e.target === x || done) return; drag = {x:e.clientX, y:e.clientY, id:e.pointerId}; dragged = false; pause(); try { card.setPointerCapture(e.pointerId); } catch(err){} });
+  card.addEventListener('pointerdown', e => { if (e.target === x || done || e.target.closest('a,button')) return; drag = {x:e.clientX, y:e.clientY, id:e.pointerId}; dragged = false; pause(); try { card.setPointerCapture(e.pointerId); } catch(err){} });
   card.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!dragged && Math.hypot(dx, dy) > 8) { dragged = true; card.classList.add('dragging'); card.style.transition = 'none'; }
     if (dragged) { card.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx/18}deg)`; card.style.opacity = String(Math.max(0.25, 1 - Math.hypot(dx, dy)/320)); } });
   const endDrag = (e, cancelled) => { if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = null;
     if (dragged && !cancelled && Math.hypot(dx, dy) > 70) { card.style.transition = 'transform .26s ease-in, opacity .26s'; card.style.transform = `translate(${dx*3}px, ${dy*3}px) rotate(${dx/8}deg)`; card.style.opacity = '0'; close('fling'); }
-    else if (dragged || cancelled) { card.style.transition = 'transform .25s cubic-bezier(.2,.9,.3,1.2), opacity .25s'; card.style.transform = 'rotate(-1deg)'; card.style.opacity = '1'; if (!card.matches(':hover')) resume(); }
-    else go(); };
+    else if (dragged || cancelled) { card.style.transition = 'transform .25s cubic-bezier(.2,.9,.3,1.2), opacity .25s'; card.style.transform = 'rotate(-1deg)'; card.style.opacity = '1'; if (!card.matches(':hover') && !flipped) resume(); }
+    else turn(); };
   card.addEventListener('pointerup', e => endDrag(e, false));
   card.addEventListener('pointercancel', e => endDrag(e, true));
-  card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); turn(); } });
   x.addEventListener('click', e => { e.stopPropagation(); close(); });
 }
 const albumEl = document.getElementById('album'), albumList = document.getElementById('albumList');
