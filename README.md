@@ -6,3 +6,5 @@ A small city-building toy set in Old San Juan, Puerto Rico. Mow the dirt paths, 
 - Español: `es/index.html`
 
 Each file is self-contained and runs in any modern browser, on a phone or a computer. three.js loads from a CDN, so the page needs an internet connection.
+
+Map data © OpenStreetMap contributors, available under the Open Database License (https://www.openstreetmap.org/copyright). Landmark photos come from Wikimedia Commons; each card credits its photographer and license.

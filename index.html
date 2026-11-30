@@ -93,6 +93,7 @@ button.primary{background:var(--rosa);color:#fff}
 .postal .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .postal .vida-gain{font-family:var(--display);font-size:19px;color:var(--rosa)}
 .postal .go{font-size:13px;font-weight:600;color:var(--adoquin)}
+.osmcredit{position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px));font-size:10px;color:#2B2622;opacity:.55;text-decoration:none;z-index:5}
 .postal .flip{transition:transform .22s ease-in;transform-origin:50% 50%}
 .postal .flip.turn{transform:perspective(900px) rotateY(90deg)}
 .postal .photo{position:relative;height:clamp(180px,34vh,300px);background:#2B2622;display:flex;align-items:center;justify-content:center;color:#F3EEE2;font-size:13px;text-align:center;padding:0}
@@ -122,7 +123,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 28</span></div>
+  <div class="brand">Adoquín <span class="build">build 29</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -145,6 +146,7 @@ button.primary{background:var(--rosa);color:#fff}
   <button id="zHome" aria-label="Back to Old San Juan">⌂</button>
 </div>
 
+<a class="osmcredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Map data © OpenStreetMap contributors</a>
 <div class="panel" id="devPanel" hidden>
   <h3>TEST TOOLS</h3>
   <button id="dCompleteNext">Finish the next street</button>
@@ -195,47 +197,48 @@ button.primary{background:var(--rosa);color:#fff}
 if (!window.THREE || !THREE.OrbitControls) { document.body.insertAdjacentHTML('beforeend', '<div class="err">The 3D engine could not load. Check your connection and reload the page.</div>'); return; }
 
 // ============ WORLD DATA ============
-// Traced from the TravelMaps / National Geographic maps of Old San Juan (map pixels, about 2.7 m each), then scaled.
+// Real geometry from OpenStreetMap (© OpenStreetMap contributors, ODbL), projected to map units (about 2.7 m each), then scaled.
+// A few things are nudged apart so the toy reads clearly: the Paseo sits a little off the wall, the wall a little off the streets.
 const SC = 1.8;
 const P = (x, y) => [x*SC, y*SC];
 const PL = a => a.map(p => P(p[0], p[1]));
 // Real-world positions for the rest of Puerto Rico, anchored on Plaza de Armas
 const LL = (lon, lat) => P(681 + (lon + 66.1163)*39403, 346 + (18.4654 - lat)*41269);
 
-const ISLAND = PL([[338,88],[372,100],[410,118],[455,140],[500,158],[540,168],[590,172],[640,175],[700,178],[760,182],[820,188],[870,200],[920,214],[970,226],[1020,232],[1020,412],[960,416],[900,422],[840,430],[790,438],[748,446],[742,500],[736,560],[718,610],[690,622],[652,606],[612,562],[596,505],[588,466],[560,452],[532,438],[518,410],[512,382],[500,352],[488,332],[470,314],[430,294],[396,270],[370,242],[350,206],[338,170],[333,130]]);
-const LAWN = PL([[340,96],[372,102],[410,120],[455,142],[500,162],[528,206],[520,232],[490,248],[450,262],[410,262],[378,240],[356,206],[342,170],[338,130]]);
-const MORRO = PL([[338,92],[398,116],[406,152],[372,170],[346,160]]);
-const MORRO_TOP = PL([[356,108],[390,122],[394,146],[370,156],[356,140]]);
-const MORRO_ROAD = PL([[530,236],[470,200],[420,162],[392,136]]);
-const WALLS = [PL([[528,212],[640,220],[760,222],[860,228],[892,240]]), PL([[505,336],[528,358],[538,388],[552,420],[600,428],[662,430]])];
-const PDT = PL([[1015,232],[1320,236],[1700,300],[2100,420],[2340,540],[2360,700],[2100,610],[1700,500],[1320,480],[1015,414]]); // Puerta de Tierra
+const ISLAND = PL([[1020,205.9],[1012.1,208.8],[1009,206.1],[1005.2,207.4],[1003.1,212.4],[997.1,215],[977.5,212.2],[974.6,209.3],[969.1,208.8],[968.4,211.3],[965.5,212.2],[966.1,215.5],[959.4,217.2],[956.9,215.9],[955.8,219.2],[946.5,220.9],[944.9,223.5],[936.4,222.8],[934,226.1],[922.8,224.3],[918.3,213.7],[912.9,217.4],[904.5,218],[898.6,215.7],[893.6,217],[896,219.5],[888.2,222],[876.5,221.2],[875.9,217.8],[866.9,217.5],[861.9,213.9],[854.8,217],[835.9,215.2],[825.4,211.7],[826.3,208.1],[816.7,203.7],[800.5,202.2],[782.7,195.5],[778.1,197.6],[774.1,193.7],[754,191.2],[752.8,187.7],[742.6,187.5],[728.5,180.8],[725.2,181.1],[725.3,183.3],[722,185.4],[722.4,189.3],[714.2,189.1],[675.4,184.3],[648.6,177.4],[635.1,171.9],[612.9,168.2],[601.1,169.2],[591.8,167.3],[575,154.6],[540.2,146],[531.5,140.3],[520.8,137.4],[520.9,135.6],[513.2,132.7],[504.1,132],[482.1,116.9],[480.9,118.4],[466.2,109.5],[461.6,104.3],[451.7,104.8],[450.7,102.7],[438.1,97.3],[432.1,91.6],[425.6,89.5],[414.2,78.8],[405.7,81.5],[345.5,74.5],[337.9,77.3],[335.1,81.7],[336,102.9],[348.1,157.2],[340.1,181.5],[342.4,190.6],[365.7,226.1],[363.7,229.1],[366.5,247.1],[372,251.9],[376.8,253],[383,252.4],[406.1,242.6],[410.1,244.2],[447.6,290.7],[448.2,300.3],[441.9,313.8],[445.9,319.7],[454.1,325.6],[471.3,326.9],[484.1,321.2],[503.1,323.5],[518.7,330.3],[544.6,346],[546.7,351.7],[552.9,373.7],[549.4,396.1],[556.7,407.4],[578.5,420],[579,420.3],[576.1,438.3],[579.7,441.1],[585.7,440.5],[588.4,443.1],[592.4,483.2],[589.3,484.1],[593.6,490.4],[597.3,521.7],[605.9,548.3],[604.5,553.1],[615.6,562.9],[618.3,562.4],[622.7,565.2],[624.4,563.4],[630,567.4],[651.4,599.1],[663.7,603.1],[667.6,600.4],[672.6,610.5],[677.1,613.3],[712,585.5],[712.6,534.3],[708.5,534.3],[706.4,490.9],[711.7,484.7],[728.8,445.5],[767.3,435],[782.1,496.9],[791,495.4],[793.8,505.7],[797.3,504.9],[788.6,463.6],[786.7,464.1],[779.4,435.8],[788.5,433.3],[790.7,440.7],[797.2,439.1],[800.3,441.1],[804,455.2],[815.1,451.9],[810.8,437],[818.2,433.5],[816.1,425.8],[844.3,418.1],[855.9,434.1],[857.9,443.4],[862.6,536.2],[864.5,536],[863.4,520.3],[866.9,514],[871.2,518.8],[873.8,535.4],[875.1,535.1],[861.9,443.4],[862.5,433.1],[871.3,414.6],[919,417.5],[918.4,423],[929.8,516.2],[946.3,514.6],[936.6,418.8],[1020,423.8]]);
+const LAWN = PL([[362,130],[410,124],[450,142],[495,160],[515,198],[500,218],[478,228],[440,246],[412,250],[386,234],[372,205],[366,165]]);
+const MORRO = PL([[361,155.6],[376.2,158.1],[374.5,136.5],[387.9,120.4],[410.4,119.3],[403.6,98.5],[367.1,97.4],[345.1,85],[339.9,95.8]]);
+const MORRO_TOP = PL([[366.8,138.9],[375.2,140.3],[374.3,128.4],[381.6,119.5],[394,118.9],[390.3,107.5],[370.2,106.9],[358.1,100.1],[355.2,106]]);
+const MORRO_ROAD = PL([[489.2,226],[398.5,143.8],[394.2,141.4]]);
+const WALLS = [PL([[497,225.9],[559.2,213.1],[660.8,216.1],[771.9,231.3],[821.2,232.1],[846.6,245.6],[851,244],[863,246.9],[894.7,242.9],[914.7,233.1],[931.8,237.6],[934.5,233.1],[945.8,230.7],[953.3,230.6],[973.3,225.1],[978.6,228],[980.9,223],[998.4,229.7],[1027.7,223],[1026.9,218.1],[1031.8,217.6],[1032.7,223.1],[1042.4,222.1],[1042.6,232],[1045.9,233.8],[1047.2,231.2],[1049.1,232.5],[1050,239.9]]), PL([[363.1,160.4],[365.8,172.1],[365.5,178.5],[359.3,191.7],[379.2,218.6],[380.4,227.5],[374.6,235.4],[375.5,241],[381.8,242.8],[407.3,233.2],[437.6,268.5],[455.1,293.1],[448.8,314.2],[472.1,319.9],[477.5,312],[506.1,317.3],[508.5,314.6],[547,341.1],[552.9,340.9],[560.2,369.2],[553.2,371.6],[550.1,397.1],[559.2,407.4],[560.1,406],[576.8,410.7],[578.4,418.6],[598.2,413.6],[597.8,410.1],[646.2,410.5],[646.4,410.4],[662.4,413.3],[676.7,411.8],[674.9,409.8],[702.2,415.9],[701.8,415.9],[708,415.5],[714.2,414],[714.5,413.9]])];
+const PDT = PL([[1459.9,320.1],[1422.5,321.3],[1331.3,301.5],[1249.7,258.3],[1252.4,249.9],[1248.4,247.9],[1238.3,254.1],[1203.6,246.6],[1174,250.3],[1141,246.6],[1115.3,251.5],[1074.9,240.8],[1077.6,233],[1071.3,230.7],[1066.2,231.3],[1070.7,237.4],[1064.5,243.6],[1055.1,237.2],[1059.5,231.1],[1051.7,228.8],[1052.6,212.7],[1027.7,213],[1021.4,205.9],[1016.3,206.6],[1015,423.5],[1049.9,425.5],[1082.7,371.5],[1091.9,371.1],[1108.9,376],[1078,432.4],[1116.7,445.9],[1149,392.5],[1177.2,397.1],[1141.6,454.3],[1174.9,474.4],[1202.9,428.5],[1219.7,438.8],[1195.5,482.7],[1208.8,489.5],[1220.9,488.7],[1227.1,480.8],[1225.9,485.7],[1240.2,489.9],[1243.1,506.2],[1527.3,508],[1532.6,502],[1533,507.2],[1555.4,512.4],[1554.4,516.7],[1677.4,543.5],[1678.7,538.5],[1689.5,540.7],[1690.7,546.4],[1693.3,535.1],[1692.8,546.6],[1707.8,550],[1715.7,536.1],[1722.4,541.5],[1721.1,547.8],[1713.5,546.3],[1712.5,551.1],[1767.3,562.6],[1768.3,559.2],[1801.4,564.3],[1808.4,583.7],[1864.6,579.5],[1870.6,575.1],[1868.6,562.9]]); // Puerta de Tierra
 const CONNECTORS = [];   // every street is now playable
 // The grid: every street starts and ends where it meets another, as in the real old city
 const STREETS = [
-  {id:'norzagaray', name:'Calle Norzagaray', pts:[[590,240],[660,238],[760,238],[860,244]], taps:15, lots:9, blocks:[3,3,3], mon:{name:'Castillo San Cristóbal', type:'fort', at:[905,258]}},
-  {id:'sansebastian', name:'Calle San Sebastián', pts:[[600,274],[760,254.8],[826,242]], taps:12, lots:8, blocks:[3,3,2], mon:{name:'Iglesia San José', type:'church', color:'#F1E6C8', at:[606,256]}},
-  {id:'luna', name:'Calle Luna', pts:[[623,301],[880,270]], taps:13, lots:8, blocks:[3,3,2], mon:{name:'Catedral', type:'church', color:'#EFE2C4', at:[605,309], big:true}},
-  {id:'sanfrancisco', name:'Calle San Francisco', pts:[[628.1,334.4],[900,302]], taps:14, lots:8, blocks:[3,3,2], mon:{name:'Alcaldía', type:'civic', color:'#F1E6C8', at:[677,315]}},
-  {id:'fortaleza', name:'Calle Fortaleza', pts:[[600,372],[880,338]], taps:15, lots:9, blocks:[3,3,3], mon:{name:'La Fortaleza', type:'civic', color:'#9CC7E6', at:[574,398], big:true}},
-  {id:'recintosur', name:'Calle Recinto Sur', pts:[[668.5,395.6],[900,368]], taps:12, lots:7, blocks:[4,3], mon:{name:'Old Post Office', type:'civic', color:'#E4E0D6', at:[761,405]}},
-  {id:'cristo', name:'Calle del Cristo', pts:[[618.6,271.8],[640,412]], taps:8, lots:6, blocks:[3,3], mon:{name:'Capilla del Cristo', type:'chapel', color:'#F1E6C8', at:[643,425]}},
-  {id:'cruz', name:'Calle de la Cruz', pts:[[680.6,238],[706.5,391]], taps:8, lots:6, blocks:[3,3], mon:{name:'Plaza de Armas', type:'plaza', at:[681,345]}},
-  {id:'sanjose', name:'Calle San José', pts:[[650.8,267.9],[668.5,395.6]], taps:7, lots:5, blocks:[3,2], mon:null},
-  {id:'sanjusto', name:'Calle San Justo', pts:[[718.3,238],[744.7, 427.8]], taps:9, lots:6, blocks:[3,3], mon:null},
-  {id:'tanca', name:'Calle de la Tanca', pts:[[757.1,238],[781.8, 423.9]], taps:9, lots:6, blocks:[3,3], mon:null},
-  {id:'beneficencia', name:'Calle Beneficencia', pts:[[500,276],[556,282],[600,274]], taps:6, lots:6, blocks:[3,3], mon:{name:'Cuartel de Ballajá', type:'civic', color:'#F2E3C2', at:[536,256], big:true}},
-  {id:'caleta', name:'Caleta de San Juan', pts:[[625.6,318],[578,349],[535,376]], taps:5, lots:4, blocks:[2,2], mon:{name:'Puerta de San Juan', type:'gate', at:[534,376]}},
-  {id:'princesa', name:'Paseo de la Princesa', pts:[[530,377],[527,392],[534,410],[546,428],[580,441],[630,447],[690,450],[705,432]], taps:8, lots:0, blocks:[], mon:{name:'La Princesa', type:'civic', color:'#F1E6C8', at:[628,468]}},
-  {id:'comercio', name:'Calle Comercio', pts:[[705,432],[800,422],[900,412],[960,406]], taps:7, lots:6, blocks:[3,3], mon:{name:'La Aduana', type:'civic', color:'#E9A3B8', at:[714,470]}}
+  {id:'norzagaray', name:'Calle Norzagaray', pts:[[499.2,236.7],[559.9,224.1],[622.5,227.1],[659.9,227.1],[687.9,229.9],[705.8,234.5],[728.3,234.9],[770.8,242.2],[796.3,244.4],[821,243.1],[838.2,249.5],[848.7,256.8],[854.4,267.8],[865.6,298]], taps:15, lots:10, blocks:[4,3,3], mon:{name:'Castillo San Cristóbal', type:'fort', at:[897.4,268.4]}},
+  {id:'sansebastian', name:'Calle San Sebastián', pts:[[771.5,242.5],[772.4,255.7],[756.5,256.8],[732.2,251.2],[717.2,250],[707.6,250.9],[545.7,287.2]], taps:12, lots:8, blocks:[3,3,2], mon:{name:'Iglesia San José', type:'church', color:'#F1E6C8', at:[610,252]}},
+  {id:'luna', name:'Calle Luna', pts:[[641.9,322],[675.6,314.6],[854.4,267.8]], taps:11, lots:7, blocks:[4,3], mon:{name:'Catedral', type:'church', color:'#EFE2C4', at:[625,338], big:true}},
+  {id:'sanfrancisco', name:'Calle San Francisco', pts:[[615.1,355.7],[681.4,341.1],[807.4,308.8],[865.6,298]], taps:12, lots:8, blocks:[3,3,2], mon:{name:'Alcaldía', type:'civic', color:'#F1E6C8', at:[667,331]}},
+  {id:'fortaleza', name:'Calle Fortaleza', pts:[[581,390.5],[654.9,375.7],[733.7,355.7],[806.5,338.8],[841.1,328.7],[857.6,327.6]], taps:13, lots:9, blocks:[3,3,3], mon:{name:'La Fortaleza', type:'civic', color:'#9CC7E6', at:[565,394], big:true}},
+  {id:'recintosur', name:'Calle Recinto Sur', pts:[[626.9,404.7],[660.6,402.5],[676,398.9],[680.9,406.2],[700,409],[705.7,408.7],[730.4,403.3],[797.3,381.4],[829.3,365.4],[831.4,362.4],[847.8,351.8],[857.5,348.1],[858.6,346.2],[859.1,331],[857.6,327.6]], taps:12, lots:7, blocks:[4,3], mon:{name:'Old Post Office', type:'civic', color:'#E4E0D6', at:[750,410]}},
+  {id:'cristo', name:'Calle del Cristo', pts:[[591,258.3],[596.2,275.8],[615.1,355.7],[624.9,402.6],[626.9,404.7]], taps:7, lots:5, blocks:[3,2], mon:{name:'Capilla del Cristo', type:'chapel', color:'#F1E6C8', at:[615,401]}},
+  {id:'cruz', name:'Calle de la Cruz', pts:[[659.4,230.2],[663.7,260.9],[683.9,352.3],[697.8,408]], taps:8, lots:6, blocks:[3,3], mon:{name:'Plaza de Armas', type:'plaza', at:[669,359]}},
+  {id:'sanjose', name:'Calle San José', pts:[[629.9,268.4],[660.6,402.5]], taps:6, lots:4, blocks:[2,2], mon:null},
+  {id:'sanjusto', name:'Calle San Justo', pts:[[693,231.6],[696.4,253.2],[736.4,426.6]], taps:9, lots:6, blocks:[3,3], mon:null},
+  {id:'tanca', name:'Calle de la Tanca', pts:[[762.2,320.4],[766,409.2]], taps:4, lots:3, blocks:[3], mon:null},
+  {id:'beneficencia', name:'Calle Beneficencia', pts:[[545.7,287.2],[527,287],[525,270],[499,237]], taps:4, lots:3, blocks:[3], mon:{name:'Cuartel de Ballajá', type:'civic', color:'#F2E3C2', at:[530,250], big:true}},
+  {id:'caleta', name:'Caleta de San Juan', pts:[[610.7,337.3],[597.2,340.9],[555,355.9]], taps:5, lots:4, blocks:[2,2], mon:{name:'Puerta de San Juan', type:'gate', at:[556.3,355.3]}},
+  {id:'princesa', name:'Paseo de la Princesa', pts:[[555,355.9],[548,364],[543,373],[540,398],[550,414],[576,429],[610,437],[660,433],[700,429],[724.6,427.9]], taps:8, lots:0, blocks:[], mon:{name:'La Princesa', type:'civic', color:'#F1E6C8', at:[632,445]}},
+  {id:'comercio', name:'Calle Comercio', pts:[[724.6,427.9],[727.5,428.7],[736.4,426.6],[765.7,417.3],[766.3,409.4],[813.1,396.2],[830.5,386],[880.8,372.6],[882,371]], taps:8, lots:6, blocks:[3,3], mon:{name:'La Aduana', type:'civic', color:'#E9A3B8', at:[709.5,457.5]}}
 ];
 STREETS.forEach(st => { st.pts = PL(st.pts); if (st.mon) st.mon.at = P(...st.mon.at); });
 const MSTREETS = STREETS.filter(st => st.mon);   // the streets that raise a landmark
 const stEra = st => st.mon ? MON_ERA['m:' + st.id] : 1;
 const PLAZAS = [
-  {id:'colon', name:'Plaza de Colón', bonus:'Teatro Tapia', at:P(852,326), streets:['fortaleza','sanfrancisco','luna'], type:'theatre'},
-  {id:'quinto', name:'Plaza del Quinto Centenario', bonus:'Tótem Telúrico', at:P(556,232), streets:['norzagaray','sansebastian','beneficencia'], type:'totem'}
+  {id:'colon', name:'Plaza de Colón', bonus:'Teatro Tapia', at:P(848,313), streets:['fortaleza','sanfrancisco','luna'], type:'theatre'},
+  {id:'quinto', name:'Plaza del Quinto Centenario', bonus:'Tótem Telúrico', at:P(577,246), streets:['norzagaray','sansebastian','beneficencia'], type:'totem'}
 ];
-const MORRO_SITE = P(374, 136), LIGHTHOUSE = P(374, 130), STAGE = P(440, 205);
+const MORRO_SITE = P(374.0, 118.5), LIGHTHOUSE = P(393.1, 113.7), STAGE = P(436, 196);
 
 // The rest of Puerto Rico (lon, lat), for context only
 const MAINLAND = [[-66.075,18.458],[-66.05,18.456],[-66.02,18.452],[-66.00,18.450],[-65.96,18.447],[-65.93,18.445],[-65.88,18.437],[-65.83,18.425],[-65.78,18.410],[-65.73,18.395],[-65.68,18.385],[-65.64,18.372],[-65.615,18.385],[-65.62,18.34],[-65.63,18.31],[-65.60,18.26],[-65.64,18.22],[-65.70,18.20],[-65.74,18.16],[-65.76,18.12],[-65.80,18.07],[-65.83,18.03],[-65.88,17.99],[-65.94,17.97],[-66.00,17.96],[-66.06,17.965],[-66.13,17.94],[-66.20,17.945],[-66.28,17.95],[-66.40,17.955],[-66.50,17.97],[-66.61,17.975],[-66.70,17.985],[-66.78,18.00],[-66.85,17.97],[-66.91,17.955],[-67.00,17.95],[-67.10,17.945],[-67.19,17.93],[-67.20,17.97],[-67.18,18.02],[-67.19,18.08],[-67.19,18.12],[-67.16,18.17],[-67.17,18.21],[-67.19,18.285],[-67.235,18.33],[-67.265,18.36],[-67.23,18.385],[-67.20,18.39],[-67.17,18.42],[-67.16,18.46],[-67.14,18.505],[-67.08,18.515],[-67.02,18.515],[-66.95,18.495],[-66.88,18.49],[-66.80,18.485],[-66.72,18.48],[-66.64,18.485],[-66.55,18.49],[-66.46,18.49],[-66.38,18.49],[-66.30,18.485],[-66.25,18.475],[-66.20,18.465],[-66.16,18.47],[-66.134,18.466],[-66.128,18.456],[-66.120,18.448],[-66.112,18.440],[-66.100,18.436],[-66.090,18.438],[-66.086,18.446],[-66.082,18.452],[-66.078,18.455]].map(p => LL(p[0], p[1]));
@@ -606,7 +609,7 @@ scene.add(extrude(grow(ISLAND, 1.02), 2.6, '#45423F', -3.4));
 const island = extrude(ISLAND, 3, '#86BD5C', -3); scene.add(island);
 scene.add(flat(LAWN, '#9BCB6C', 0.03));
 { const r = new THREE.Mesh(ribbon(MORRO_ROAD, 4, 0.06), mat('#E8DCC4')); r.receiveShadow = true; scene.add(r); }
-const GATE = P(534, 376);
+const GATE = P(556.3, 355.3);
 const wallStubs = new THREE.Group(), wallRest = new THREE.Group(); scene.add(wallStubs); scene.add(wallRest);
 function wallPiece(p, q){ const A = W(...p), B = W(...q), len = A.distanceTo(B); if (len < 1) return null; const m = box(len+2, 6, 4, '#8A7D6B'); m.position.set((A.x+B.x)/2, 3, (A.z+B.z)/2); m.rotation.y = -Math.atan2(B.z-A.z, B.x-A.x); return m; }
 WALLS.forEach(w => { for (let i = 0; i < w.length-1; i++) { const a = w[i], b = w[i+1], r = projectS([a, b], GATE);
@@ -710,9 +713,10 @@ function updateGreenery(){
 }
 
 // La Perla: colourful homes on the slope between the north wall and the sea
+function northOfWall(p){ const w = WALLS[0]; for (let i = 0; i < w.length-1; i++) { const a = w[i], b = w[i+1]; if ((p[0]-a[0])*(p[0]-b[0]) <= 0) { const t = (p[0]-a[0])/((b[0]-a[0]) || 1); return p[1] < a[1] + t*(b[1]-a[1]); } } return false; }
 { const homes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), toon({color:'#FFFFFF'}), 60); let n = 0, seed = 3; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
   const cols = ['#8F7BD1','#E07A5F','#5FA8A0','#E0B84E','#D9426E','#6FA5C9'];
-  for (let i = 0; i < 800 && n < 60; i++) { const p = P(580 + rnd()*280, 178 + rnd()*40); if (!inPoly(p, ISLAND) || polyDist(p, WALLS[0]) < 7 || polyDist(p, ISLAND.concat([ISLAND[0]])) < 6) continue; const yN = p[1]; if (yN > WALLS[0][0][1] + (p[0] - WALLS[0][0][0])*0.04) continue;
+  for (let i = 0; i < 800 && n < 60; i++) { const p = P(560 + rnd()*280, 160 + rnd()*70); if (!inPoly(p, ISLAND) || polyDist(p, WALLS[0]) < 7 || polyDist(p, ISLAND.concat([ISLAND[0]])) < 6) continue; if (!northOfWall(p)) continue;
     dummy.position.copy(W(p[0], p[1], 0)); dummy.rotation.set(0, rnd()*0.5, 0); dummy.scale.set(7 + rnd()*3, 5 + rnd()*4, 6 + rnd()*2); dummy.updateMatrix(); homes.setMatrixAt(n, dummy.matrix); homes.setColorAt(n, tmpColor.set(cols[n % cols.length])); n++; }
   homes.count = n; homes.castShadow = true; if (homes.instanceColor) homes.instanceColor.needsUpdate = true; scene.add(homes); }
 
@@ -819,7 +823,8 @@ MSTREETS.forEach(st => monuments.push({key:'m:'+st.id, def:st.mon, at:st.mon.at,
 PLAZAS.forEach(p => { let best = STREETS[0], bd = 1e9; p.streets.forEach(id => { const st = STREETS.find(s => s.id === id); const d = polyDist(p.at, st.pts); if (d < bd) { bd = d; best = st; } });
   monuments.push({key:'p:'+p.id, def:{type:p.type}, at:p.at, ang:faceAngle(p.at, best.pts), unlocked:() => !!S.plazas[p.id], label:p.bonus}); });
 // the gate is set into the wall: its long side runs along the wall, and you pass through it from the bay into the city
-{ const g = monuments.find(m => m.key === 'm:caleta'); const w = WALLS[1]; const dx = w[2][0]-w[1][0], dz = w[2][1]-w[1][1]; g.ang = Math.atan2(-dz, dx); }
+{ const g = monuments.find(m => m.key === 'm:caleta'), w = WALLS[1]; let k = 0, bd = 1e9; for (let i = 0; i < w.length-1; i++) { const d = projectS([w[i], w[i+1]], GATE).d; if (d < bd) { bd = d; k = i; } }
+  const dx = w[k+1][0]-w[k][0], dz = w[k+1][1]-w[k][1]; g.ang = Math.atan2(-dz, dx); }
 monuments.forEach(m => { const gh = new THREE.Mesh(new THREE.OctahedronGeometry(3), ghostMat); gh.position.copy(W(m.at[0], m.at[1], 6)); scene.add(gh); m.ghost = gh; m.group = null; });
 const doorL = new THREE.Group(), doorR = new THREE.Group();
 const gateGroup = (() => { const g = new THREE.Group(), stone = '#8F8473';
