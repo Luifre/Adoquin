@@ -137,7 +137,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 48</span></div>
+  <div class="brand">Adoquín <span class="build">build 49</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -736,12 +736,37 @@ pdtEras[1].add(window.dosHermanos);   // opened 1910: it arrives with the Años 
     g.position.set(c[0]-OX, 0, c[1]-OZ); g.rotation.y = -PDT_CITY.cap.ang; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); pdtEras[1].add(g); }
 }
 
-// The San Juan metro across the bay: hundreds of little buildings that light up at night
+// The San Juan metro across the bay: hundreds of little buildings that light up at night. None in the 1800s;
+// they fill in through the 1900s (Santurce, Hato Rey) and are all there by today.
 const metroMat = toon({color:'#ECE6DA', emissive:'#F6C76A', emissiveIntensity:0});
 { const N = 900, mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), metroMat, N); let n = 0, seed = 11; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647; const d = new THREE.Object3D();
   for (let i = 0; i < 6000 && n < N; i++) { const lon = -66.13 + rnd()*0.15, lat = 18.38 + rnd()*0.08, p = LL(lon, lat); if (!inPoly(p, MAINLAND)) continue;
     const near = Math.max(0, 1 - Math.hypot(lon + 66.06, lat - 18.43)/0.07); const h = 10 + rnd()*30 + near*rnd()*140; d.position.copy(W(p[0], p[1], 0)); d.rotation.y = rnd()*0.4; d.scale.set(14 + rnd()*26, h, 14 + rnd()*26); d.updateMatrix(); mesh.setMatrixAt(n++, d.matrix); }
-  mesh.count = n; scene.add(mesh); }
+  mesh.count = n; scene.add(mesh); window.metroMesh = mesh; mesh.userData.n = n; }
+// ============ HAZE over the rest of San Juan: a light, permanent mist across the bay ============
+// You can make out the shoreline but never quite what stands on it. Layers of soft mist, thicker near the
+// ground, masked to the mainland around the bay and fading out with distance from the old city.
+const HAZE = (() => {
+  const c0 = LL(-66.07, 18.425), R = 0.13*39403*SC, X0 = c0[0] - R, Z0 = c0[1] - R, S = 2*R, N = 512;
+  const cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d');
+  const toPx = p => [(p[0] - X0)/S*N, (p[1] - Z0)/S*N];
+  const blurPoly = (poly, blur, mode) => { x.save(); x.globalCompositeOperation = mode; x.shadowColor = '#FFFFFF'; x.shadowBlur = blur; x.shadowOffsetX = N*2;
+    x.beginPath(); poly.forEach((p, i) => { const [a, b] = toPx(p); i ? x.lineTo(a - N*2, b) : x.moveTo(a - N*2, b); }); x.closePath(); x.fillStyle = '#FFFFFF'; x.fill(); x.restore(); };
+  blurPoly(MAINLAND, 14, 'source-over');                                   // the mainland, soft-edged
+  const g = x.createRadialGradient(N/2, N/2, N*0.18, N/2, N/2, N/2);       // thinning out away from San Juan
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(0, 0, N, N);
+  blurPoly(grow(ISLAND, 1.05), 10, 'destination-out');                     // and never over the islet itself
+  blurPoly(PDT, 10, 'destination-out');
+  const tex = new THREE.CanvasTexture(cv);
+  const grp = new THREE.Group(); scene.add(grp); const mats = [];
+  [[6, 0.28], [22, 0.22], [48, 0.17], [85, 0.14], [135, 0.11], [200, 0.09]].forEach(([y, o]) => {
+    const m = new THREE.MeshBasicMaterial({color:'#F4F6F8', alphaMap:tex, transparent:true, opacity:o, depthWrite:false, side:THREE.DoubleSide});
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(S, S), m); p.rotation.x = -Math.PI/2; p.position.set(c0[0] - OX, y, c0[1] - OZ); p.renderOrder = 2; grp.add(p); mats.push([m, o]); });
+  const col = new THREE.Color();
+  // tinted with the sky so it reads as mist at golden hour and at night too
+  return {update(){ col.set('#F4F6F8').lerp(skyC, 0.55); mats.forEach(([m, o]) => { m.color.copy(col); m.opacity = o; }); }};
+})();
 
 // ============ CLOUDS: scattered cumulus drifting over the rest of Puerto Rico ============
 // You can still make out the island's shape and its towns, but never quite what is on the ground. The isleta stays clear.
@@ -1371,6 +1396,7 @@ let hovered = null, touching = false, greenKey = '', shownMorro = -1;
 let pdtShown = -1;
 function syncPdt(now){ const e = eraIndex(); if (e === pdtShown) return; const first = pdtShown === -1; pdtShown = e;
   bohioGroup.visible = e < 1;
+  metroMesh.count = Math.round(metroMesh.userData.n*[0, 0.3, 0.65, 1][e]);
   for (let k = 1; k <= 3; k++) { const on = e >= k; if (on !== pdtEras[k].visible) { pdtEras[k].visible = on; if (on && !first) popping.push({obj:pdtEras[k], t:now, slow:true}); } } }
 function syncWorld(now){
   syncPdt(now);
@@ -2280,7 +2306,7 @@ function frame(now){
   const dt = Math.min(0.05, (now - last)/1000); last = now;
   safe(() => settleTick(now)); safe(() => syncWorld(now)); safe(() => updatePeople(dt, now)); safe(() => updateCats(dt, now));
   safe(() => updateRings(now)); safe(() => updateBricks(now)); safe(() => updateConcert(now)); safe(() => updateFleet(now)); safe(() => updateCelebrations(dt, now)); safe(() => updateRain(dt, now));
-  safe(() => { const t = concert ? concertSky() : dayT(), L = lightAt(t); applyLight(L); rainLight();
+  safe(() => { const t = concert ? concertSky() : dayT(), L = lightAt(t); applyLight(L); rainLight(); HAZE.update();
     const ph = phaseName(t); if (ph !== lastPhase) { clock.textContent = ph; lastPhase = ph; }
     sfx.ambient(L, t); });
   safe(() => { if (cine) updateCine(now); else { updateFly(now); controls.update(); clampTarget(); } });
