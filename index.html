@@ -122,7 +122,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 27</span></div>
+  <div class="brand">Adoquín <span class="build">build 28</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -209,26 +209,28 @@ const MORRO_TOP = PL([[356,108],[390,122],[394,146],[370,156],[356,140]]);
 const MORRO_ROAD = PL([[530,236],[470,200],[420,162],[392,136]]);
 const WALLS = [PL([[528,212],[640,220],[760,222],[860,228],[892,240]]), PL([[505,336],[528,358],[538,388],[552,420],[600,428],[662,430]])];
 const PDT = PL([[1015,232],[1320,236],[1700,300],[2100,420],[2340,540],[2360,700],[2100,610],[1700,500],[1320,480],[1015,414]]); // Puerta de Tierra
-const CONNECTORS = [
-  {name:'San José', pts:PL([[650,262],[668,392]])},
-  {name:'San Justo', pts:PL([[720,250],[745,430]])},
-  {name:'Tanca', pts:PL([[758,245],[782,425]])}
-];
+const CONNECTORS = [];   // every street is now playable
+// The grid: every street starts and ends where it meets another, as in the real old city
 const STREETS = [
-  {id:'norzagaray', name:'Calle Norzagaray', pts:[[590,240],[660,238],[760,238],[860,244]], taps:15, lots:10, blocks:[4,3,3], mon:{name:'Castillo San Cristóbal', type:'fort', at:[905,258]}},
-  {id:'sansebastian', name:'Calle San Sebastián', pts:[[600,274],[800,250]], taps:12, lots:8, blocks:[3,3,2], mon:{name:'Iglesia San José', type:'church', color:'#F1E6C8', at:[604,289]}},
-  {id:'luna', name:'Calle Luna', pts:[[615,302],[880,270]], taps:13, lots:9, blocks:[3,3,3], mon:{name:'Catedral', type:'church', color:'#EFE2C4', at:[604,320], big:true}},
-  {id:'sanfrancisco', name:'Calle San Francisco', pts:[[640,333],[900,302]], taps:14, lots:10, blocks:[4,3,3], mon:{name:'Alcaldía', type:'civic', color:'#F1E6C8', at:[677,317]}},
-  {id:'fortaleza', name:'Calle Fortaleza', pts:[[600,372],[880,338]], taps:15, lots:10, blocks:[4,3,3], mon:{name:'La Fortaleza', type:'civic', color:'#9CC7E6', at:[574,398], big:true}},
-  {id:'recintosur', name:'Calle Recinto Sur', pts:[[690,393],[900,368]], taps:12, lots:8, blocks:[3,3,2], mon:{name:'Old Post Office', type:'civic', color:'#E4E0D6', at:[761,404]}},
-  {id:'cristo', name:'Calle del Cristo', pts:[[618,268],[640,412]], taps:8, lots:8, blocks:[4,4], mon:{name:'Capilla del Cristo', type:'chapel', color:'#F1E6C8', at:[643,423]}},
-  {id:'cruz', name:'Calle de la Cruz', pts:[[684,258],[706,388]], taps:7, lots:6, blocks:[3,3], mon:{name:'Plaza de Armas', type:'plaza', at:[681,347]}},
-  {id:'beneficencia', name:'Calle Beneficencia', pts:[[500,276],[556,282],[582,286]], taps:6, lots:6, blocks:[3,3], mon:{name:'Cuartel de Ballajá', type:'civic', color:'#F2E3C2', at:[536,256], big:true}},
-  {id:'caleta', name:'Caleta de San Juan', pts:[[602,330],[569,354],[535,376]], taps:5, lots:4, blocks:[2,2], mon:{name:'Puerta de San Juan', type:'gate', at:[534,376]}},
-  {id:'princesa', name:'Paseo de la Princesa', pts:[[530,377],[527,392],[534,410],[546,428],[580,441],[630,447],[690,452]], taps:8, lots:0, blocks:[], mon:{name:'La Princesa', type:'civic', color:'#F1E6C8', at:[628,468]}},
+  {id:'norzagaray', name:'Calle Norzagaray', pts:[[590,240],[660,238],[760,238],[860,244]], taps:15, lots:9, blocks:[3,3,3], mon:{name:'Castillo San Cristóbal', type:'fort', at:[905,258]}},
+  {id:'sansebastian', name:'Calle San Sebastián', pts:[[600,274],[760,254.8],[826,242]], taps:12, lots:8, blocks:[3,3,2], mon:{name:'Iglesia San José', type:'church', color:'#F1E6C8', at:[606,256]}},
+  {id:'luna', name:'Calle Luna', pts:[[623,301],[880,270]], taps:13, lots:8, blocks:[3,3,2], mon:{name:'Catedral', type:'church', color:'#EFE2C4', at:[605,309], big:true}},
+  {id:'sanfrancisco', name:'Calle San Francisco', pts:[[628.1,334.4],[900,302]], taps:14, lots:8, blocks:[3,3,2], mon:{name:'Alcaldía', type:'civic', color:'#F1E6C8', at:[677,315]}},
+  {id:'fortaleza', name:'Calle Fortaleza', pts:[[600,372],[880,338]], taps:15, lots:9, blocks:[3,3,3], mon:{name:'La Fortaleza', type:'civic', color:'#9CC7E6', at:[574,398], big:true}},
+  {id:'recintosur', name:'Calle Recinto Sur', pts:[[668.5,395.6],[900,368]], taps:12, lots:7, blocks:[4,3], mon:{name:'Old Post Office', type:'civic', color:'#E4E0D6', at:[761,405]}},
+  {id:'cristo', name:'Calle del Cristo', pts:[[618.6,271.8],[640,412]], taps:8, lots:6, blocks:[3,3], mon:{name:'Capilla del Cristo', type:'chapel', color:'#F1E6C8', at:[643,425]}},
+  {id:'cruz', name:'Calle de la Cruz', pts:[[680.6,238],[706.5,391]], taps:8, lots:6, blocks:[3,3], mon:{name:'Plaza de Armas', type:'plaza', at:[681,345]}},
+  {id:'sanjose', name:'Calle San José', pts:[[650.8,267.9],[668.5,395.6]], taps:7, lots:5, blocks:[3,2], mon:null},
+  {id:'sanjusto', name:'Calle San Justo', pts:[[718.3,238],[744.7, 427.8]], taps:9, lots:6, blocks:[3,3], mon:null},
+  {id:'tanca', name:'Calle de la Tanca', pts:[[757.1,238],[781.8, 423.9]], taps:9, lots:6, blocks:[3,3], mon:null},
+  {id:'beneficencia', name:'Calle Beneficencia', pts:[[500,276],[556,282],[600,274]], taps:6, lots:6, blocks:[3,3], mon:{name:'Cuartel de Ballajá', type:'civic', color:'#F2E3C2', at:[536,256], big:true}},
+  {id:'caleta', name:'Caleta de San Juan', pts:[[625.6,318],[578,349],[535,376]], taps:5, lots:4, blocks:[2,2], mon:{name:'Puerta de San Juan', type:'gate', at:[534,376]}},
+  {id:'princesa', name:'Paseo de la Princesa', pts:[[530,377],[527,392],[534,410],[546,428],[580,441],[630,447],[690,450],[705,432]], taps:8, lots:0, blocks:[], mon:{name:'La Princesa', type:'civic', color:'#F1E6C8', at:[628,468]}},
   {id:'comercio', name:'Calle Comercio', pts:[[705,432],[800,422],[900,412],[960,406]], taps:7, lots:6, blocks:[3,3], mon:{name:'La Aduana', type:'civic', color:'#E9A3B8', at:[714,470]}}
 ];
-STREETS.forEach(st => { st.pts = PL(st.pts); st.mon.at = P(...st.mon.at); });
+STREETS.forEach(st => { st.pts = PL(st.pts); if (st.mon) st.mon.at = P(...st.mon.at); });
+const MSTREETS = STREETS.filter(st => st.mon);   // the streets that raise a landmark
+const stEra = st => st.mon ? MON_ERA['m:' + st.id] : 1;
 const PLAZAS = [
   {id:'colon', name:'Plaza de Colón', bonus:'Teatro Tapia', at:P(852,326), streets:['fortaleza','sanfrancisco','luna'], type:'theatre'},
   {id:'quinto', name:'Plaza del Quinto Centenario', bonus:'Tótem Telúrico', at:P(556,232), streets:['norzagaray','sansebastian','beneficencia'], type:'totem'}
@@ -260,7 +262,7 @@ const ERAS = [
   {name:'Años 60', at:0.45, people:['#D9426E','#F6C76A','#5FA8A0','#F3EEE2','#4F6B85'], cars:['#D9426E','#5FA8A0','#F1E6C8','#E8A58A']},
   {name:'Hoy', at:0.7, people:['#D9426E','#4F6B85','#2B2622','#F6C76A','#A9D8C0','#F3EEE2'], cars:['#F3F1EC','#9AA1A6','#1E1E1E','#C8623F']}
 ];
-const V = {mow:1, pave:2, lot:3, tier2:4, tier3:8, tier4:30, monument:150, plaza:200, morroStep:10, walls:100};
+const V = {mow:1, pave:2, lot:3, tier2:4, tier3:8, tier4:30, monument:150, plaza:200, morroStep:10, walls:100, street:40};
 const WOOD = ['#5FA8A0','#E0B84E','#E07A5F','#8F7BD1','#6FA5C9'];
 const MASON = ['#D9426E','#A9D8C0','#E8A58A','#F1E6C8','#9CC7E6','#C9A0DC'];
 
@@ -328,7 +330,7 @@ const W = (x, y, h=0) => new THREE.Vector3(x-OX, h, y-OZ);
 
 // ============ STREETS, BLOCKS, LOTS ============
 const lots = [], blocks = [];
-const obstacles = [...STREETS.map(s=>s.mon.at), ...PLAZAS.map(p=>p.at), MORRO_SITE];
+const obstacles = [...MSTREETS.map(s=>s.mon.at), ...PLAZAS.map(p=>p.at), MORRO_SITE];
 STREETS.forEach(st => {
   st.L = polyLen(st.pts);
   const n = st.lots, spacing = st.L / n, alt = spacing < 28;
@@ -381,7 +383,7 @@ blocks.forEach(b => {
     if (d < bd) { bd = d; best = id; } });
   b.corner = best;
 });
-const MAX_VIDA = STREETS.reduce((a,s)=>a+s.taps*(V.mow+V.pave)+s.lots*(V.lot+V.tier2+V.tier3)+s.blocks.length*V.tier4+V.monument,0) + PLAZAS.length*V.plaza + 3*V.morroStep + V.plaza + V.walls;
+const MAX_VIDA = STREETS.reduce((a,s)=>a+s.taps*(V.mow+V.pave)+s.lots*(V.lot+V.tier2+V.tier3)+s.blocks.length*V.tier4+(s.mon ? V.monument : V.street),0) + PLAZAS.length*V.plaza + 3*V.morroStep + V.plaza + V.walls;
 
 // ============ LIVE STATE ============
 // street stretch: 0 = glowing suggestion, 1 = mown dirt path, 2 = paved with adoquines
@@ -458,6 +460,7 @@ function settleTick(now){
   lots.forEach(l => { const t = lotTier(l); for (let k = 2; k <= t; k++) if (!S.ledger[`grow:${l.id}:${k}`]) { award(`grow:${l.id}:${k}`, V['tier' + k]); grew = Math.max(grew, k); } });
   if (grew) sfx.tier(grew);
   STREETS.forEach(st => {
+    if (!st.mon) { if (streetComplete(st) && award('street:' + st.id, V.street, ...stretchPos(st, Math.floor(st.taps/2)))) { sfx.tier(3); toast(`${st.name} is complete`, 'Its houses have grown balconies.'); } return; }
     if (S.monuments[st.id] || !streetComplete(st)) { delete completeAt[st.id]; return; }
     if (!completeAt[st.id]) completeAt[st.id] = now;
     if (now - completeAt[st.id] < 1400) return;   // let the houses grow first, then the monument rises
@@ -482,7 +485,7 @@ function settleTick(now){
       const c = P(600, 300); if (!concert) { const t = W(c[0], c[1], 0); flyTo(t.clone().add(new THREE.Vector3(-120, 520, 420)), t, 1600); }
       setTimeout(() => toast('The city walls are complete', 'The Paseo de la Princesa runs below them, from the water to the gate.', true), 900); } }
   { const ce = curEra(); if (ce !== lastChapter) { if (lastChapter !== null && CHAPTER_SUB[ce]) toast(`A new chapter: ${CHAPTERS[ce]}`, CHAPTER_SUB[ce], true); lastChapter = ce; } }
-  if (!S.finaleSeen && S.morro && Object.keys(S.monuments).length === STREETS.length && Object.keys(S.plazas).length === PLAZAS.length) {
+  if (!S.finaleSeen && S.morro && Object.keys(S.monuments).length === MSTREETS.length && Object.keys(S.plazas).length === PLAZAS.length) {
     S.finaleSeen = true; save(); whenPostalsDone(() => setTimeout(() => { flyToMorro(); setTimeout(() => { finaleModal.hidden = false; }, 1400); }, 600));
   }
 }
@@ -691,7 +694,7 @@ const greenSpots = [];
   for (let i = 0; i < 6000 && greenSpots.length < 2400; i++) { const p = [BB.x0 + rnd()*(BB.x1-BB.x0), BB.y0 + rnd()*(BB.y1-BB.y0)]; if (!inPoly(p, ISLAND) || nearStreet(p)) continue; greenSpots.push({p, tree:false, s:0.7 + rnd()*0.7, r:rnd()*6}); }
   let trees = 0;
   for (let i = 0; i < 2500 && trees < 220; i++) { const p = [BB.x0 + rnd()*(BB.x1-BB.x0), BB.y0 + rnd()*(BB.y1-BB.y0)]; if (!inPoly(p, ISLAND) || nearStreet(p) || inPoly(p, LAWN) || polyDist(p, ISLAND.concat([ISLAND[0]])) < 10) continue; greenSpots.push({p, tree:true, s:0.8 + rnd()*0.6, r:rnd()*6, palm:rnd() < 0.3}); trees++; }
-  const spots = [...STREETS.map(s => ({at:s.mon.at, on:() => !!S.monuments[s.id]})), ...PLAZAS.map(p => ({at:p.at, on:() => !!S.plazas[p.id]})), {at:MORRO_SITE, on:() => S.morroStage > 0}];
+  const spots = [...MSTREETS.map(s => ({at:s.mon.at, on:() => !!S.monuments[s.id]})), ...PLAZAS.map(p => ({at:p.at, on:() => !!S.plazas[p.id]})), {at:MORRO_SITE, on:() => S.morroStage > 0}];
   greenSpots.forEach(g => { const R = g.tree ? 15 : 11; g.lots = lots.filter(l => dist(g.p, [l.x,l.y]) < R);
     g.str = []; STREETS.forEach(st => st.samples.forEach((pts, i) => { if (polyDist(g.p, pts) < (g.tree ? 13 : 10)) g.str.push([st.id, i]); }));
     g.mon = spots.filter(m => dist(g.p, m.at) < (m.at === MORRO_SITE ? 70 : 24)); }); }
@@ -812,7 +815,7 @@ function monumentModel(m){
 function faceAngle(at, pts){ const r = projectS(pts, at); return Math.atan2(r.p[0]-at[0], r.p[1]-at[1]); }
 const ghostMat = new THREE.MeshLambertMaterial({color:'#FFFFFF', transparent:true, opacity:0.55, emissive:'#FFFFFF', emissiveIntensity:0.3});
 const monuments = [];
-STREETS.forEach(st => monuments.push({key:'m:'+st.id, def:st.mon, at:st.mon.at, ang:faceAngle(st.mon.at, st.pts), unlocked:() => !!S.monuments[st.id], label:st.mon.name, street:st}));
+MSTREETS.forEach(st => monuments.push({key:'m:'+st.id, def:st.mon, at:st.mon.at, ang:faceAngle(st.mon.at, st.pts), unlocked:() => !!S.monuments[st.id], label:st.mon.name, street:st}));
 PLAZAS.forEach(p => { let best = STREETS[0], bd = 1e9; p.streets.forEach(id => { const st = STREETS.find(s => s.id === id); const d = polyDist(p.at, st.pts); if (d < bd) { bd = d; best = st; } });
   monuments.push({key:'p:'+p.id, def:{type:p.type}, at:p.at, ang:faceAngle(p.at, best.pts), unlocked:() => !!S.plazas[p.id], label:p.bonus}); });
 // the gate is set into the wall: its long side runs along the wall, and you pass through it from the bay into the city
@@ -1135,7 +1138,7 @@ function streetGoal(st){
   const lotFree = st.blockIds.flatMap(id => blockById[id].lotIds).map(id => lotById[id]).find(l => !S.built[l.id] && lotAvailable(l));
   if (lotFree) at = [lotFree.x, lotFree.y]; else if (iPave >= 0) at = stretchPos(st, iPave); else if (iMow >= 0) at = stretchPos(st, iMow);
   const how = parts.length ? parts.join(' and ') + '.' : 'Almost there: the blocks are settling.';
-  return {key:'st:' + st.id + JSON.stringify(w), html:`Finish <b>${st.name}</b> to raise <b>${st.mon.name}</b>.<span class="hint">${how}</span>`, at};
+  return {key:'st:' + st.id + JSON.stringify(w), html:st.mon ? `Finish <b>${st.name}</b> to raise <b>${st.mon.name}</b>.<span class="hint">${how}</span>` : `Finish <b>${st.name}</b>.<span class="hint">${how}</span>`, at};
 }
 function computeGoal(){
   if (concert) return null;
@@ -1151,12 +1154,12 @@ function computeGoal(){
   if (nMon >= 1 && S.morroStage < 4) return {key:'morro' + S.morroStage, html:`El Morro was begun in 1539. <b>Tap the tip of the island</b> to build ${MORRO_STEPS[S.morroStage]}.<span class="hint">Step ${S.morroStage + 1} of 4.</span>`, at:MORRO_SITE};
   const ce = curEra(), score = st => { const w = streetWork(st); return w.mow + w.pave + w.build*1.5; };
   const unfinished = STREETS.filter(st => !S.monuments[st.id] && score(st) > 0);
-  const nowStreets = unfinished.filter(st => MON_ERA['m:' + st.id] <= ce);
+  const nowStreets = unfinished.filter(st => stEra(st) <= ce);
   const open = nowStreets.length ? nowStreets : unfinished;
   if (open.length) {
     const st = open.slice().sort((a, b) => score(a) - score(b))[0];
     const g = streetGoal(st);
-    if (MON_ERA['m:' + st.id] > ce) g.html += `<span class="hint">${st.mon.name} dates from ${INFO['m:' + st.id].year}, so it rises once the older landmarks stand.</span>`;
+    if (stEra(st) > ce) g.html += `<span class="hint">${st.mon.name} dates from ${INFO['m:' + st.id].year}, so it rises once the older landmarks stand.</span>`;
     if (nMon === 0) g.html += '<span class="hint">Paving a stretch turns the casitas beside it into casas criollas. Finish the whole street and they grow balconies.</span>';
     return g;
   }
@@ -1468,7 +1471,7 @@ function updateHud(){
   const e = eraIndex(); eraName.textContent = ERAS[e].name;
   if (lastEra >= 0 && e > lastEra) toast(`A new era: ${ERAS[e].name}`, 'The people of the city change with the times.', true);
   lastEra = e;
-  monNum.textContent = `${Object.keys(S.monuments).length}/${STREETS.length}`;
+  monNum.textContent = `${Object.keys(S.monuments).length}/${MSTREETS.length}`;
 }
 function toast(title, sub, big){ const d = document.createElement('div'); d.className = 'toast' + (big ? ' big' : ''); d.textContent = title; if (sub) { const s = document.createElement('small'); s.textContent = sub; d.appendChild(s); } toasts.appendChild(d); while (toasts.children.length > 3) toasts.firstChild.remove(); setTimeout(() => d.remove(), big ? 4200 : 2600); }
 let lastHint = 0; function hint(msg){ const n = performance.now(); if (n - lastHint < 3000) return; lastHint = n; toast(msg); }
@@ -1481,7 +1484,7 @@ $('devBtn').addEventListener('click', e => { const p = $('devPanel'); p.hidden =
 $('albumBtn').addEventListener('click', e => { updateAlbum(); albumEl.hidden = !albumEl.hidden; e.currentTarget.setAttribute('aria-expanded', !albumEl.hidden); $('devPanel').hidden = true; });
 $('helpOk').addEventListener('click', () => { help.hidden = true; sfx.wake(); try { localStorage.setItem(KEY+'-help', '1'); } catch(e){} });
 try { if (localStorage.getItem(KEY+'-help')) help.hidden = true; } catch(e){}
-$('dCompleteNext').addEventListener('click', () => { const st = gateOpen() ? STREETS.find(s => !S.monuments[s.id] && MON_ERA['m:' + s.id] <= curEra()) || STREETS.find(s => !S.monuments[s.id]) : STREETS.find(s => s.id === 'caleta'); if (!st) { toast('Every street is already complete.'); return; }
+$('dCompleteNext').addEventListener('click', () => { const st = gateOpen() ? STREETS.find(s => !s.mon && !streetComplete(s)) || MSTREETS.find(s => !S.monuments[s.id] && MON_ERA['m:' + s.id] <= curEra()) || MSTREETS.find(s => !S.monuments[s.id]) : STREETS.find(s => s.id === 'caleta'); if (!st) { toast('Every street is already complete.'); return; }
   S.street[st.id].forEach((_, i) => { advanceStretch(st, i, true); advanceStretch(st, i, true); }); st.blockIds.forEach(id => blockById[id].lotIds.forEach(l => build(lotById[l], true))); touchStreet(st); sfx.pave();
   const q = pointAt(st.pts, st.L/2), tgt = W(q.x, q.y, 0); flyTo(tgt.clone().add(new THREE.Vector3(60, 200, 170)), tgt, 1000);
   toast(`Finishing ${st.name}`, 'Watch the blocks settle and grow.'); });
