@@ -123,7 +123,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 29</span></div>
+  <div class="brand">Adoquín <span class="build">build 30</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -1289,6 +1289,14 @@ const PHOTOS = {
   'm:comercio':'San Juan - U.S. Custom House (2024).jpg',
   'p:quinto':'Plaza del Quinto Centenario, San Juan, Puerto Rico.JPG'
 };
+// if a named photo is missing on Commons, the game searches Commons for the place instead
+const PHOTO_SEARCH = {
+  'm:caleta':'Puerta de San Juan Puerto Rico', 'morro':'Castillo San Felipe del Morro', 'm:luna':'Catedral San Juan Bautista Puerto Rico',
+  'm:fortaleza':'La Fortaleza San Juan Puerto Rico', 'm:norzagaray':'Castillo San Cristóbal San Juan', 'm:sansebastian':'Iglesia San José Viejo San Juan',
+  'm:cruz':'Plaza de Armas San Juan Puerto Rico', 'm:cristo':'Capilla del Cristo San Juan', 'p:colon':'Teatro Tapia San Juan',
+  'm:princesa':'La Princesa Paseo de la Princesa San Juan', 'm:beneficencia':'Cuartel de Ballajá', 'm:sanfrancisco':'Alcaldía de San Juan Puerto Rico',
+  'm:recintosur':'José V. Toledo Federal Building San Juan', 'm:comercio':'Aduana San Juan Puerto Rico', 'p:quinto':'Plaza del Quinto Centenario San Juan'
+};
 const PHOTO_TXT = {hint:'Tap to see the real place · swipe to close', back:'Tap the card to turn it back', go:'Take me there', loading:'Loading the photo…', none:'The photo could not load here. It shows on the public site, with an internet connection.', by:'Photo', src:'Wikimedia Commons'};
 let photoInfo = null, photoReq = null;
 function loadPhotos(){
@@ -1300,9 +1308,17 @@ function loadPhotos(){
     const norm = {}; (j.query.normalized || []).forEach(n => norm[n.to] = n.from); (j.query.redirects || []).forEach(n => norm[n.to] = norm[n.from] || n.from);
     const byTitle = {}; Object.values(j.query.pages).forEach(p => { const ii = p.imageinfo && p.imageinfo[0]; if (!ii) return; const md = ii.extmetadata || {};
       byTitle[(norm[p.title] || p.title).replace(/_/g, ' ')] = {src: ii.thumburl || ii.url, page: ii.descriptionurl, artist: strip(md.Artist && md.Artist.value), license: strip(md.LicenseShortName && md.LicenseShortName.value)}; });
-    photoInfo = {}; for (const k in PHOTOS) photoInfo[k] = byTitle['File:' + PHOTOS[k]] || null;
-    for (const k in photoInfo) if (photoInfo[k]) { const im = new Image(); im.src = photoInfo[k].src; }
-    return photoInfo;
+    const info = {}; for (const k in PHOTOS) info[k] = byTitle['File:' + PHOTOS[k]] || null;
+    const missing = Object.keys(info).filter(k => !info[k] && PHOTO_SEARCH[k]);
+    return Promise.all(missing.map(k => {
+      const q = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=1&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=800&gsrsearch=' + encodeURIComponent(PHOTO_SEARCH[k] + ' filetype:bitmap');
+      return fetch(q).then(r => r.json()).then(j => { const p = j.query && Object.values(j.query.pages)[0], ii = p && p.imageinfo && p.imageinfo[0]; if (!ii) return; const md = ii.extmetadata || {};
+        info[k] = {src: ii.thumburl || ii.url, page: ii.descriptionurl, artist: strip(md.Artist && md.Artist.value), license: strip(md.LicenseShortName && md.LicenseShortName.value)}; }).catch(() => {});
+    })).then(() => {
+      photoInfo = info; console.log('[Adoquín] photos found by search:', missing.join(', ') || 'none', '| still missing:', Object.keys(info).filter(k => !info[k]).join(', ') || 'none');
+      for (const k in photoInfo) if (photoInfo[k]) { const im = new Image(); im.src = photoInfo[k].src; }
+      return photoInfo;
+    });
   }).catch(() => (photoInfo = {}));
   return photoReq;
 }
