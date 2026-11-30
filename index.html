@@ -123,7 +123,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 34</span></div>
+  <div class="brand">Adoquín <span class="build">build 35</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -237,6 +237,7 @@ const MSTREETS = STREETS.filter(st => st.mon);   // the streets that raise a lan
 const stEra = st => st.mon ? MON_ERA['m:' + st.id] : 1;
 const PLAZAS = [
   {id:'colon', name:'Plaza de Colón', bonus:'Teatro Tapia', at:P(848,313), streets:['fortaleza','sanfrancisco','luna'], type:'theatre'},
+  {id:'cementerio', name:'Cementerio', bonus:'Cementerio Santa María Magdalena', at:P(532.3,161.5), streets:['norzagaray','beneficencia'], type:'cemetery'},
   {id:'quinto', name:'Plaza del Quinto Centenario', bonus:'Tótem Telúrico', at:P(577,246), streets:['norzagaray','sansebastian','beneficencia'], type:'totem'}
 ];
 const MORRO_SITE = P(374.0, 118.5), LIGHTHOUSE = P(393.1, 113.7), STAGE = P(436, 196);
@@ -314,6 +315,9 @@ const INFO = {
   'p:colon': {year:'1832', where:'Plaza de Colón', color:'#C9A14A',
     text:'Begun in 1824 and opened in 1832, it is one of the oldest theatres in the Americas. Adelina Patti and Anna Pavlova both performed on its stage.',
     fact:'In 1937 it was renamed for Alejandro Tapia y Rivera, a 19th-century Puerto Rican poet and playwright.'},
+  'p:cementerio': {year:'1863', where:'Below the north wall', color:'#8F8270',
+    text:'Laid out in 1863 on the strip of shore between El Morro and La Perla, the city\'s cemetery looks straight out over the Atlantic. One traditional explanation is that the sea view stands for the spirit\'s crossing to the afterlife.',
+    fact:'Composer Rafael Hernández, actor José Ferrer, and political leaders José Celso Barbosa and Pedro Albizu Campos are buried here.'},
   'p:quinto': {year:'1992', where:'Plaza del Quinto Centenario', color:'#A35C3A',
     text:'Sculptor Jaime Suárez made this tall column of concrete, ceramic and granite as the centerpiece of a plaza marking 500 years since Columbus reached the Americas.',
     fact:'"Telúrico" means "of the earth". Suárez is one of Puerto Rico\'s best-known ceramic artists.'}
@@ -457,9 +461,9 @@ function plazaReady(p){
 }
 // Landmarks rise in historical chapters. Paving and building stay free, but a monument waits for its era.
 const MON_ERA = {'m:luna':1, 'm:cruz':1, 'm:sansebastian':1, 'm:fortaleza':1, 'morro':1, 'm:sanfrancisco':1, 'm:norzagaray':1, 'm:caleta':1, 'm:cristo':1,
-  'p:colon':2, 'm:princesa':2, 'm:beneficencia':2, 'm:recintosur':3, 'm:comercio':3, 'p:quinto':4};
+  'p:colon':2, 'p:cementerio':2, 'm:princesa':2, 'm:beneficencia':2, 'm:recintosur':3, 'm:comercio':3, 'p:quinto':4};
 const CHAPTERS = {1:'the 1500s to 1700s', 2:'the 1800s', 3:'the 1900s', 4:'today'};
-const CHAPTER_SUB = {2:'Teatro Tapia, La Princesa and the Cuartel de Ballajá can now rise.', 3:'The Old Post Office and La Aduana can now rise.', 4:'One landmark left: the Tótem Telúrico.'};
+const CHAPTER_SUB = {2:'Teatro Tapia, La Princesa, the Cuartel de Ballajá and the cemetery can now rise.', 3:'The Old Post Office and La Aduana can now rise.', 4:'One landmark left: the Tótem Telúrico.'};
 function landmarkDone(k){ return k === 'morro' ? !!S.morro : k.startsWith('m:') ? !!S.monuments[k.slice(2)] : !!S.plazas[k.slice(2)]; }
 function eraOpen(n){ return Object.keys(MON_ERA).every(k => MON_ERA[k] >= n || landmarkDone(k)); }
 function curEra(){ const left = Object.keys(MON_ERA).filter(k => !landmarkDone(k)).map(k => MON_ERA[k]); return left.length ? Math.min(...left) : 5; }
@@ -491,10 +495,10 @@ function settleTick(now){
     sfx.monument(); updateHud(); save();
     celebrate('p:' + p.id, p.at, V.plaza);
   });
-  { const pa = STREETS.find(s => s.id === 'princesa');
-    if (!S.walls && gateOpen() && streetPaved(pa)) { S.walls = Date.now(); award('walls', V.walls); sfx.monument(); save();
+  { // the walls fully enclosed the city by 1783: they rise when every landmark of the 1500s–1700s is done
+    if (!S.walls && gateOpen() && curEra() > 1) { S.walls = Date.now(); award('walls', V.walls); sfx.monument(); save();
       const c = P(600, 300); if (!concert) { const t = W(c[0], c[1], 0); flyTo(t.clone().add(new THREE.Vector3(-120, 520, 420)), t, 1600); }
-      setTimeout(() => toast('The city walls are complete', 'The Paseo de la Princesa runs below them, from the water to the gate.', true), 900); } }
+      setTimeout(() => toast('The city walls are complete', 'By 1783 masonry walls enclosed the whole city, from El Morro to San Cristóbal.', true), 900); } }
   { const ce = curEra(); if (ce !== lastChapter) { if (lastChapter !== null && CHAPTER_SUB[ce]) toast(`A new chapter: ${CHAPTERS[ce]}`, CHAPTER_SUB[ce], true); lastChapter = ce; } }
   if (!S.finaleSeen && S.morro && Object.keys(S.monuments).length === MSTREETS.length && Object.keys(S.plazas).length === PLAZAS.length) {
     S.finaleSeen = true; save(); whenPostalsDone(() => setTimeout(() => { flyToMorro(); setTimeout(() => { finaleModal.hidden = false; }, 1400); }, 600));
@@ -667,6 +671,7 @@ WALLS.forEach(w => { for (let i = 0; i < w.length-1; i++) { const a = w[i], b = 
   else { const m = wallPiece(a, b); if (m) wallRest.add(m); } } });
 
 // The cemetery: rows of white tombs and its round chapel, below the north wall
+const cemeteryGroup = new THREE.Group(); cemeteryGroup.visible = false; scene.add(cemeteryGroup);
 { const cb = CEMETERY.reduce((b,p)=>({x0:Math.min(b.x0,p[0]),x1:Math.max(b.x1,p[0]),y0:Math.min(b.y0,p[1]),y1:Math.max(b.y1,p[1])}),{x0:1e9,x1:-1e9,y0:1e9,y1:-1e9});
   const N = 320, tombs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), toon({color:'#FFFFFF'}), N), d = new THREE.Object3D(); let n = 0, seed = 41; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
   const cx = CEMETERY.reduce((a,p)=>a+p[0],0)/CEMETERY.length, cy = CEMETERY.reduce((a,p)=>a+p[1],0)/CEMETERY.length;
@@ -674,11 +679,11 @@ WALLS.forEach(w => { for (let i = 0; i < w.length-1; i++) { const a = w[i], b = 
     if (!inPoly(p, CEMETERY) || polyDist(p, CEMETERY.concat([CEMETERY[0]])) < 3 || dist(p, [cx, cy]) < 13 || polyDist(p, WALLS[0]) < 5) continue;
     const big = rnd() < 0.12; d.position.copy(W(p[0], p[1], -0.2)); d.rotation.set(0, -0.35, 0); d.scale.set(big ? 3 : 1.8, big ? 4.5 : 1.6 + rnd()*1.4, big ? 3 : 2.6); d.updateMatrix();
     tombs.setMatrixAt(n, d.matrix); tombs.setColorAt(n++, new THREE.Color(['#FFFFFF','#F1ECE2','#E2DDD2','#DCD6C8'][Math.floor(rnd()*4)])); }
-  tombs.count = n; tombs.castShadow = true; tombs.receiveShadow = true; scene.add(tombs);
+  tombs.count = n; tombs.castShadow = true; tombs.receiveShadow = true; cemeteryGroup.add(tombs);
   const ch = new THREE.Group(); ch.add(new THREE.Mesh(new THREE.CylinderGeometry(6, 6.4, 8, 20).translate(0, 4, 0), mat('#F3EEE2')));
   const dm = new THREE.Mesh(new THREE.SphereGeometry(6.2, 18, 10, 0, Math.PI*2, 0, Math.PI/2), mat('#D8C9A6')); dm.position.y = 8; ch.add(dm);
   const cr = box(0.5, 3, 0.5, '#F3EEE2', 0, 14, 0); ch.add(cr); ch.add(box(1.8, 0.5, 0.5, '#F3EEE2', 0, 15.6, 0));
-  ch.traverse(o => { if (o.isMesh) o.castShadow = true; }); ch.position.copy(W(cx, cy, -0.3)); scene.add(ch); }
+  ch.traverse(o => { if (o.isMesh) o.castShadow = true; }); ch.position.copy(W(cx, cy, -0.3)); cemeteryGroup.add(ch); }
 
 // Garita (sentry box): the city's signature piece
 function garita(k=1){
@@ -902,6 +907,7 @@ const gateGroup = (() => { const g = new THREE.Group(), stone = '#8F8473';
   const m = monuments.find(x => x.key === 'm:caleta'); g.position.copy(W(...GATE, 0)); g.rotation.y = m.ang; scene.add(g);
   m.group = g; m.static = true; m.ghost.position.copy(W(...GATE, 6)); g.visible = false; return g; })();
 let doorT0 = null;
+{ const m = monuments.find(x => x.key === 'p:cementerio'); m.group = cemeteryGroup; m.static = true; }
 
 // People, cars, lamps (instanced)
 const MAXP = 220;
@@ -1086,6 +1092,8 @@ function syncWorld(now){
     if (m.material !== want) m.material = want; st.walk[i].visible = v === 2; m.visible = streetOpen(st); }));
   CONNECTORS.forEach((c, i) => { connMeshes[i].visible = gateOpen(); });   // the side lanes appear once the gate opens the city
   // the gate's doors swing open once the Caleta is complete
+  { const m = monuments.find(x => x.key === 'p:cementerio'), on = !!S.plazas.cementerio;
+    if (on !== cemeteryGroup.visible) { cemeteryGroup.visible = on; m.ghost.visible = !on; if (on && shownMorro !== -1) popping.push({obj:cemeteryGroup, t:now, slow:true}); } }
   // the gate rises when the Caleta is complete, then its doors swing open
   { const on = !!S.monuments.caleta, m = monuments.find(x => x.key === 'm:caleta');
     if (on !== gateGroup.visible) { gateGroup.visible = on; m.ghost.visible = !on;
@@ -1293,8 +1301,6 @@ function computeGoal(){
   if (!any(v => v === 2)) { const st = STREETS.find(s => S.street[s.id].some(v => v === 1)); const i = S.street[st.id].findIndex(v => v === 1); return {key:'pave', html:'<b>Tap the dirt path again</b> to lay adoquines.<span class="hint">You can also swipe along a street to do several stretches at once.</span>', at:stretchPos(st, i)}; }
   if (!lots.some(l => S.built[l.id])) { const l = lots.find(l => lotAvailable(l)); return {key:'build', html:'<b>Tap a lawn square</b> beside your path to build a casita.', at:l ? [l.x, l.y] : null}; }
   if (!gateOpen()) { const g = streetGoal(caleta); g.html += '<span class="hint">Finish it and the Puerta de San Juan rises and opens the city.</span>'; return g; }
-  if (!S.walls) { const pa = STREETS.find(s => s.id === 'princesa'), w = streetWork(pa), i = S.street.princesa.findIndex(v => v < 2);
-    return {key:'paseo' + w.pave, html:`Pave the <b>Paseo de la Princesa</b>, the path outside the walls.<span class="hint">Boats landed here and people walked in through the gate. Pave all of it and the city walls rise. ${w.pave} stretch${w.pave > 1 ? 'es' : ''} to go.</span>`, at:stretchPos(pa, Math.max(0, i))}; }
   const nMon = Object.keys(S.monuments).length;
   if (nMon >= 1 && S.morroStage < 4) return {key:'morro' + S.morroStage, html:`El Morro was begun in 1539. <b>Tap the tip of the island</b> to build ${MORRO_STEPS[S.morroStage]}.<span class="hint">Step ${S.morroStage + 1} of 4.</span>`, at:MORRO_SITE};
   const ce = curEra(), score = st => { const w = streetWork(st); return w.mow + w.pave + w.build*1.5; };
@@ -1364,7 +1370,7 @@ goalPill.addEventListener('click', () => showGoalCard());
 // ============ LANDMARK REWARDS: confetti, light, a camera visit and a postcard ============
 const LABELS = Object.fromEntries(monuments.map(m => [m.key, m.label])); LABELS.morro = 'El Morro';
 // the album runs in rough historical order, from the Cathedral's first stones to the Tótem (1992)
-const ALBUM_KEYS = ['m:luna', 'm:cruz', 'm:sansebastian', 'm:fortaleza', 'morro', 'm:sanfrancisco', 'm:norzagaray', 'm:caleta', 'm:cristo', 'p:colon', 'm:princesa', 'm:beneficencia', 'm:recintosur', 'm:comercio', 'p:quinto'];
+const ALBUM_KEYS = ['m:luna', 'm:cruz', 'm:sansebastian', 'm:fortaleza', 'morro', 'm:sanfrancisco', 'm:norzagaray', 'm:caleta', 'm:cristo', 'p:colon', 'm:princesa', 'm:beneficencia', 'p:cementerio', 'm:recintosur', 'm:comercio', 'p:quinto'];
 const isUnlocked = k => k === 'morro' ? !!S.morro : !!(monuments.find(m => m.key === k) || {unlocked:() => false}).unlocked();
 const CONF_MAX = 600, CONF_COLORS = ['#D9426E','#F6C76A','#5FA8A0','#4F6B85','#E8A58A','#FFFFFF','#A9D8C0'];
 const confMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.5, 0.9), new THREE.MeshBasicMaterial({side:THREE.DoubleSide}), CONF_MAX);
@@ -1427,6 +1433,7 @@ const PHOTOS = {
   'm:sanfrancisco':'Old San Juan - City Hall.jpg',
   'm:recintosur':'Jose V. Toledo Federal Building and United States Courthouse - San Juan, Puerto Rico - DSC07156.JPG',
   'm:comercio':'San Juan - U.S. Custom House (2024).jpg',
+  'p:cementerio':'',
   'p:quinto':'Plaza del Quinto Centenario, San Juan, Puerto Rico.JPG'
 };
 // if a named photo is missing on Commons, the game searches Commons for the place instead
@@ -1435,7 +1442,7 @@ const PHOTO_SEARCH = {
   'm:fortaleza':'La Fortaleza San Juan Puerto Rico', 'm:norzagaray':'Castillo San Cristóbal San Juan', 'm:sansebastian':'Iglesia San José Viejo San Juan',
   'm:cruz':'Plaza de Armas San Juan Puerto Rico', 'm:cristo':'Capilla del Cristo San Juan', 'p:colon':'Teatro Tapia San Juan',
   'm:princesa':'La Princesa Paseo de la Princesa San Juan', 'm:beneficencia':'Cuartel de Ballajá', 'm:sanfrancisco':'Alcaldía de San Juan Puerto Rico',
-  'm:recintosur':'José V. Toledo Federal Building San Juan', 'm:comercio':'Aduana San Juan Puerto Rico', 'p:quinto':'Plaza del Quinto Centenario San Juan'
+  'm:recintosur':'José V. Toledo Federal Building San Juan', 'm:comercio':'Aduana San Juan Puerto Rico', 'p:cementerio':'Santa María Magdalena de Pazzis Cemetery San Juan', 'p:quinto':'Plaza del Quinto Centenario San Juan'
 };
 const PHOTO_TXT = {hint:'Tap to see the real place · swipe to close', back:'Tap the card to turn it back', go:'Take me there', loading:'Loading the photo…', none:'The photo could not load here. It shows on the public site, with an internet connection.', by:'Photo', src:'Wikimedia Commons'};
 let photoInfo = null, photoReq = null;
