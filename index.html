@@ -137,7 +137,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 56</span></div>
+  <div class="brand">Adoquín <span class="build">build 57</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -819,15 +819,15 @@ const metroMat = toon({color:'#ECE6DA', emissive:'#F6C76A', emissiveIntensity:0}
 // You can make out the shoreline but never quite what stands on it. Layers of soft mist, thicker near the
 // ground, masked to the mainland around the bay and fading out with distance from the old city.
 const HAZE = (() => {
-  const c0 = LL(-66.07, 18.40), R = 0.16*39403*SC, X0 = c0[0] - R, Z0 = c0[1] - R, S = 2*R, N = 192;
-  // The mask is worked out point by point: mist only over land, starting well inland from the shore, and
-  // only far enough from the old city that the bay, Cataño's waterfront and the Condado shore stay clear.
+  const c0 = LL(-66.07, 18.40), R = 0.16*39403*SC, X0 = c0[0] - R, Z0 = c0[1] - R, S = 2*R, N = 320;
+  // The mask is worked out point by point: mist over the main island's land, rising right at its shoreline,
+  // and never over the water, so the bay and the islet stay clear.
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), img = x.createImageData(N, N);
   const coast = MAINLAND.concat([MAINLAND[0]]), osj = LL(-66.112, 18.4655), sm = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a)/(b - a))); return t*t*(3 - 2*t); };
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const p = [X0 + (i + 0.5)/N*S, Z0 + (j + 0.5)/N*S]; let a = 0;
     if (inPoly(p, MAINLAND)) { const r = Math.hypot(p[0] - c0[0], p[1] - c0[1])/R;
-      a = sm(250, 1300, polyDist(p, coast)) * sm(2600, 5200, dist(p, osj)) * (1 - sm(0.55, 1, r)); }
+      a = sm(0, 160, polyDist(p, coast)) * (1 - sm(0.6, 1, r)); }   // full mist from right at the shoreline inland
     const k = (j*N + i)*4; img.data[k] = img.data[k+1] = img.data[k+2] = 255; img.data[k+3] = Math.round(a*255); }
   x.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(cv);
