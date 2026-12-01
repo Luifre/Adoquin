@@ -140,7 +140,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 70</span></div>
+  <div class="brand">Adoquín <span class="build">build 71</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -232,6 +232,7 @@ const MORRO_ROAD = PL([[489.2,226],[398.5,143.8],[394.2,141.4]]);
 const WALLS = [PL([[419.6,119.5],[431.9,115.1],[456.9,117.8],[465.9,132],[462.8,144.1],[491.7,165.4],[499.9,159],[520.8,155.5],[526.5,169.9],[521.7,179.8],[555.4,197],[560,189.3],[597.1,193.7],[598.3,218.4],[631,219.6],[635.1,216.3],[647.7,211.1],[662.9,214],[666.4,220.2],[713.3,224.5],[716.2,218.6],[726.6,211.7],[738.5,216.7],[744.3,228.8],[792.2,236.5],[795.4,228],[829,221.7],[834.1,239.8],[846.3,246],[851,244],[863,246.9],[894.7,242.9],[914.7,233.1],[931.8,237.6],[934.5,233.1],[945.8,230.7],[953.3,230.6],[973.3,225.1],[978.6,228],[980.9,223],[998.4,229.7],[1027.7,223],[1026.9,218.1],[1031.8,217.6],[1032.7,223.1],[1042.4,222.1],[1042.6,232],[1045.9,233.8],[1047.2,231.2],[1049.1,232.5],[1050,239.9]]), PL([[363.1,160.4],[365.8,172.1],[365.5,178.5],[359.3,191.7],[379.2,218.6],[380.4,227.5],[374.6,235.4],[375.5,241],[381.8,242.8],[407.3,233.2],[437.6,268.5],[455.1,293.1],[448.8,314.2],[472.1,319.9],[477.5,312],[506.1,317.3],[508.5,314.6],[547,341.1],[552.9,340.9],[560.2,369.2],[553.2,371.6],[550.1,397.1],[559.2,407.4],[560.1,406],[576.8,410.7],[578.4,418.6],[598.2,413.6],[597.8,410.1],[646.2,410.5],[646.4,410.4],[662.4,413.3],[676.7,411.8],[674.9,409.8],[702.2,415.9],[701.8,415.9],[708,415.5],[714.2,414],[714.5,413.9]])];
 // Real footprints from OpenStreetMap: outer wall, then courtyards
 const FP = {
+  matadero: {outer:PL([[769,199.8],[756.2,198.4],[755.9,201.6],[755.6,203.7],[755.5,205.2],[768.2,206.7]]), holes:[]},   // the Antiguo Matadero, La Perla (now its community centre)
   telefonica: {outer:PL([[775,372.4],[774,365.9],[769.1,366.8],[769.9,373.6]]), holes:[]},   // Calle Tanca 261, corner of Tetuán: 7 storeys in OpenStreetMap (nudged 3 units east to clear the game's simplified Calle Tanca)
   ballaja:   {outer:PL([[523.7,234.9],[529.7,265.6],[564.5,258.9],[558.5,228.2]]), holes:[PL([[533.1,240.9],[552.8,236.8],[556.1,252.2],[536.3,256.3]])]},
   asilo:     {outer:PL([[484.6,260.3],[504.8,284.5],[521.1,271],[500.8,246.8]]), holes:[PL([[508.7,266.2],[513.3,271.9],[505.8,277.9],[501.2,272.2]]), PL([[491.4,260.6],[498.6,254.8],[503,260.2],[495.8,266]])]},
@@ -331,6 +332,7 @@ const REGION_LABELS = [
   {t:'Bahía de San Juan', at:LL(-66.112,18.452), cls:'region sea', min:1800, max:30000},
   {t:'Cataño', at:LL(-66.118,18.443), cls:'region', min:2600, max:30000},
   {t:'Puerta de Tierra', at:P(1330,300), cls:'region', min:1800, max:20000},
+  {t:'La Perla', at:P(705,198), cls:'region', min:1400, max:9000},
   {t:'Condado', at:LL(-66.072,18.4595), cls:'region', min:2600, max:30000},
   {t:'Puente Dos Hermanos', at:LL(-66.08472,18.4598), cls:'region sea', min:1800, max:14000}
 ];
@@ -374,6 +376,9 @@ const TREATS = [
     text:'Sirop de coco sobre hielo como nieve, un cono blanco y fresco para pasear por la Plaza de Armas.',
     fact:'Lo mejor viene al final: el sirop dulce derretido que espera en el fondo del cono.'}];
 
+const MATADERO_TXT = {name:'Antiguo Matadero', stamp:'LA PERLA · AYER Y HOY', year:'Siglo XVIII → hoy',
+  text:'Aquí, fuera de las murallas, estaba el matadero de la ciudad. Las personas esclavizadas, obligadas a vivir fuera de la ciudad, levantaron sus casas a su alrededor en el siglo XVIII, y de ahí creció La Perla, que debe su nombre a un pequeño fuerte del siglo XVII, el Revellín de la Perla.',
+  fact:'En ruinas tras el huracán María, el viejo matadero fue restaurado y reabrió en febrero de 2026 como el Centro Comunitario de La Perla, hogar de la vida recreativa, educativa y cultural del barrio.'};
 // ============ NEW TECHNOLOGY: inventions that reached San Juan, unlocked as the story moves through time ============
 const TECH_TXT = {stamp:'NUEVO INVENTO', album:'INVENTOS', hidden:'Todavía no se ha inventado', unlocked:'desbloqueados'};
 // ch: the chapter it belongs to; at: how far through that chapter's landmarks it unlocks (0 = as the chapter opens)
@@ -505,7 +510,7 @@ const TG = (() => { const b = atob(TERRAIN.data), h = new Float32Array(b.length)
     smp.forEach((p, i) => nodes(p[0], p[1], R, (k, x, y) => { const d = Math.hypot(x-p[0], y-p[1]); if (d < bestD[k]) { bestD[k] = d; bestH[k] = sm[i] - 0.25; } })); });
   for (let k = 0; k < h.length; k++) if (TG.m[k] && bestD[k] < R) { const w = bestD[k] < 10 ? 1 : 1 - (bestD[k]-10)/5; h[k] = h[k]*(1-w) + bestH[k]*w; }
   // the big footprints sit on level pads at their lowest corner
-  ['ballaja', 'asilo', 'manicomio', 'telefonica'].forEach(id => { const f = FP[id], o = f.outer; f.base = Math.min(...o.map(p => gAt(p[0], p[1])));
+  ['ballaja', 'asilo', 'manicomio', 'telefonica', 'matadero'].forEach(id => { const f = FP[id], o = f.outer; f.base = Math.min(...o.map(p => gAt(p[0], p[1])));
     const cx = o.reduce((a,p)=>a+p[0],0)/o.length, cy = o.reduce((a,p)=>a+p[1],0)/o.length, r = Math.max(...o.map(p => Math.hypot(p[0]-cx, p[1]-cy))) + 8;
     nodes(cx, cy, r, (k, x, y) => { if (inPoly([x, y], o) || polyDist([x, y], o.concat([o[0]])) < 4) h[k] = f.base - 0.3; }); });
   // the Plaza del Quinto Centenario steps down toward the sea in three terraces
@@ -877,6 +882,40 @@ const shantyGroup = new THREE.Group(); shantyGroup.visible = false; scene.add(sh
     .forEach(([lon, lat, r, k]) => { const p = LL(lon, lat); barrio(nearShore, p[0], p[1], r, k); });
   body.count = roof.count = n; [body, roof].forEach(m => { m.castShadow = false; m.receiveShadow = false; m.instanceMatrix.needsUpdate = true; shantyGroup.add(m); }); }
 
+// ============ LA PERLA: the barrio between the north wall and the sea ============
+// Outside the walls, east of the cemetery. In the 1800s chapter it fills with rough shacks of scrap wood and zinc;
+// through the 1900s they become small, plain concrete casitas; today they are painted every colour.
+const PERLA = {
+  poly: PL([[597.1,193.7],[598.3,218.4],[631,219.6],[635.1,216.3],[647.7,211.1],[662.9,214],[666.4,220.2],[713.3,224.5],[716.2,218.6],[726.6,211.7],[738.5,216.7],[744.3,228.8],[792.2,236.5],[795.4,228],[829,221.7],
+    [825.4,211.7],[816.7,203.7],[800.5,202.2],[782.7,195.5],[774.1,193.7],[754,191.2],[742.6,187.5],[728.5,180.8],[714.2,189.1],[675.4,184.3],[648.6,177.4],[635.1,171.9],[612.9,168.2],[601.1,169.2]]),
+  matadero: P(762.3, 202.6)};
+const perlaGroups = (() => {
+  let seed = 1783; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  const coast = ISLAND.concat([ISLAND[0]]), wall = WALLS[0], pts = [];
+  const bb = PERLA.poly.reduce((b,p)=>({x0:Math.min(b.x0,p[0]),x1:Math.max(b.x1,p[0]),y0:Math.min(b.y0,p[1]),y1:Math.max(b.y1,p[1])}),{x0:1e9,x1:-1e9,y0:1e9,y1:-1e9});
+  for (let i = 0; i < 6000 && pts.length < 170; i++) { const p = [bb.x0 + rnd()*(bb.x1-bb.x0), bb.y0 + rnd()*(bb.y1-bb.y0)];
+    if (!inPoly(p, PERLA.poly) || !inPoly(p, ISLAND) || polyDist(p, coast) < 5 || polyDist(p, wall) < 6 || dist(p, PERLA.matadero) < 16) continue;
+    if (pts.some(q => dist(p, q) < 8.5)) continue; pts.push([p, rnd()*Math.PI*2, rnd(), rnd(), rnd()]); }
+  const make = (style) => {
+    const g = new THREE.Group(), white = new THREE.MeshLambertMaterial({color:'#FFFFFF'}), n = pts.length;
+    const body = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), white, n);
+    const roof = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), white, n);
+    const d = new THREE.Object3D(), c = new THREE.Color();
+    const PAL = {shanty:['#7A6A58','#8C7B66','#6E6458','#9A8F80','#5E5A55','#83705A'], humble:['#D9CFB8','#C9C3B0','#B9C7CC','#D8C3A5','#C4B9A0','#CFC8BB'],
+      color:['#F06A8A','#3FC1C9','#F7C548','#F28C38','#A68BEA','#6CC56F','#4D96E8','#FF7B6B','#F5A3C7']}[style];
+    pts.forEach(([p, a, r1, r2, r3], i) => { const v = W(p[0], p[1], 0);
+      let w, h, dp, yaw = a;
+      if (style === 'shanty') { w = 3.6 + r1*2; h = 2.4 + r2*1.1; dp = 3.2 + r3*1.6; yaw += (r2 - 0.5)*0.5; }
+      else { w = 5 + r1*2; dp = 5 + r3*1.5; h = (style === 'color' ? (r2 < 0.38 ? 6.8 : 3.8) : (r2 < 0.2 ? 6.6 : 3.8)) + r1*0.6; }
+      d.position.copy(v); d.rotation.set(0, yaw, 0); d.scale.set(w, h, dp); d.updateMatrix(); body.setMatrixAt(i, d.matrix); body.setColorAt(i, c.set(PAL[Math.floor(r3*PAL.length*0.999)]));
+      if (style === 'shanty') { d.position.set(v.x, v.y + h, v.z); d.rotation.set((r1 - 0.5)*0.25, yaw, 0.14 + r3*0.12); d.scale.set(w*1.25, 0.18, dp*1.2);   // a lopsided zinc roof
+        roof.setColorAt(i, c.set(['#8E9499','#7D8489','#9A6B4F','#A07454'][Math.floor(r2*3.999)])); }
+      else { d.position.set(v.x, v.y + h, v.z); d.rotation.set(0, yaw, 0); d.scale.set(w*1.06, 0.45, dp*1.06); roof.setColorAt(i, c.set(style === 'color' ? '#F3EEE2' : '#BDB6A8')); }   // flat concrete roof
+      d.updateMatrix(); roof.setMatrixAt(i, d.matrix); });
+    [body, roof].forEach(m => { m.castShadow = true; m.receiveShadow = true; g.add(m); }); g.visible = false; scene.add(g); return g; };
+  return {shanty:make('shanty'), humble:make('humble'), color:make('color')};
+})();
+
 // ============ PUENTE DOS HERMANOS (1908–1910): the islet's road to Condado, 308 m across the mouth of the Laguna del Condado ============
 // Position from its published coordinates (18.46028 N, 66.08472 W); it runs from Puerta de Tierra's east tip to Condado.
 { const a = LL(-66.0864, 18.46055), b = LL(-66.08300, 18.45998), A = W(a[0], a[1], 0), B = W(b[0], b[1], 0);
@@ -1066,6 +1105,12 @@ const telefonicaGroup = (() => { const g = fpBuilding(FP.telefonica, {floors:6, 
   for (let k = 0; k < 6; k++) g.add(box(2.6 - k*0.3, 0.12, 2.6 - k*0.3, '#3A3330', 2.6, H + 1.5 + k*2.6, 0.4));     // the radio mast, cross-braced
   const top = ball(0.4, '#E0433B', 2.6, H + 16.4, 0.4, 8); top.material = new THREE.MeshBasicMaterial({color:'#FF5A4A'}); g.add(top);          // its red light
   const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 15, 4), mat('#3A3330')); wire.position.set(-4.5, H + 9, 0.4); wire.rotation.z = 1.05; g.add(wire);   // the aerial wire
+  return g; })();
+// The Antiguo Matadero, the old slaughterhouse La Perla grew around, with a little flag you can tap
+const mataderoGroup = (() => { const g = fpBuilding(FP.matadero, {floors:1, floorH:5.4, wall:'#E3CFA6', trim:'#FAF6EC', roof:'#B9573F', court:'#999999'});
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 10, 6), mat('#F3EEE2')); pole.position.set(0, 10, 0); g.add(pole);
+  const flag = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(4.2, -1.1, 0), new THREE.Vector3(0, -2.4, 0)]), new THREE.MeshBasicMaterial({color:'#E0433B', side:THREE.DoubleSide}));
+  flag.geometry.computeVertexNormals(); flag.position.set(0.15, 14.8, 0); g.add(flag); g.userData.flag = flag;
   return g; })();
 const ballajaGroup = fpBuilding(FP.ballaja, {floors:3, floorH:6.4, wall:'#EBD29C', trim:'#FAF6EC', roof:'#CFC9BC', court:'#B4573F', fountain:true, solar:8, groundDoors:true});
 const asiloGroup = fpBuilding(FP.asilo, {floors:2, floorH:6.8, wall:'#EBBF55', trim:'#FAF6EC', roof:'#D4CEC2', court:'#B85E44'});
@@ -1640,6 +1685,9 @@ let hovered = null, touching = false, greenKey = '', shownMorro = -1;
 let pdtShown = -1;
 function syncPdt(now){ const e = eraIndex(), ch = curEra(), key = e*10 + Math.min(ch, 2); if (key === pdtShown) return; const first = pdtShown === -1; pdtShown = key;
   bohioGroup.visible = e < 1 && ch <= 1;   // bohíos in the first chapter
+  { const want = ch < 2 ? null : e === 0 ? 'shanty' : e < 3 ? 'humble' : 'color';   // La Perla: shacks, then humble casitas, then colour
+    ['shanty', 'humble', 'color'].forEach(k => { const on = k === want; if (on !== perlaGroups[k].visible) { perlaGroups[k].visible = on; if (on && !first) popping.push({obj:perlaGroups[k], t:now, slow:true}); } });
+    const mo = ch >= 2; if (mo !== mataderoGroup.visible) { mataderoGroup.visible = mo; if (mo && !first) popping.push({obj:mataderoGroup, t:now, slow:true}); } }
   const sh = e < 1 && ch >= 2; if (sh !== shantyGroup.visible) { shantyGroup.visible = sh; if (sh && !first) popping.push({obj:shantyGroup, t:now, slow:true}); }   // 1800s arrabales
   metroMesh.count = Math.round(metroMesh.userData.n*[0, 0.3, 0.65, 1][e]);
   for (let k = 1; k <= 3; k++) { const on = e >= k; if (on !== pdtEras[k].visible) { pdtEras[k].visible = on; if (on && !first) popping.push({obj:pdtEras[k], t:now, slow:true}); } } }
@@ -1780,6 +1828,7 @@ cvs.addEventListener('pointerdown', e => {
   const mgs = monuments.filter(m => m.group && m.unlocked()).map(m => m.group);
   if (close && mgs.length) { const hm = pick(e.clientX, e.clientY, mgs); if (hm) { let o = hm.object; while (o && !mgs.includes(o)) o = o.parent; const m = monuments.find(x => x.group === o); if (m) start.mon = m.key; } }
   if (close && S.morro && !start.mon && pick(e.clientX, e.clientY, [morro])) start.mon = 'morro';
+  if (!start.mon && mataderoGroup.visible && pick(e.clientX, e.clientY, [mataderoGroup])) start.mon = 'x:matadero';
   if (close && S.finaleSeen) { const g = pick(e.clientX, e.clientY, [island]); if (g) { const plan = [g.point.x+OX, g.point.z+OZ]; if (inPoly(plan, LAWN)) start.lawn = true; } }
   mode = 'orbit';
 });
@@ -1972,6 +2021,7 @@ function findTreat(t, quiet){
 function updateTreatFx(now){ for (let i = treatFx.length - 1; i >= 0; i--) { const f = treatFx[i], k = (now - f.t0)/1000;
   if (k > 5) { scene.remove(f.g); treatFx.splice(i, 1); continue; }
   f.g.position.y = f.base.y + Math.min(1, k)*12 + Math.sin(k*3)*1.2; f.g.rotation.y = k*2.2; f.g.scale.setScalar(2.4*Math.min(1, k*3)*(k > 4.4 ? Math.max(0, (5 - k)/0.6) : 1)); } }
+INFO['x:matadero'] = {year:MATADERO_TXT.year, where:'La Perla', color:'#B9573F', text:MATADERO_TXT.text, fact:MATADERO_TXT.fact, plain:MATADERO_TXT}; LABELS['x:matadero'] = MATADERO_TXT.name;
 TECHS.forEach(t => { INFO['k:' + t.id] = {year:t.year, where:'', color:t.color, text:t.text, fact:t.fact, tech:t}; LABELS['k:' + t.id] = t.name; });
 const techCount = () => TECHS.filter(t => S.techs && S.techs[t.id]).length;
 function chapterFrac(c){ const ks = Object.keys(MON_ERA).filter(k => MON_ERA[k] === c); return ks.length ? ks.filter(k => landmarkDone(k)).length/ks.length : 1; }
@@ -2116,7 +2166,7 @@ function loadCommons(){
   return photoReq;
 }
 let closeCurrentPostal = null;
-function placeOf(key){ if (key.startsWith('k:')) { const t = INFO[key].tech; return t.place ? PL([t.place])[0] : null; } if (key.startsWith('t:')) return treatPlace(INFO[key].treat); return key === 'morro' ? MORRO_SITE : (monuments.find(m => m.key === key) || {}).at; }
+function placeOf(key){ if (key === 'x:matadero') return PERLA.matadero; if (key.startsWith('k:')) { const t = INFO[key].tech; return t.place ? PL([t.place])[0] : null; } if (key.startsWith('t:')) return treatPlace(INFO[key].treat); return key === 'morro' ? MORRO_SITE : (monuments.find(m => m.key === key) || {}).at; }
 function showPostal(key, amount){
   const info = INFO[key]; if (!info) return;
   if (closeCurrentPostal) closeCurrentPostal(true);
@@ -2125,7 +2175,7 @@ function showPostal(key, amount){
   card.setAttribute('role', 'button'); card.tabIndex = 0; card.setAttribute('aria-label', `${LABELS[key]}. ${info.text} Tócala para darle la vuelta y ver el lugar real, o deslízala para cerrarla.`);
   loadPhotos();
   const art = el('div', 'art'); art.style.background = `linear-gradient(160deg, ${info.color}, ${info.color}CC 55%, #2B2622)`;
-  art.appendChild(info.tech ? techSvg(info.tech) : info.treat ? treatSvg(info.treat) : el('div', 'sun')); art.appendChild(el('div', 'stamp', info.tech ? TECH_TXT.stamp : info.treat ? TREAT_TXT.stamp : 'VIEJO SAN JUAN · ' + info.year.toUpperCase())); art.appendChild(el('h2', null, LABELS[key]));
+  art.appendChild(info.plain ? el('div', 'sun') : info.tech ? techSvg(info.tech) : info.treat ? treatSvg(info.treat) : el('div', 'sun')); art.appendChild(el('div', 'stamp', info.plain ? info.plain.stamp : info.tech ? TECH_TXT.stamp : info.treat ? TREAT_TXT.stamp : 'VIEJO SAN JUAN · ' + info.year.toUpperCase())); art.appendChild(el('h2', null, LABELS[key]));
   const x = el('button', 'x', '×'); x.setAttribute('aria-label', 'Cerrar');
   const body = el('div', 'body');
   body.appendChild(el('div', 'meta', info.tech ? `${info.year} · ${techCount()}/${TECHS.length} ${TECH_TXT.unlocked}`.toUpperCase() : info.treat ? `${info.year} · ${treatCount(info.treat.kind)}/4 ${TREAT_TXT.found}`.toUpperCase() : (info.where + ' · ' + info.year).toUpperCase()));
@@ -2133,7 +2183,7 @@ function showPostal(key, amount){
   const f = el('div', 'fact'); f.appendChild(el('b', null, '¿Sabías que…? ')); f.appendChild(document.createTextNode(info.fact)); body.appendChild(f);
   const row = el('div', 'row');
   row.appendChild(amount ? el('span', 'vida-gain', `+${amount} Vida`) : el('span'));
-  if (!info.treat && !info.tech) row.appendChild(el('span', 'go', PHOTO_TXT.hint));
+  if (!info.treat && !info.tech && !info.plain) row.appendChild(el('span', 'go', PHOTO_TXT.hint));
   body.appendChild(row);
   const timer = el('div', 'timer'); timer.style.animationDuration = POSTAL_MS + 'ms';
   const flip = el('div', 'flip'); flip.appendChild(art); flip.appendChild(body);
@@ -2154,7 +2204,7 @@ function showPostal(key, amount){
   }
   // tap turns the card over: front is the postcard, back is a real photo of the place
   function turn(){
-    if (info.treat || info.tech) return;   // treat and invention cards have no photo side
+    if (info.treat || info.tech || info.plain) return;   // treat and invention cards have no photo side
     if (turning || done) return; turning = true; flip.classList.add('turn');
     setTimeout(() => { flipped = !flipped;
       if (flipped) { if (!back) back = buildBack(); art.hidden = body.hidden = true; flip.appendChild(back); }
