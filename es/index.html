@@ -137,7 +137,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 54</span></div>
+  <div class="brand">Adoquín <span class="build">build 55</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -183,7 +183,7 @@ button.primary{background:var(--rosa);color:#fff}
 
 <div class="card" id="help">
   <h2>Construye el Viejo San Juan</h2>
-  <p>Toca la isla para ver por dónde irán las calles. Toca una línea brillante una vez para abrir un camino de tierra, y otra vez para poner los adoquines. Toca un cuadro de grama junto a un camino para construir una casita, y mantén el dedo sobre una casa para pintarla o derrumbarla.</p>
+  <p>Toca la isla para ver por dónde irán las calles. Toca una línea brillante una vez para abrir un camino de tierra, y otra vez para poner los adoquines. Toca un cuadro de grama junto a un camino para construir un par de casitas, y mantén el dedo sobre una casa para pintarla o derrumbarla.</p>
   <p>Camino de tierra: casitas humildes. Tramo empedrado: casas criollas. Calle terminada, empedrada y construida: balcones, un palacete en cada esquina y su monumento.</p>
   <p>Arrastra para girar, pellizca o usa la rueda para acercar, y mueve con dos dedos o con el botón derecho. Aléjate del todo para ver el resto de Puerto Rico.</p>
   <div class="row"><button class="primary" id="helpOk">¡A construir!</button></div>
@@ -372,7 +372,7 @@ const INFO = {
   'm:beneficencia': {year:'1854–1864', where:'Calle Beneficencia', color:'#C9A86E',
     text:'Cuartel construido para soldados españoles y sus familias alrededor de uno de los mejores patios del siglo XIX en Puerto Rico.',
     fact:'Fue la última gran obra de la Corona española en América. Hoy alberga el Museo de las Américas.'},
-  'm:caleta': {year:'Muralla', where:'Caleta de San Juan', color:'#D93A3F',
+  'm:caleta': {year:'Década de 1630', where:'Caleta de San Juan', color:'#D93A3F',
     text:'La única puerta que sigue en pie en las murallas del Viejo San Juan. Los barcos fondeaban justo afuera, así que por siglos esta fue la entrada principal de la ciudad.',
     fact:'Antes se llamaba Puerta de Agua, porque abría la ciudad hacia la bahía.'},
   'm:princesa': {year:'1837', where:'Paseo de la Princesa', color:'#8FA8B8',
@@ -544,7 +544,7 @@ const gateOpen = () => !!S.monuments.caleta;
 const streetOpen = st => st.id === 'caleta' || gateOpen() || S.street[st.id].some(v => v >= 1);
 function lotTier(l){
   if (!S.built[l.id]) return 0;
-  if (streetComplete(l.street)) return l.id === l.block.corner ? 4 : 3;
+  if (streetComplete(l.street)) return l.id === l.block.corner && curEra() >= 2 ? 4 : 3;   // corner palacetes are 1800s houses
   return S.street[l.street.id][l.stretch] === 2 ? 2 : 1;
 }
 function targetTier(b){
@@ -1237,7 +1237,7 @@ function rebuildDressing(){
   const gp = glowGeo.attributes.position.array;
   STREETS.forEach(st => { const seg = st.L/st.taps; S.street[st.id].forEach((v, i) => {
     if (v < 2) return;
-    if (i % 2 === 0 && p < MAXL) { const q = pointAt(st.pts, (i+0.5)*seg); const vv = W(q.x + q.nx*6.2, q.y + q.ny*6.2, surfY(6.2)); dummy.position.copy(vv); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); postMesh.setMatrixAt(p, dummy.matrix); bulbMesh.setMatrixAt(p, dummy.matrix); gp[p*3] = vv.x; gp[p*3+1] = 6.8; gp[p*3+2] = vv.z; p++; }
+    if (i % 2 === 0 && p < MAXL && curEra() >= 2) { /* street lamps arrive with the 1800s */ const q = pointAt(st.pts, (i+0.5)*seg); const vv = W(q.x + q.nx*6.2, q.y + q.ny*6.2, surfY(6.2)); dummy.position.copy(vv); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); postMesh.setMatrixAt(p, dummy.matrix); bulbMesh.setMatrixAt(p, dummy.matrix); gp[p*3] = vv.x; gp[p*3+1] = 6.8; gp[p*3+2] = vv.z; p++; }
     if (era.cars && hash(st.id+i) % 3 === 0 && c < MAXC) { const q = pointAt(st.pts, (i+0.3)*seg); dummy.position.copy(W(q.x - q.nx*3, q.y - q.ny*3, surfY(3) + 0.05)); dummy.rotation.set(0, -Math.atan2(q.dy, q.dx), 0); dummy.scale.set(1,1,1); dummy.updateMatrix(); carMesh.setMatrixAt(c, dummy.matrix); carMesh.setColorAt(c, tmpColor.set(era.cars[hash(st.id+'c'+i) % era.cars.length])); c++; }
   }); });
   carMesh.count = c; carMesh.instanceMatrix.needsUpdate = true; if (carMesh.instanceColor) carMesh.instanceColor.needsUpdate = true;
@@ -1444,7 +1444,8 @@ const FLEET = [
   const route = (f.r === 'e' ? ROUTE_E : ROUTE_W).concat([f.at]).map(q => P(...q));
   return Object.assign(f, {g, p, route, L:polyLen(route), ph:Math.random()*6, state:'off'}); });
 let fleetReady = false;
-function shipWanted(f, m){ return m >= f.need && !(f.until != null && m >= f.until) && (!f.morro || !!S.morro); }
+function shipWanted(f, m){ if (f.kind === 'galleon' && curEra() >= 2) return false;   // the galleon age ends with the 1700s
+  return m >= f.need && !(f.until != null && m >= f.until) && (!f.morro || !!S.morro); }
 function updateFleet(now){
   const m = Object.keys(S.monuments).length, first = !fleetReady; fleetReady = true;
   FLEET.forEach(f => {
@@ -1494,7 +1495,7 @@ function syncWorld(now){
   if (S.monuments.caleta && doorT0 === null) doorT0 = shownMorro === -1 ? -1e9 : now + 1500;
   { const k = doorT0 === null ? 0 : Math.max(0, Math.min(1, (now - doorT0)/1700)), e = k*k*(3-2*k); doorL.rotation.y = 1.65*e; doorR.rotation.y = -1.65*e; }
   // the rest of the city walls rise when the Paseo de la Princesa is paved
-  [[wallPaseo, S.walls || S.wallPaseo], [wallMorro, S.walls || S.wallMorro]].forEach(([g, on]) => { if (!!on !== g.visible) { g.visible = !!on; if (on && shownMorro !== -1) popping.push({obj:g, t:now, slow:true}); } });
+  [[wallStubs, S.walls || gateOpen()], [wallPaseo, S.walls || S.wallPaseo], [wallMorro, S.walls || S.wallMorro]].forEach(([g, on]) => { if (!!on !== g.visible) { g.visible = !!on; if (on && shownMorro !== -1) popping.push({obj:g, t:now, slow:true}); } });
   if (!!S.walls !== wallRest.visible) { wallRest.visible = !!S.walls; if (S.walls && shownMorro !== -1) popping.push({obj:wallRest, t:now, slow:true}); }
   // El Morro stages
   if (S.morroStage !== shownMorro) {
@@ -1518,7 +1519,7 @@ function syncWorld(now){
     if (on) { m.group = monumentModel(m.def); m.group.position.copy(W(m.at[0], m.at[1], -1.5)); m.group.rotation.y = m.def.type === 'plaza' ? 0 : m.ang; scene.add(m.group); m.ghost.visible = false; popping.push({obj:m.group, t:now, slow:true}); }
     else { scene.remove(m.group); m.group = null; m.ghost.visible = true; }
   });
-  const key = eraIndex() + ':' + STREETS.map(st => S.street[st.id].join('')).join('|');
+  const key = eraIndex() + ':' + (curEra() >= 2) + ':' + STREETS.map(st => S.street[st.id].join('')).join('|');
   if (key !== dressKey) { dressKey = key; rebuildDressing(); }
   for (let i = popping.length-1; i >= 0; i--) { const p = popping[i], k = (now - p.t)/(p.slow ? 1200 : 420); if (k >= 1) { p.obj.scale.set(1,1,1); popping.splice(i,1); continue; }
     if (p.soft) { const w = Math.sin(k*Math.PI*3)*0.07*(1-k); p.obj.scale.set(1 + w, 1 - w*1.4, 1 + w); continue; }   // a fresh coat of paint: a little jiggle
@@ -1617,7 +1618,9 @@ window.addEventListener('pointermove', e => {
   if (ringState && ringState.dragging) { ringHover(e.clientX, e.clientY); return; }
   if (Math.hypot(e.clientX-start.x, e.clientY-start.y) > 8) { start.moved = true; clearTimeout(holdTimer); }
   // a swipe advances each stretch it crosses by one step: grass to dirt, or dirt to adoquines
-  if (mode === 'pave') { const h = pick(e.clientX, e.clientY, stretchMeshes.filter(m => m.visible)); if (h) { const {st, i} = h.object.userData; if (!swiped.has(st.id + i)) { swiped.add(st.id + i); advanceStretch(st, i); } } }
+  if (mode === 'pave') { const vis = stretchMeshes.filter(m => m.visible), lx = start.px ?? start.x, ly = start.py ?? start.y, n = Math.max(1, Math.ceil(Math.hypot(e.clientX - lx, e.clientY - ly)/12));
+    for (let k = 1; k <= n; k++) { const h = pick(lx + (e.clientX - lx)*k/n, ly + (e.clientY - ly)*k/n, vis); if (h) { const {st, i} = h.object.userData; if (!swiped.has(st.id + i)) { swiped.add(st.id + i); advanceStretch(st, i); } } }
+    start.px = e.clientX; start.py = e.clientY; }
 });
 function endPointer(e){
   if (!activePointers.has(e.pointerId)) return;
@@ -1700,7 +1703,7 @@ function computeGoal(){
   const caleta = STREETS.find(s => s.id === 'caleta');
   if (!any(v => v >= 1)) return {key:'mow', html:'<b>Toca la línea brillante</b> para abrir un camino de tierra por la Caleta de San Juan.<span class="hint">Lleva al lugar donde se alzará la puerta de la ciudad. Termínala para levantar la puerta y abrir San Juan.</span>', at:stretchPos(caleta, 1)};
   if (!any(v => v === 2)) { const st = STREETS.find(s => S.street[s.id].some(v => v === 1)); const i = S.street[st.id].findIndex(v => v === 1); return {key:'pave', html:'<b>Toca otra vez el camino de tierra</b> para poner los adoquines.<span class="hint">También puedes deslizar el dedo por la calle para hacer varios tramos a la vez.</span>', at:stretchPos(st, i)}; }
-  if (!lots.some(l => S.built[l.id])) { const l = lots.find(l => lotAvailable(l)); return {key:'build', html:'<b>Toca un cuadro de grama</b> junto a tu camino para construir una casita.', at:l ? [l.x, l.y] : null}; }
+  if (!lots.some(l => S.built[l.id])) { const l = lots.find(l => lotAvailable(l)); return {key:'build', html:'<b>Toca un cuadro de grama</b> junto a tu camino para construir un par de casitas.', at:l ? [l.x, l.y] : null}; }
   if (!gateOpen()) { const g = streetGoal(caleta); g.html += '<span class="hint">Termínala y se levanta la Puerta de San Juan, que abre la ciudad.</span>'; return g; }
   const nMon = Object.keys(S.monuments).length;
   if (nMon >= 1 && S.morroStage < 4) return {key:'morro' + S.morroStage, html:`El Morro se empezó a construir en 1539. <b>Toca la punta de la isla</b> para levantar ${MORRO_STEPS[S.morroStage]}.<span class="hint">Paso ${S.morroStage + 1} de 4.</span>`, at:MORRO_SITE};
@@ -2257,7 +2260,9 @@ const sfx = (() => {
     wake, get ac(){ return ac; }, get master(){ return master; }, get on(){ return on; },
     toggle(){ on = !on; if (!on && keep) { try { keep.pause(); } catch(e){} } return on; },
     // a short brush of grass being cut
-    mow(){ noise(0.28, 1400, 0.6, 0.35, 0, 'bandpass'); noise(0.22, 3200, 0.8, 0.12, 0.04); tone(95, 'sine', 0.01, 0.06, 0.2, 0, 70); },
+    // a low, wet squish of mud as the path is cut (slightly different every time)
+    mow(){ const now = performance.now(); if (now - (this._mowT || 0) < 45) return; this._mowT = now; const p = 0.85 + Math.random()*0.3; noise(0.2, 380*p, 0.7, 0.55, 0, 'lowpass'); noise(0.13, 240*p, 4, 0.4, 0.03, 'bandpass'); noise(0.07, 700*p, 3, 0.12, 0.09, 'bandpass');
+      tone(120*p, 'sine', 0.012, 0.2, 0.17, 0, 52*p); tone(260*p, 'sine', 0.008, 0.05, 0.08, 0.06, 150*p); },
     pave(){ const base = 0.9 + Math.random()*0.2;
       for (let k = 0; k < 10; k++) { const w = 0.26 + k*0.052 + Math.random()*0.012, p = base*(0.85 + Math.random()*0.3), v = 0.7 + Math.random()*0.3;
         noise(0.03, 620*p, 1.1, 0.45*v, w); tone(240*p, 'sine', 0.002, 0.05*v, 0.07, w, 200*p); tone(92*p, 'sine', 0.003, 0.14*v, 0.11, w, 62*p); }
@@ -2338,12 +2343,12 @@ const music = (() => {
 const $ = id => document.getElementById(id);
 const vidaNum = $('vidaNum'), eraName = $('eraName'), barFill = $('barFill'), monNum = $('monNum'), clock = $('clock'), toasts = $('toasts');
 const finaleModal = $('finaleModal'), concertBar = $('concertBar'), help = $('help');
-ERAS.slice(1).forEach(e => { const m = document.createElement('s'); m.style.left = (e.at*100) + '%'; m.title = e.name; $('bar').appendChild(m); });
+const eraMarks = ERAS.slice(1).map(e => { const m = document.createElement('s'); m.style.left = (e.at*100) + '%'; m.title = e.name; $('bar').appendChild(m); return m; });
 let lastEra = -1;
 function updateHud(){
   vidaNum.textContent = S.vida.toLocaleString('en-US');
   barFill.style.width = Math.min(100, S.vida/MAX_VIDA*100) + '%';
-  const e = eraIndex(); eraName.textContent = curEra() === 1 ? 'Siglos XVI–XVIII' : ERAS[e].name;
+  const e = eraIndex(), cap = curEra() <= 2 ? 0 : curEra() === 3 ? 2 : 3; eraMarks.forEach((m, i) => { m.style.visibility = i + 1 <= cap ? '' : 'hidden'; }); eraName.textContent = curEra() === 1 ? 'Siglos XVI–XVIII' : ERAS[e].name;
   if (lastEra >= 0 && e > lastEra) toast(`Una nueva época: ${ERAS[e].name}`, 'La gente de la ciudad cambia con los tiempos.', true);
   lastEra = e;
   monNum.textContent = `${Object.keys(S.monuments).length}/${MSTREETS.length}`;
