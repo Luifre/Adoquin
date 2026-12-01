@@ -139,7 +139,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 61</span></div>
+  <div class="brand">Adoquín <span class="build">build 62</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -1830,7 +1830,7 @@ function computeGoal(){
 }
 let goalTick = 0;
 // keep the goal card, album and test tools just below the HUD, however many rows the HUD wraps into
-function layoutHud(){ const b = Math.round(document.querySelector('.hud').getBoundingClientRect().bottom) + 8; goalEl.style.top = b + 'px'; goalPill.style.top = b + 'px'; albumEl.style.top = b + 'px'; document.getElementById('devPanel').style.top = b + 'px'; }
+function layoutHud(){ const b = Math.round(document.querySelector('.hud').getBoundingClientRect().bottom) + 8; albumEl.style.top = b + 'px'; document.getElementById('devPanel').style.top = b + 'px'; }
 function updateGoal(now){
   if (now - goalTick > 400) { goalTick = now; layoutHud(); goal = computeGoal(); const k = goal ? goal.key : '';
     if (k !== goalKey) { goalKey = k; if (goal) { goalTxt.innerHTML = goal.html; showGoalCard(); } else { hideGoalCard('instant'); goalPill.hidden = true; } } }
