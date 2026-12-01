@@ -139,7 +139,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 62</span></div>
+  <div class="brand">Adoquín <span class="build">build 63</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -217,6 +217,7 @@ if (!window.THREE || !THREE.OrbitControls) { document.body.insertAdjacentHTML('b
 // Real geometry from OpenStreetMap (© OpenStreetMap contributors, ODbL), projected to map units (about 2.7 m each), then scaled.
 // A few things are nudged apart so the toy reads clearly: the Paseo sits a little off the wall, the wall a little off the streets.
 const SC = 1.8;
+const storyQ = []; let storyShowing = false;   // story messages waiting their turn (see toast)
 const P = (x, y) => [x*SC, y*SC];
 const PL = a => a.map(p => P(p[0], p[1]));
 // Real-world positions for the rest of Puerto Rico, anchored on Plaza de Armas
@@ -602,7 +603,7 @@ const waitNoted = {}, completeAt = {}; let lastChapter = null;
 // Reveal pacing: when several landmarks come due at once they rise one at a time, each after a little more
 // building (40 Vida) or half a minute, whichever comes first, so rewards stay spread through the game.
 const REVEAL_GAP_VIDA = 40, REVEAL_GAP_MS = 30000;
-function canReveal(){ return !S.lastRevealT || S.vida >= (S.lastRevealVida || 0) + REVEAL_GAP_VIDA || Date.now() - S.lastRevealT > REVEAL_GAP_MS; }
+function canReveal(){ if (!quiet()) return false; return !S.lastRevealT || S.vida >= (S.lastRevealVida || 0) + REVEAL_GAP_VIDA || Date.now() - S.lastRevealT > REVEAL_GAP_MS; }
 function markReveal(){ S.lastRevealT = Date.now(); S.lastRevealVida = S.vida; }
 // Groundbreaking: halfway through a street, work starts on its monument and its lower part appears in scaffolding.
 function streetProgress(st){ const done = S.street[st.id].reduce((a, v) => a + v, 0) + st.blockIds.reduce((a, id) => a + blockById[id].lotIds.filter(l => S.built[l]).length, 0); return done/(st.taps*2 + st.lots); }
@@ -614,7 +615,7 @@ function settleTick(now){
   if (grew) sfx.tier(grew);
   STREETS.forEach(st => {
     if (!st.mon) { if (streetComplete(st) && award('street:' + st.id, V.street, ...stretchPos(st, Math.floor(st.taps/2)))) { sfx.tier(3); toast(`${st.name} está completa`, 'Sus casas ya tienen balcones.'); } return; }
-    if (!S.monuments[st.id] && !(S.started || {})[st.id] && st.id !== 'caleta' && st.id !== 'beneficencia' && streetProgress(st) >= 0.5 && eraOpen(MON_ERA['m:' + st.id])) {
+    if (!S.monuments[st.id] && !(S.started || {})[st.id] && st.id !== 'caleta' && st.id !== 'beneficencia' && streetProgress(st) >= 0.5 && eraOpen(MON_ERA['m:' + st.id]) && quiet() && now - (settleTick.minorAt || 0) > 6000) { settleTick.minorAt = now;
       (S.started || (S.started = {}))[st.id] = Date.now(); award('start:' + st.id, V.start, st.mon.at[0], st.mon.at[1]); ringPop(st.mon.at[0], st.mon.at[1], 26, '#E8C48A'); sfx.build(); save();
       toast(`Comienza la obra: ${st.mon.name}`, 'Termina la calle para verlo completo.'); }
     if (S.monuments[st.id] || !streetComplete(st)) { delete completeAt[st.id]; return; }
@@ -646,6 +647,10 @@ function settleTick(now){
     if (!S.walls && gateOpen() && curEra() > 1) { S.walls = Date.now(); award('walls', V.walls - (S.ledger['walls:paseo'] ? 35 : 0) - (S.ledger['walls:morro'] ? 30 : 0)); sfx.monument(); save();
       const c = P(600, 300); if (!concert) { const t = W(c[0], c[1], 0); flyTo(t.clone().add(new THREE.Vector3(-120, 520, 420)), t, 1600); }
       setTimeout(() => toast('Las murallas de la ciudad están completas', 'Para 1783 las murallas de mampostería rodeaban toda la ciudad, de El Morro a San Cristóbal.', true), 900); } }
+  { // hidden treats turn up once the first three monuments stand, one at a time, when nothing else is on screen
+    if (Object.keys(S.monuments).length >= 3 && quiet() && now - (settleTick.minorAt || 0) > 6000) {
+      const t = TREATS.find(t => !(S.treats && S.treats[t.id]) && ((t.lot && S.built[t.lot]) || (t.stretch && S.street[t.stretch[0]] && S.street[t.stretch[0]][t.stretch[1]] === 2)));
+      if (t) { settleTick.minorAt = now; findTreat(t); } } }
   { const ce = curEra(); if (ce !== lastChapter) { if (lastChapter !== null && CHAPTER_SUB[ce]) toast(`Un nuevo capítulo: ${CHAPTERS[ce]}`, CHAPTER_SUB[ce], true); lastChapter = ce; } }
   if (!S.finaleSeen && S.morro && Object.keys(S.monuments).length === MSTREETS.length && Object.keys(S.plazas).length === PLAZAS.length) {
     S.finaleSeen = true; save(); whenPostalsDone(() => setTimeout(() => { flyToMorro(); setTimeout(() => { finaleModal.hidden = false; }, 1400); }, 600));
@@ -660,14 +665,13 @@ function advanceStretch(st, i, quiet){
   const q = pointAt(st.pts, (i+0.5)*st.L/st.taps);
   if (v === 0) { award(`mow:${st.id}:${i}`, V.mow, q.x, q.y); if (!quiet) { sfx.mow(); grassBurst(q.x, q.y); } }
   else { award(`pave:${st.id}:${i}`, V.pave, q.x, q.y); if (!quiet) { sfx.pave(); layBricks(st, i); }
-    { const t = TREATS.find(t => t.stretch && t.stretch[0] === st.id && t.stretch[1] === i); if (t) setTimeout(() => findTreat(t, quiet), quiet ? 0 : 900); }   // a hidden piragua
+
     if (streetPaved(st)) { touchStreet(st); if (!quiet) toast(`${st.name} está empedrada`, streetBuilt(st) ? 'La calle está completa.' : 'Construye en todos los solares para completarla y levantar su monumento.'); } }
   save(); return true;
 }
 function build(l, quiet){
   if (S.built[l.id] || !lotAvailable(l)) return;
   S.built[l.id] = true; touchBlock(l.block); lastAction = performance.now();
-  { const t = TREATS.find(t => t.lot === l.id); if (t) setTimeout(() => findTreat(t, quiet), quiet ? 0 : 700); }   // a hidden mantecado
   [l.block.left, l.block.right].forEach(n => { if (n) touchBlock(blockById[n]); });
   award(`lot:${l.id}`, V.lot, l.x, l.y);
   if (!quiet) sfx.build();
@@ -2496,7 +2500,15 @@ function updateHud(){
   lastEra = e;
   monNum.textContent = `${Object.keys(S.monuments).length}/${MSTREETS.length}`;
 }
-function toast(title, sub, big){ const d = document.createElement('div'); d.className = 'toast' + (big ? ' big' : ''); d.textContent = title; if (sub) { const s = document.createElement('small'); s.textContent = sub; d.appendChild(s); } toasts.appendChild(d); while (toasts.children.length > 3) toasts.firstChild.remove(); setTimeout(() => d.remove(), big ? 4200 : 2600); }
+// Short hints show at once. Story messages (with a second line) queue up and play one at a time,
+// and wait while a postcard is up, so big moments never pile on top of each other.
+function showToast(title, sub, big, cb){ const d = document.createElement('div'); d.className = 'toast' + (big ? ' big' : ''); d.textContent = title; if (sub) { const s = document.createElement('small'); s.textContent = sub; d.appendChild(s); } toasts.appendChild(d); while (toasts.children.length > 3) toasts.firstChild.remove(); setTimeout(() => { d.remove(); if (cb) cb(); }, big ? 4600 : sub ? 3800 : 2600); }
+function toast(title, sub, big){ if (!sub) return showToast(title); storyQ.push([title, sub, big]); }   // played by pumpStory
+function postalsBusy(){ return postalOpen || postalQueue.length > 0 || pendingPostals > 0; }
+function pumpStory(){ if (storyShowing || !storyQ.length || postalsBusy()) return; storyShowing = true; const [t, s, b] = storyQ.shift(); showToast(t, s, b, () => setTimeout(() => { storyShowing = false; pumpStory(); }, 500)); }
+setInterval(pumpStory, 400);
+// nothing new starts while a card or a story message is on screen
+function quiet(){ return !postalsBusy() && !storyShowing && !storyQ.length; }
 let lastHint = 0; function hint(msg){ const n = performance.now(); if (n - lastHint < 3000) return; lastHint = n; toast(msg); }
 
 $('zIn').addEventListener('click', () => zoomBy(0.55));
@@ -2539,8 +2551,6 @@ function frame(now){
   safe(() => updateGoal(now));
   safe(() => renderer.render(scene, camera)); safe(() => updateLabels(now));
 }
-// a city saved before the treats existed: anything already built or paved over one counts as found
-TREATS.forEach(t => { if (!(S.treats && S.treats[t.id]) && ((t.lot && S.built[t.lot]) || (t.stretch && S.street[t.stretch[0]] && S.street[t.stretch[0]][t.stretch[1]] === 2))) findTreat(t, true); });
 updateHud(); lastEra = eraIndex(); updateAlbum();
 requestAnimationFrame(frame);
 })();
