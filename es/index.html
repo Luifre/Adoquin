@@ -140,7 +140,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 69</span></div>
+  <div class="brand">Adoquín <span class="build">build 70</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -232,6 +232,7 @@ const MORRO_ROAD = PL([[489.2,226],[398.5,143.8],[394.2,141.4]]);
 const WALLS = [PL([[419.6,119.5],[431.9,115.1],[456.9,117.8],[465.9,132],[462.8,144.1],[491.7,165.4],[499.9,159],[520.8,155.5],[526.5,169.9],[521.7,179.8],[555.4,197],[560,189.3],[597.1,193.7],[598.3,218.4],[631,219.6],[635.1,216.3],[647.7,211.1],[662.9,214],[666.4,220.2],[713.3,224.5],[716.2,218.6],[726.6,211.7],[738.5,216.7],[744.3,228.8],[792.2,236.5],[795.4,228],[829,221.7],[834.1,239.8],[846.3,246],[851,244],[863,246.9],[894.7,242.9],[914.7,233.1],[931.8,237.6],[934.5,233.1],[945.8,230.7],[953.3,230.6],[973.3,225.1],[978.6,228],[980.9,223],[998.4,229.7],[1027.7,223],[1026.9,218.1],[1031.8,217.6],[1032.7,223.1],[1042.4,222.1],[1042.6,232],[1045.9,233.8],[1047.2,231.2],[1049.1,232.5],[1050,239.9]]), PL([[363.1,160.4],[365.8,172.1],[365.5,178.5],[359.3,191.7],[379.2,218.6],[380.4,227.5],[374.6,235.4],[375.5,241],[381.8,242.8],[407.3,233.2],[437.6,268.5],[455.1,293.1],[448.8,314.2],[472.1,319.9],[477.5,312],[506.1,317.3],[508.5,314.6],[547,341.1],[552.9,340.9],[560.2,369.2],[553.2,371.6],[550.1,397.1],[559.2,407.4],[560.1,406],[576.8,410.7],[578.4,418.6],[598.2,413.6],[597.8,410.1],[646.2,410.5],[646.4,410.4],[662.4,413.3],[676.7,411.8],[674.9,409.8],[702.2,415.9],[701.8,415.9],[708,415.5],[714.2,414],[714.5,413.9]])];
 // Real footprints from OpenStreetMap: outer wall, then courtyards
 const FP = {
+  telefonica: {outer:PL([[775,372.4],[774,365.9],[769.1,366.8],[769.9,373.6]]), holes:[]},   // Calle Tanca 261, corner of Tetuán: 7 storeys in OpenStreetMap (nudged 3 units east to clear the game's simplified Calle Tanca)
   ballaja:   {outer:PL([[523.7,234.9],[529.7,265.6],[564.5,258.9],[558.5,228.2]]), holes:[PL([[533.1,240.9],[552.8,236.8],[556.1,252.2],[536.3,256.3]])]},
   asilo:     {outer:PL([[484.6,260.3],[504.8,284.5],[521.1,271],[500.8,246.8]]), holes:[PL([[508.7,266.2],[513.3,271.9],[505.8,277.9],[501.2,272.2]]), PL([[491.4,260.6],[498.6,254.8],[503,260.2],[495.8,266]])]},
   manicomio: {outer:PL([[475,261.4],[497.9,242.6],[489.6,232.7],[486,235.6],[491.2,241.8],[485.8,246.2],[480.7,240.1],[476.3,243.7],[481.2,249.6],[475.3,254.4],[470.3,248.3],[466.6,251.4],[468.4,253.5],[466.4,255.4],[472.5,263.3]]), holes:[]},
@@ -407,9 +408,9 @@ const TECHS = [
   {id:'cine', ch:3, at:0.33, year:'1913', name:'El cine', icon:'film', color:'#5B4B8A',
     text:'El cine llega a la ciudad vieja cuando abre sus puertas el Cine Luna.',
     fact:'Las películas eran mudas, así que un pianista o una pequeña orquesta tocaba en vivo.'},
-  {id:'radio', ch:3, at:0.33, year:'1922', name:'Radio', icon:'radio', color:'#D9A530',
-    text:'WKAQ sale al aire en San Juan, la primera emisora de radio de la isla.',
-    fact:'WKAQ es una de las emisoras más antiguas de América Latina, y todavía está al aire.'},
+  {id:'radio', ch:3, at:0.33, year:'1922', name:'Radio', icon:'radio', color:'#D9A530', place:[772.6, 370.2],
+    text:'El 3 de diciembre de 1922 sale al aire WKAQ, la primera emisora de la isla, desde un séptimo piso improvisado en la azotea del edificio de la Telefónica, en la calle Tanca esquina Tetuán.',
+    fact:'La primera noche abrió con La Borinqueña: \'Esta es WKAQ, en San Juan, capital de Puerto Rico, la Isla del Encanto.\''},
   {id:'aeropuerto', ch:3, at:0.66, year:'1940', name:'El aeropuerto', icon:'plane', color:'#3E7CB1',
     text:'Abre el aeropuerto de Isla Grande, al otro lado de la bahía. En 1955 abre el gran aeropuerto internacional en Isla Verde.',
     fact:'Los vapores que antes traían a todos a San Juan empezaron a compartir el viaje con los aviones.'},
@@ -419,7 +420,6 @@ const TECHS = [
   {id:'tren', ch:4, at:0, year:'2004', name:'Tren Urbano', icon:'tram', color:'#3B8C6E',
     text:'Abre el metro de San Juan, que une Bayamón, Guaynabo y San Juan.',
     fact:'No llega a la ciudad vieja: al Viejo San Juan todavía se llega a pie, en guagua o en trolley.'}];
-
 const INFO = {
   'morro': {year:'1539', where:'Punta del Morro', color:'#7E7462',
     text:'El Castillo San Felipe del Morro vigilaba la entrada de la Bahía de San Juan. Resistió a Francis Drake en 1595 y a una flota holandesa en 1625, y solo fue tomado una vez, por el conde de Cumberland en 1598.',
@@ -505,7 +505,7 @@ const TG = (() => { const b = atob(TERRAIN.data), h = new Float32Array(b.length)
     smp.forEach((p, i) => nodes(p[0], p[1], R, (k, x, y) => { const d = Math.hypot(x-p[0], y-p[1]); if (d < bestD[k]) { bestD[k] = d; bestH[k] = sm[i] - 0.25; } })); });
   for (let k = 0; k < h.length; k++) if (TG.m[k] && bestD[k] < R) { const w = bestD[k] < 10 ? 1 : 1 - (bestD[k]-10)/5; h[k] = h[k]*(1-w) + bestH[k]*w; }
   // the big footprints sit on level pads at their lowest corner
-  ['ballaja', 'asilo', 'manicomio'].forEach(id => { const f = FP[id], o = f.outer; f.base = Math.min(...o.map(p => gAt(p[0], p[1])));
+  ['ballaja', 'asilo', 'manicomio', 'telefonica'].forEach(id => { const f = FP[id], o = f.outer; f.base = Math.min(...o.map(p => gAt(p[0], p[1])));
     const cx = o.reduce((a,p)=>a+p[0],0)/o.length, cy = o.reduce((a,p)=>a+p[1],0)/o.length, r = Math.max(...o.map(p => Math.hypot(p[0]-cx, p[1]-cy))) + 8;
     nodes(cx, cy, r, (k, x, y) => { if (inPoly([x, y], o) || polyDist([x, y], o.concat([o[0]])) < 4) h[k] = f.base - 0.3; }); });
   // the Plaza del Quinto Centenario steps down toward the sea in three terraces
@@ -1058,6 +1058,15 @@ function fpBuilding(f, o){
   g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   g.position.set(c[0]-OX, f.base, c[1]-OZ); g.visible = false; scene.add(g); return g;
 }
+// The telephone company building at Calle Tanca and Tetuán. WKAQ, Puerto Rico's first radio station, went on the air
+// from an improvised seventh floor on its roof on December 3, 1922. It rises with the Radio card, mast and all.
+const telefonicaGroup = (() => { const g = fpBuilding(FP.telefonica, {floors:6, floorH:3.6, wall:'#E8DFCC', trim:'#FFFFFF', roof:'#CFC9BC', court:'#999999'}), H = 6*3.6;
+  g.add(box(6.5, 3.2, 7, '#F4EEDF', -0.6, H, 0.4)); g.add(box(7.1, 0.5, 7.6, '#FFFFFF', -0.6, H + 3.2, 0.4));      // the improvised seventh floor on the roof
+  [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]].forEach(([x, z]) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 16, 5), mat('#3A3330')); l.position.set(2.6 + x*(1 - 0.0), H + 8, 0.4 + z); l.rotation.set(z*0.035, 0, -x*0.035); g.add(l); });
+  for (let k = 0; k < 6; k++) g.add(box(2.6 - k*0.3, 0.12, 2.6 - k*0.3, '#3A3330', 2.6, H + 1.5 + k*2.6, 0.4));     // the radio mast, cross-braced
+  const top = ball(0.4, '#E0433B', 2.6, H + 16.4, 0.4, 8); top.material = new THREE.MeshBasicMaterial({color:'#FF5A4A'}); g.add(top);          // its red light
+  const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 15, 4), mat('#3A3330')); wire.position.set(-4.5, H + 9, 0.4); wire.rotation.z = 1.05; g.add(wire);   // the aerial wire
+  return g; })();
 const ballajaGroup = fpBuilding(FP.ballaja, {floors:3, floorH:6.4, wall:'#EBD29C', trim:'#FAF6EC', roof:'#CFC9BC', court:'#B4573F', fountain:true, solar:8, groundDoors:true});
 const asiloGroup = fpBuilding(FP.asilo, {floors:2, floorH:6.8, wall:'#EBBF55', trim:'#FAF6EC', roof:'#D4CEC2', court:'#B85E44'});
 const manicomioGroup = fpBuilding(FP.manicomio, {floors:2, floorH:6.2, wall:'#E9C24E', trim:'#FFFFFF', roof:'#D9D4C8', court:'#B85E44', dome:STAGE});
@@ -1644,6 +1653,7 @@ function syncWorld(now){
     if (m.material !== want) m.material = want; st.walk[i].visible = v === 2; m.visible = streetOpen(st); }));
   CONNECTORS.forEach((c, i) => { connMeshes[i].visible = gateOpen(); });   // the side lanes appear once the gate opens the city
   // the gate's doors swing open once the Caleta is complete
+  { const on = !!(S.techs && S.techs.radio); if (on !== telefonicaGroup.visible) { telefonicaGroup.visible = on; if (on && shownMorro !== -1) popping.push({obj:telefonicaGroup, t:now, slow:true}); } }
   [['p:cementerio', cemeteryGroup, !!S.plazas.cementerio], ['m:beneficencia', ballajaGroup, !!S.monuments.beneficencia], ['p:asilo', asiloGroup, !!S.plazas.asilo], ['p:manicomio', manicomioGroup, !!S.plazas.manicomio], [null, quintoGroup, !!S.plazas.quinto]].forEach(([k, g, on]) => {
     if (on === g.visible) return; g.visible = on; const m = k && monuments.find(x => x.key === k); if (m) m.ghost.visible = !on; if (on && shownMorro !== -1) popping.push({obj:g, t:now, slow:true}); });
   // the gate rises when the Caleta is complete, then its doors swing open
@@ -2106,7 +2116,7 @@ function loadCommons(){
   return photoReq;
 }
 let closeCurrentPostal = null;
-function placeOf(key){ if (key.startsWith('k:')) return null; if (key.startsWith('t:')) return treatPlace(INFO[key].treat); return key === 'morro' ? MORRO_SITE : (monuments.find(m => m.key === key) || {}).at; }
+function placeOf(key){ if (key.startsWith('k:')) { const t = INFO[key].tech; return t.place ? PL([t.place])[0] : null; } if (key.startsWith('t:')) return treatPlace(INFO[key].treat); return key === 'morro' ? MORRO_SITE : (monuments.find(m => m.key === key) || {}).at; }
 function showPostal(key, amount){
   const info = INFO[key]; if (!info) return;
   if (closeCurrentPostal) closeCurrentPostal(true);
