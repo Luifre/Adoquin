@@ -139,7 +139,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 66</span></div>
+  <div class="brand">Adoquín <span class="build">build 67</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -2239,19 +2239,29 @@ function endConcert(){ concert = null; concertBar.hidden = true; concertGroup.vi
 // whole walled city, swing round to face north, and rise until all of Puerto Rico is in frame ============
 let CINE_LEN = 140;   // seconds: the whole song, so the island is fully revealed as the last notes ring out
 let cine = null;
-// The street-level run of the finale follows the street centrelines exactly, with corners rounded tightly,
-// so the camera stays in the street and never passes through a house: down Calle Beneficencia from Ballajá,
-// along San Sebastián, then down Calle de la Cruz past the Plaza de Armas.
+// The street-level run of the finale: down Calle del Cristo from north to south, walking backwards away from
+// the concert while looking back up the street toward it (north). The camera stays on the street's centreline,
+// so it never passes through a house, and it turns its head to take in the Catedral and, at the end, the
+// Capilla del Cristo.
 const CINE_ROUTE = (() => {
-  const pts = [[499, 237], [525, 270], [527, 287], [545.7, 287.2], [663.7, 260.8], [683.9, 352.3], [690.6, 381]], out = [pts[0]], r = 4;
+  const pts = [[591, 258.3], [596.2, 275.8], [615.1, 355.7], [624.9, 402.6]], out = [pts[0]], r = 4;
   for (let i = 1; i < pts.length - 1; i++) { const a = pts[i-1], b = pts[i], c = pts[i+1], la = dist(a, b), lc = dist(b, c), ra = Math.min(r, la/2), rc = Math.min(r, lc/2);
     const p0 = [b[0] + (a[0]-b[0])*ra/la, b[1] + (a[1]-b[1])*ra/la], p2 = [b[0] + (c[0]-b[0])*rc/lc, b[1] + (c[1]-b[1])*rc/lc];
     for (let k = 0; k <= 6; k++) { const t = k/6, q = (1-t)*(1-t), w = 2*t*(1-t), e = t*t; out.push([q*p0[0] + w*b[0] + e*p2[0], q*p0[1] + w*b[1] + e*p2[1]]); } }
   out.push(pts[pts.length-1]);
   const P3 = out.map(p => W(...P(p[0], p[1]), 6)), cum = [0]; for (let i = 1; i < P3.length; i++) cum.push(cum[i-1] + P3[i].distanceTo(P3[i-1]));
-  const at = d => { d = Math.max(0, d); let i = 1; while (i < P3.length - 1 && cum[i] < d) i++; const a = P3[i-1], b = P3[i], t = Math.min(1.4, (d - cum[i-1])/(cum[i] - cum[i-1] || 1)); return a.clone().lerp(b, t); };
-  const look = d => { const v = at(d + 30); v.y -= 2; return v; };   // eyes on the street ahead
-  return {len:cum[cum.length-1], at, look};
+  const len = cum[cum.length-1];
+  const at = d => { d = Math.max(0, Math.min(len, d)); let i = 1; while (i < P3.length - 1 && cum[i] < d) i++; const a = P3[i-1], b = P3[i], t = (d - cum[i-1])/(cum[i] - cum[i-1] || 1); return a.clone().lerp(b, t); };
+  const near = m => { let best = 0, bd = 1e9; for (let d = 0; d <= len; d += 2) { const p = at(d), q = W(...P(m[0], m[1]), 0), dd = Math.hypot(p.x - q.x, p.z - q.z); if (dd < bd) { bd = dd; best = d; } } return best; };
+  // monuments to turn toward: where along the street, and how strongly
+  const turns = [{m:[625, 338], d:0, w:0.8, h:10}, {m:[615, 401], d:0, w:0.9, h:7}]; turns.forEach(t => { t.d = near(t.m); t.v = W(...P(t.m[0], t.m[1]), t.h); });
+  turns[1].d = len - 10;   // the chapel is the last thing we see before rising
+  const look = d => {   // back up the street (north), blended toward a monument as we pass it
+    const p = at(d), back = at(Math.max(0, d - 2)).sub(at(Math.min(len, d + 2))); if (back.lengthSq() < 1e-6) back.set(0, 0, -1); back.y = 0; back.normalize();
+    let t = p.clone().addScaledVector(back, 40); t.y = p.y - 1;
+    turns.forEach(tn => { const k = tn.w*Math.exp(-Math.pow((d - tn.d)/(tn === turns[1] ? 45 : 38), 2)); t = t.lerp(tn.v, k); });
+    return t; };
+  return {len, at, look};
 })();
 function cineKeys(){
   const L = (x, y, z) => { concertGroup.updateMatrixWorld(); return concertGroup.localToWorld(new THREE.Vector3(x, y, z)); };
@@ -2265,14 +2275,13 @@ function cineKeys(){
   // Your shot list, in map coordinates (x east, y south) with heights: camera, then what it looks at
   const M = (x, y, h) => { const v = W(...P(x, y), 0); v.y += h; return v; };
   return [   // [fraction of the song, camera, target]
-    [0,    L(-4.4, 6.1, -9.5), L(-3.6, 5.0, 40)],    // the pianist in profile at his eye level, facing south over the crowd
-    [0.04, L(-4.0, 6.6, -11), L(-3, 4.6, 55)],
-    [0.12, S0.clone().addScaledVector(D, -260).add(new THREE.Vector3(0, 430, 0)), S0.clone().addScaledVector(D, 160)],   // way up: El Morro, the crowd and the city
-    [0.20, M(250, 110, 260),  M(430, 185, 0), 'descend'],     // swinging round the west of the fort
-    [0.27, CINE_ROUTE.at(0), CINE_ROUTE.look(0), 'street'],     // down to street level in front of Ballajá, then along the streets
-    [0.42, CINE_ROUTE.at(CINE_ROUTE.len), CINE_ROUTE.look(CINE_ROUTE.len), 'rise'],   // past the Plaza de Armas, then straight up
-    [0.55, M(720, 430, 280),  M(640, 290, 0)],     // rising over the whole city
-    [0.72, M(1100, 650, 950), M(640, 290, 0)],     // pulling away
+    [0,    (() => { const v = W(...P(370, 88), 0); v.y = W(...MORRO_SITE, 0).y + 40; return v; })(), M(398, 152, 8)],   // just behind El Morro, above its walls, looking south at the pianist
+    [0.08, M(350, 40, 200),   M(430, 190, 0)],      // pulling back over the sea: the fort, the crowd, the city
+    [0.17, M(300, -80, 520),  M(520, 220, 0), 'descend'],   // higher still: the whole isleta
+    [0.27, CINE_ROUTE.at(0), CINE_ROUTE.look(0), 'street'], // down into Calle del Cristo, looking back north toward the concert
+    [0.50, CINE_ROUTE.at(CINE_ROUTE.len), CINE_ROUTE.look(CINE_ROUTE.len), 'rise'],   // past the Catedral to the Capilla del Cristo, then up
+    [0.62, M(700, 480, 360),  M(620, 300, 0)],      // rising over the whole city
+    [0.78, M(1050, 720, 1150), M(620, 300, 0)],     // pulling away
     [1, PRC.clone().add(new THREE.Vector3(0, fitC, fitC*0.32)), PRC]];   // rise until the whole island is in frame
 }
 function startCine(){
@@ -2299,7 +2308,7 @@ function updateCine(now){
   const u = (2*f3-3*f2+1)*cine.u[i] + (f3-2*f2+f)*h*cine.m[i] + (-2*f3+3*f2)*cine.u[i+1] + (f3-f2)*h*cine.m[i+1];
   const mode = k[i][3];
   if (mode === 'street') {   // along the street centrelines at a steady pace, easing in and out
-    const d = CINE_ROUTE.len*(f - Math.sin(2*Math.PI*f)/(2*Math.PI)), t = CINE_ROUTE.look(d);
+    const d = CINE_ROUTE.len*(f < 0.12 ? (f*f/0.24)/0.88 : f > 0.88 ? 1 - ((1-f)*(1-f)/0.24)/0.88 : (f - 0.06)/0.88), t = CINE_ROUTE.look(d);   // ease in, steady walk, ease out
     camera.position.copy(CINE_ROUTE.at(d)); controls.target.copy(t); camera.lookAt(t); scene.fog.near = 2500; scene.fog.far = 9000; if (s >= CINE_LEN) endCine(); return; }
   if (mode === 'descend' || mode === 'rise') {   // into and out of the streets on a direct line: height changes over open ground or straight up from the street
     const e = f*f*(3 - 2*f), a = k[i][1], b = k[i+1][1], t = k[i][2].clone().lerp(k[i+1][2], e);
