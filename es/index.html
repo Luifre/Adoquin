@@ -137,7 +137,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 58</span></div>
+  <div class="brand">Adoquín <span class="build">build 59</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -387,7 +387,7 @@ const INFO = {
   'p:asilo': {year:'1844', where:'Junto al Cuartel de Ballajá', color:'#C9A14A',
     text:'Comenzado en 1841 e inaugurado en 1844, el Asilo de Beneficencia fue la casa de beneficencia pública de la ciudad: albergaba huérfanos, pobres y enfermos alrededor de dos patios. Su fachada neoclásica es de una remodelación de 1896–97.',
     fact:'Desde 1992 es la sede del Instituto de Cultura Puertorriqueña, fundado en 1955.'},
-  'p:manicomio': {year:'1854', where:'Frente a la explanada de El Morro', color:'#8F7BD1',
+  'p:manicomio': {year:'1854 · escuela de arte 1965', where:'Frente a la explanada de El Morro', color:'#8F7BD1',
     text:'Construido en 1854 por real decreto como el manicomio de la isla, El Manicomio se alza en el borde de la ciudad, mirando hacia El Morro. Después de 1898 el ejército de EE. UU. lo usó como cuartel hasta 1961.',
     fact:'Desde mediados de los años 60 alberga la Escuela de Artes Plásticas y Diseño, fundada en 1965.'},
   'p:cementerio': {year:'1863', where:'Bajo la muralla norte', color:'#8F8270',
@@ -584,7 +584,7 @@ function settleTick(now){
   if (grew) sfx.tier(grew);
   STREETS.forEach(st => {
     if (!st.mon) { if (streetComplete(st) && award('street:' + st.id, V.street, ...stretchPos(st, Math.floor(st.taps/2)))) { sfx.tier(3); toast(`${st.name} está completa`, 'Sus casas ya tienen balcones.'); } return; }
-    if (!S.monuments[st.id] && !(S.started || {})[st.id] && st.id !== 'caleta' && streetProgress(st) >= 0.5 && eraOpen(MON_ERA['m:' + st.id])) {
+    if (!S.monuments[st.id] && !(S.started || {})[st.id] && st.id !== 'caleta' && st.id !== 'beneficencia' && streetProgress(st) >= 0.5 && eraOpen(MON_ERA['m:' + st.id])) {
       (S.started || (S.started = {}))[st.id] = Date.now(); award('start:' + st.id, V.start, st.mon.at[0], st.mon.at[1]); ringPop(st.mon.at[0], st.mon.at[1], 26, '#E8C48A'); sfx.build(); save();
       toast(`Comienza la obra: ${st.mon.name}`, 'Termina la calle para verlo completo.'); }
     if (S.monuments[st.id] || !streetComplete(st)) { delete completeAt[st.id]; return; }
