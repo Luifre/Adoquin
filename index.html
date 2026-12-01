@@ -41,15 +41,15 @@ body{margin:0;background:#9FCDE0;color:var(--ink);font-family:var(--body);overfl
 button{font-family:var(--body);font-size:13px;border:0;border-radius:999px;padding:8px 13px;background:var(--paper);color:var(--ink);box-shadow:0 2px 10px rgba(43,38,34,.18);cursor:pointer;min-height:36px}
 button:focus-visible{outline:3px solid var(--adoquin);outline-offset:2px}
 button.primary{background:var(--rosa);color:#fff}
-.goal{position:fixed;left:max(12px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 72px);max-width:340px;display:flex;gap:10px;align-items:flex-start;background:var(--paper);border-radius:14px;padding:10px 12px;box-shadow:0 4px 16px rgba(43,38,34,.22);font-size:14px;line-height:1.4;text-align:left;border-left:0;min-height:0}
+.goal{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 26px);max-width:340px;display:flex;gap:10px;align-items:flex-start;background:var(--paper);border-radius:14px;padding:10px 12px;box-shadow:0 4px 16px rgba(43,38,34,.22);font-size:14px;line-height:1.4;text-align:left;border-left:0;min-height:0}
 .goal{touch-action:none;cursor:pointer;overflow:hidden;padding-right:46px}
 .goal:focus-visible{outline:3px solid var(--adoquin);outline-offset:3px}
 .goal.out{animation:gout .3s ease-in both}
-@keyframes gout{to{opacity:0;transform:translateY(-12px)}}
+@keyframes gout{to{opacity:0;transform:translateY(12px)}}
 .goal .gx{position:absolute;top:6px;right:6px;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;font-size:18px;line-height:1;background:rgba(43,38,34,.8);color:#FFFFFF;box-shadow:none}
 .goal .gtimer{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--rosa);transform-origin:left}
 .goal .gtimer.run{animation:shrink 9000ms linear forwards}
-.goal-pill{position:fixed;left:max(12px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 72px);font-size:11px;font-weight:600;letter-spacing:.14em;color:#FFFFFF;background:var(--rosa);padding:6px 12px;min-height:32px}
+.goal-pill{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 26px);font-size:11px;font-weight:600;letter-spacing:.14em;color:#FFFFFF;background:var(--rosa);padding:6px 12px;min-height:32px}
 .goal .tag{flex:none;font-size:11px;font-weight:600;letter-spacing:.14em;color:#fff;background:var(--rosa);border-radius:999px;padding:3px 8px;margin-top:1px}
 .goal .txt b{font-weight:600}
 .goal .hint{display:block;font-size:12px;color:var(--ink-2);margin-top:2px}
@@ -129,7 +129,7 @@ button.primary{background:var(--rosa);color:#fff}
 @media (max-width:520px){
   .panel,.album{top:calc(env(safe-area-inset-top,0px) + 140px)}
   .brand{font-size:21px;padding:7px 11px}.vida{flex-basis:160px}
-  .goal{top:calc(env(safe-area-inset-top,0px) + 142px);right:max(12px,env(safe-area-inset-right,0px));max-width:none}
+  .goal{right:calc(max(12px,env(safe-area-inset-right,0px)) + 62px);max-width:none}   /* clear of the zoom buttons */
   .card{max-width:none;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
 }
 @media (prefers-reduced-motion:reduce){.toast,.postal,.postal.out{animation:none}.bar i{transition:none}}
@@ -139,7 +139,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 60</span></div>
+  <div class="brand">Adoquín <span class="build">build 61</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -285,7 +285,7 @@ const STREETS = [
   {id:'norzagaray', name:'Calle Norzagaray', pts:[[499.2,236.7],[559.9,224.1],[622.5,227.1],[659.9,227.1],[687.9,229.9],[705.8,234.5],[728.3,234.9],[770.8,242.2],[796.3,244.4],[821,243.1],[838.2,249.5],[848.7,256.8],[854.4,267.8],[865.6,298]], taps:15, lots:10, blocks:[4,3,3], mon:{name:'Castillo San Cristóbal', type:'fort', at:[897.4,268.4]}},
   {id:'sansebastian', name:'Calle San Sebastián', pts:[[771.5,242.5],[772.4,255.7],[756.5,256.8],[732.2,251.2],[717.2,250],[707.6,250.9],[545.7,287.2]], taps:12, lots:8, blocks:[3,3,2], mon:{name:'Iglesia San José', type:'church', color:'#F1E6C8', at:[610,252]}},
   {id:'luna', name:'Calle Luna', pts:[[641.9,322],[675.6,314.6],[854.4,267.8]], taps:11, lots:7, blocks:[4,3], mon:{name:'Catedral', type:'church', color:'#EFE2C4', at:[625,338], big:true}},
-  {id:'sanfrancisco', name:'Calle San Francisco', pts:[[615.1,355.7],[681.4,341.1],[807.4,308.8],[865.6,298]], taps:12, lots:8, blocks:[3,3,2], mon:{name:'Alcaldía', type:'civic', color:'#F1E6C8', at:[667,331]}},
+  {id:'sanfrancisco', name:'Calle San Francisco', pts:[[615.1,355.7],[681.4,341.1],[807.4,308.8],[865.6,298]], taps:12, lots:8, blocks:[3,3,2], mon:{name:'Alcaldía', type:'cityhall', color:'#F0CF5E', at:[667,331]}},
   {id:'fortaleza', name:'Calle Fortaleza', pts:[[581,390.5],[654.9,375.7],[733.7,355.7],[806.5,338.8],[841.1,328.7],[857.6,327.6]], taps:13, lots:9, blocks:[3,3,3], mon:{name:'La Fortaleza', type:'civic', color:'#9CC7E6', at:[565,394], big:true}},
   {id:'recintosur', name:'Calle Recinto Sur', pts:[[626.9,404.7],[660.6,402.5],[676,398.9],[680.9,406.2],[700,409],[705.7,408.7],[730.4,403.3],[797.3,381.4],[829.3,365.4],[831.4,362.4],[847.8,351.8],[857.5,348.1],[858.6,346.2],[859.1,331],[857.6,327.6]], taps:12, lots:7, blocks:[4,3], mon:{name:'Old Post Office', type:'civic', color:'#E4E0D6', at:[750,410]}},
   {id:'cristo', name:'Calle del Cristo', pts:[[591,258.3],[596.2,275.8],[615.1,355.7],[624.9,402.6],[626.9,404.7]], taps:7, lots:5, blocks:[3,2], mon:{name:'Capilla del Cristo', type:'chapel', color:'#F1E6C8', at:[615,401]}},
@@ -1242,6 +1242,46 @@ function monumentModel(m){
   } else if (tp === 'theatre') {
     g.add(rbox(24, 14, 16, '#E8D9B5', 0, 0, 0, 0.8)); g.add(rbox(25, 1.2, 17, '#FAF8F3', 0, 14, 0, 0.4)); g.add(rbox(24, 0.6, 2.4, '#FAF8F3', 0, 6, 9, 0.2));
     windowsRow(g, 22, 9.5, 8.1, 5, 3); windowsRow(g, 22, 2.8, 8.1, 3, 4.5);
+  } else if (tp === 'cityhall') {
+    // La Alcaldía de San Juan, on the Plaza de Armas: a coral arcade of seven arches below, a yellow loggia of
+    // five arches with balustrades above, and two bell towers with red domes, one with a clock.
+    const W_ = 30, D = 14, Z = D/2 + 0.12, YEL = '#F0CF5E', COR = '#D85A48', WHT = '#FBF7EE', DARK = '#3A2A22', WOOD = '#8A4A2E';
+    const half = (r, d, color) => { const geo = new THREE.CylinderGeometry(r, r, d, 18, 1, false, 0, Math.PI).rotateX(Math.PI/2).rotateZ(Math.PI/2); const m = new THREE.Mesh(geo, mat(color)); return m; };
+    const trim = (r, color) => new THREE.Mesh(new THREE.TorusGeometry(r, 0.28, 6, 18, Math.PI), mat(color));
+    const arch = (x, y0, w, hr, color, z) => { const r = w/2; g.add(box(w, hr, 0.3, color, x, y0, z)); const t = half(r, 0.3, color); t.position.set(x, y0 + hr, z); g.add(t);
+      const tr = trim(r + 0.2, WHT); tr.position.set(x, y0 + hr, z + 0.12); g.add(tr); };
+    // body: coral ground floor, yellow upper floor, white bands
+    g.add(rbox(W_, 6, D, COR, 0, 0, 0, 0.4)); g.add(rbox(W_, 6.4, D, YEL, 0, 6, 0, 0.4));
+    g.add(box(W_ + 0.6, 0.6, D + 0.6, WHT, 0, 5.8, 0)); g.add(box(W_ + 1, 0.9, D + 1, WHT, 0, 12.2, 0)); g.add(box(W_ - 0.4, 0.3, D - 0.4, '#E8DCC0', 0, 13.1, 0));
+    // the arcade: seven arches with white piers
+    for (let i = 0; i < 7; i++) { const x = -12.6 + i*4.2; arch(x, 0.3, 2.7, 3.3, '#EDE3CF', Z); g.add(box(1.7, 2.9, 0.2, '#B5552F', x, 0.3, Z + 0.2)); }   // pale vaults, orange doors
+    for (let i = 0; i < 8; i++) g.add(box(0.7, 5.6, 0.5, WHT, -14.7 + i*4.2, 0, Z));
+    // the loggia: five arches between the towers, each with a balustrade
+    for (let i = 0; i < 5; i++) { const x = -8.4 + i*4.2; arch(x, 6.6, 2.7, 3.0, '#DDB64A', Z); g.add(box(1.4, 2.6, 0.2, '#7A3E24', x, 6.8, Z + 0.2)); g.add(box(3.1, 1.1, 0.5, '#2B2622', x, 6.6, Z + 0.35)); g.add(box(3.3, 0.25, 0.7, WHT, x, 7.7, Z + 0.3)); }
+    for (let i = 0; i < 6; i++) g.add(box(0.55, 5.4, 0.45, WHT, -10.5 + i*4.2, 6.4, Z));
+    // the tower bays: a balconied window with a white ring above, then the towers rise
+    [-12.6, 12.6].forEach((x, k) => {
+      g.add(box(1.8, 2.8, 0.3, WOOD, x, 6.8, Z)); g.add(box(2.8, 0.9, 0.6, '#2B2622', x, 6.6, Z + 0.3)); g.add(box(2.6, 0.4, 0.3, WHT, x, 9.7, Z));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.22, 6, 16), mat(WHT)); ring.position.set(x, 10.9, Z + 0.1); g.add(ring);
+      [-2.6, 2.6].forEach(dx => g.add(box(0.5, 12, 0.4, WHT, x + dx, 0, Z + 0.05)));
+      // tower shaft above the roofline
+      g.add(rbox(5.4, 6.2, 5.4, YEL, x, 13, 3.6, 0.3)); g.add(box(6.2, 0.7, 6.2, WHT, x, 19.1, 3.6));
+      if (k === 1) { const c = new THREE.Mesh(new THREE.CircleGeometry(1, 20), mat(WHT)); c.position.set(x, 16.6, 3.6 + 2.75); g.add(c);
+        g.add(box(0.12, 0.8, 0.05, DARK, x, 16.6, 3.6 + 2.8)); const hd = box(0.6, 0.12, 0.05, DARK, x + 0.3, 16.55, 3.6 + 2.8); g.add(hd); }
+      else { g.add(box(2.4, 1.6, 0.2, '#E2BF4E', x, 15.6, 3.6 + 2.75)); }
+      // belfry: arched openings on every side, white cornice, red dome, white spire
+      g.add(rbox(4.4, 4, 4.4, YEL, x, 19.8, 3.6, 0.3));
+      [[0, 2.25, 0], [2.25, 0, Math.PI/2], [0, -2.25, Math.PI], [-2.25, 0, -Math.PI/2]].forEach(([dx, dz, ry]) => { const o = new THREE.Group();
+        o.add(box(1.5, 1.7, 0.2, DARK, 0, 20.5, 0)); const t = half(0.75, 0.2, DARK); t.position.set(0, 22.2, 0); o.add(t); o.position.set(x + dx, 0, 3.6 + dz); o.rotation.y = ry; g.add(o); });
+      g.add(box(5, 0.6, 5, WHT, x, 23.8, 3.6));
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(2.1, 16, 8, 0, Math.PI*2, 0, Math.PI/2), mat('#C9503F')); dome.position.set(x, 24.4, 3.6); g.add(dome);
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.35, 2.6, 8), mat(WHT)); sp.position.set(x, 27.6, 3.6); g.add(sp); g.add(ball(0.32, WHT, x, 26.4, 3.6, 8)); });
+    // the parapet between the towers: the city crest in a white frame, and three flags
+    g.add(box(19, 1.6, 0.8, YEL, 0, 13.1, Z - 0.4)); g.add(box(19.4, 0.3, 1, WHT, 0, 14.7, Z - 0.4));
+    g.add(rbox(3.2, 3.2, 1, WHT, 0, 13.4, Z - 0.3, 0.6)); const crest = new THREE.Mesh(new THREE.CircleGeometry(0.9, 18), mat('#D9B65A')); crest.position.set(0, 15.2, Z + 0.25); g.add(crest);
+    [[-3, '#B22234'], [0, '#C8352E'], [3, '#F3EEE2']].forEach(([x, c]) => { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 7, 6), mat(WHT)); pole.position.set(x, 18.3, 1); g.add(pole);
+      g.add(box(1.8, 1.1, 0.08, c, x + 0.95, 20.4, 1)); });
+    g.children.forEach(c => { c.position.y += 1.4; }); g.add(box(W_ + 0.8, 1.5, D + 0.8, '#D9CDB4', 0, 0, 0));   // lift it onto a stone plinth so the arches clear the ground
   } else {
     const w = m.big ? 28 : 19, h = m.big ? 15 : 12;
     g.add(rbox(w, h, 15, m.color, 0, 0, 0, 0.9)); g.add(rbox(w+1, 1.2, 16, '#FAF8F3', 0, h, 0, 0.4)); g.add(rbox(w, 1.5, 15, m.color, 0, h+1.2, 0, 0.5));
