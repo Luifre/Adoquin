@@ -80,6 +80,7 @@ button.primary{background:var(--rosa);color:#fff}
 .postal:focus-visible{outline:3px solid var(--adoquin);outline-offset:3px}
 .postal .art{height:84px;position:relative;overflow:hidden;border-bottom:3px dashed rgba(43,38,34,.18);display:flex;align-items:flex-end;padding:0 16px 10px}
 .postal .art::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 20%,rgba(255,255,255,.5),transparent 55%),repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 2px,transparent 2px 14px)}
+.postal .art .tech-art{position:absolute;right:22px;top:10px;width:58px;height:58px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.2))}
 .postal .art .treat-art{position:absolute;right:26px;top:6px;width:52px;height:72px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
 .album .treat-head{margin:10px 0 2px}
 .postal .art .sun{position:absolute;right:54px;top:14px;width:34px;height:34px;border-radius:50%;background:#F6C76A;box-shadow:0 0 0 7px rgba(246,199,106,.25)}
@@ -139,7 +140,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 68</span></div>
+  <div class="brand">Adoquín <span class="build">build 69</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -339,7 +340,7 @@ const ERAS = [
   {name:'Años 60', at:0.45, people:['#D9426E','#F6C76A','#5FA8A0','#F3EEE2','#4F6B85'], cars:['#D9426E','#5FA8A0','#F1E6C8','#E8A58A']},
   {name:'Hoy', at:0.7, people:['#D9426E','#4F6B85','#2B2622','#F6C76A','#A9D8C0','#F3EEE2'], cars:['#F3F1EC','#9AA1A6','#1E1E1E','#C8623F']}
 ];
-const V = {mow:1, pave:2, lot:3, tier2:4, tier3:8, tier4:30, monument:150, plaza:200, morroStep:10, walls:100, street:40, start:20, treat:25};
+const V = {mow:1, pave:2, lot:3, tier2:4, tier3:8, tier4:30, monument:150, plaza:200, morroStep:10, walls:100, street:40, start:20, treat:25, tech:20};
 const WOOD = ['#5FA8A0','#E0B84E','#E07A5F','#8F7BD1','#6FA5C9'];
 const MASON = ['#D9426E','#A9D8C0','#E8A58A','#F1E6C8','#9CC7E6','#C9A0DC'];
 
@@ -371,6 +372,53 @@ const TREATS = [
   {id:'coco-p', kind:'piragua', name:'Piragua de coco', color:'#F3EEE2', stretch:['cruz', 4],
     text:'Sirop de coco sobre hielo como nieve, un cono blanco y fresco para pasear por la Plaza de Armas.',
     fact:'Lo mejor viene al final: el sirop dulce derretido que espera en el fondo del cono.'}];
+
+// ============ NEW TECHNOLOGY: inventions that reached San Juan, unlocked as the story moves through time ============
+const TECH_TXT = {stamp:'NUEVO INVENTO', album:'INVENTOS', hidden:'Todavía no se ha inventado', unlocked:'desbloqueados'};
+// ch: the chapter it belongs to; at: how far through that chapter's landmarks it unlocks (0 = as the chapter opens)
+const TECHS = [
+  {id:'aljibes', ch:1, at:0.3, year:'1500s', name:'Aljibes', icon:'drop', color:'#7FB3D0',
+    text:'Por más de 300 años la ciudad amurallada vivió de la lluvia. Techos y plazas desaguaban en cisternas subterráneas: los aljibes.',
+    fact:'Los aljibes bajo El Morro guardan unos 250,000 galones, y los de San Cristóbal más de 500,000.'},
+  {id:'imprenta', ch:2, at:0, year:'1806', name:'La imprenta', icon:'press', color:'#C9B48C',
+    text:'Llega la primera imprenta, y con ella la Gaceta de Puerto Rico, el primer periódico de la isla.',
+    fact:'Por años, en la Gaceta San Juan leía las noticias oficiales, los avisos y la llegada de los barcos.'},
+  {id:'acueducto', ch:2, at:0.2, year:'1847', name:'El acueducto', icon:'arch', color:'#6FA8C9',
+    text:'Se construye un acueducto en el río Piedras para llevar agua a la capital: el principio del fin de los aljibes.',
+    fact:'El sistema siguió creciendo el resto del siglo y recibió partes nuevas importantes en 1917 y 1918.'},
+  {id:'telegrafo', ch:2, at:0.4, year:'1859', name:'El telégrafo', icon:'pole', color:'#B5552F',
+    text:'Los mensajes viajan por un cable en un instante. En unos diez años la isla tiene unas 22 estaciones de telégrafo.',
+    fact:'Samuel Morse, el inventor del telégrafo, instaló él mismo la primera línea de la isla en marzo de 1859, en Arroyo, de visita donde su hija. Su primer mensaje avisó de unos caballos desbocados: ¡deténganlos!'},
+  {id:'tranvia', ch:2, at:0.6, year:'1878', name:'El tranvía de vapor', icon:'tram', color:'#6B4E3A',
+    text:'Un tranvía de vapor empieza a correr del Viejo San Juan a Río Piedras, cruzando Puerta de Tierra por la actual avenida Ponce de León.',
+    fact:'Se le conocía como el Tranvía de Ubarri. Más ferrocarril urbano que tranvía, sacaba a la gente de la ciudad amurallada.'},
+  {id:'luz', ch:2, at:0.75, year:'1893', name:'La luz eléctrica', icon:'bulb', color:'#F2C14E',
+    text:'Se encienden las primeras luces eléctricas en las calles de San Juan.',
+    fact:'Antes de la electricidad, las calles se alumbraban con faroles que había que encender a mano.'},
+  {id:'telefono', ch:2, at:0.8, year:'1897', name:'El teléfono', icon:'phone', color:'#2B2622',
+    text:'Las líneas telefónicas llegan a San Juan, un año antes del cambio de soberanía de 1898.',
+    fact:'El teléfono fue reemplazando poco a poco al telégrafo, que aguantó hasta los años 40.'},
+  {id:'trolley', ch:3, at:0, year:'1901', name:'El trolley eléctrico', icon:'tram', color:'#2F6E5A',
+    text:'El trolley eléctrico abre al público el Día de Año Nuevo de 1901, con 17 carros que salen por Puerta de Tierra.',
+    fact:'Más tarde dio la vuelta por el Condado. Corrió hasta la noche del 30 de septiembre de 1946, cuando lo reemplazaron las guaguas.'},
+  {id:'auto', ch:3, at:0, year:'1902', name:'El automóvil', icon:'car', color:'#C8352E',
+    text:'Llegan los carros. En 1902 el New York Times reporta que el automóvil está causando una revolución económica en la isla.',
+    fact:'Los primeros concesionarios abrieron en Puerta de Tierra, cerca de los muelles donde los carros bajaban de los barcos.'},
+  {id:'cine', ch:3, at:0.33, year:'1913', name:'El cine', icon:'film', color:'#5B4B8A',
+    text:'El cine llega a la ciudad vieja cuando abre sus puertas el Cine Luna.',
+    fact:'Las películas eran mudas, así que un pianista o una pequeña orquesta tocaba en vivo.'},
+  {id:'radio', ch:3, at:0.33, year:'1922', name:'Radio', icon:'radio', color:'#D9A530',
+    text:'WKAQ sale al aire en San Juan, la primera emisora de radio de la isla.',
+    fact:'WKAQ es una de las emisoras más antiguas de América Latina, y todavía está al aire.'},
+  {id:'aeropuerto', ch:3, at:0.66, year:'1940', name:'El aeropuerto', icon:'plane', color:'#3E7CB1',
+    text:'Abre el aeropuerto de Isla Grande, al otro lado de la bahía. En 1955 abre el gran aeropuerto internacional en Isla Verde.',
+    fact:'Los vapores que antes traían a todos a San Juan empezaron a compartir el viaje con los aviones.'},
+  {id:'tv', ch:3, at:0.66, year:'1954', name:'La televisión', icon:'tv', color:'#4A4A4A',
+    text:'Llega la televisión, y las familias se reúnen frente a una pantalla encendida.',
+    fact:'Las primeras emisoras de la isla, WKAQ-TV y WAPA-TV, salieron al aire ese mismo año.'},
+  {id:'tren', ch:4, at:0, year:'2004', name:'Tren Urbano', icon:'tram', color:'#3B8C6E',
+    text:'Abre el metro de San Juan, que une Bayamón, Guaynabo y San Juan.',
+    fact:'No llega a la ciudad vieja: al Viejo San Juan todavía se llega a pie, en guagua o en trolley.'}];
 
 const INFO = {
   'morro': {year:'1539', where:'Punta del Morro', color:'#7E7462',
@@ -534,7 +582,7 @@ blocks.forEach(b => {
     if (d < bd) { bd = d; best = id; } });
   b.corner = best;
 });
-const MAX_VIDA = STREETS.reduce((a,s)=>a+s.taps*(V.mow+V.pave)+s.lots*(V.lot+V.tier2+V.tier3)+s.blocks.length*V.tier4+(s.mon ? V.monument : V.street),0) + PLAZAS.length*V.plaza + 3*V.morroStep + V.plaza + V.walls + MSTREETS.length*V.start + TREATS.length*V.treat;
+const MAX_VIDA = STREETS.reduce((a,s)=>a+s.taps*(V.mow+V.pave)+s.lots*(V.lot+V.tier2+V.tier3)+s.blocks.length*V.tier4+(s.mon ? V.monument : V.street),0) + PLAZAS.length*V.plaza + 3*V.morroStep + V.plaza + V.walls + MSTREETS.length*V.start + TREATS.length*V.treat + TECHS.length*V.tech;
 
 // ============ LIVE STATE ============
 // street stretch: 0 = glowing suggestion, 1 = mown dirt path, 2 = paved with adoquines
@@ -543,7 +591,7 @@ function fresh(){ return {
   street:Object.fromEntries(STREETS.map(s=>[s.id, Array(s.taps).fill(0)])),
   built:Object.fromEntries(lots.map(l=>[l.id,false])),
   tier:Object.fromEntries(blocks.map(b=>[b.id,0])),
-  dirty:{}, vida:0, ledger:{}, monuments:{}, plazas:{}, homes:{}, treats:{}, morroStage:0, morro:0, walls:0, wallPaseo:0, wallMorro:0, finaleSeen:false, t0:Date.now()
+  dirty:{}, vida:0, ledger:{}, monuments:{}, plazas:{}, homes:{}, treats:{}, techs:{}, morroStage:0, morro:0, walls:0, wallPaseo:0, wallMorro:0, finaleSeen:false, t0:Date.now()
 };}
 const KEY = 'adoquin-v2-es';
 function load(){ try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw); if (d && d.street && d.built) { const f = fresh(); const s = Object.assign(f, d, {dirty:{}});
@@ -655,6 +703,8 @@ function settleTick(now){
     if (Object.keys(S.monuments).length >= 3 && quiet() && now - (settleTick.minorAt || 0) > 6000) {
       const t = TREATS.find(t => !(S.treats && S.treats[t.id]) && ((t.lot && S.built[t.lot]) || (t.stretch && S.street[t.stretch[0]] && S.street[t.stretch[0]][t.stretch[1]] === 2)));
       if (t) { settleTick.minorAt = now; findTreat(t); } } }
+  { // new technology, in the order it reached San Juan, as the story moves through time
+    if (quiet() && now - (settleTick.minorAt || 0) > 6000) { const t = TECHS.find(t => !(S.techs && S.techs[t.id]) && techDue(t)); if (t) { settleTick.minorAt = now; unlockTech(t); } } }
   { const ce = curEra(); if (ce !== lastChapter) { if (lastChapter !== null && CHAPTER_SUB[ce]) toast(`Un nuevo capítulo: ${CHAPTERS[ce]}`, CHAPTER_SUB[ce], true); lastChapter = ce; } }
   if (!S.finaleSeen && S.morro && Object.keys(S.monuments).length === MSTREETS.length && Object.keys(S.plazas).length === PLAZAS.length) {
     S.finaleSeen = true; save(); whenPostalsDone(() => setTimeout(() => { flyToMorro(); setTimeout(() => { finaleModal.hidden = false; }, 1400); }, 600));
@@ -1912,6 +1962,30 @@ function findTreat(t, quiet){
 function updateTreatFx(now){ for (let i = treatFx.length - 1; i >= 0; i--) { const f = treatFx[i], k = (now - f.t0)/1000;
   if (k > 5) { scene.remove(f.g); treatFx.splice(i, 1); continue; }
   f.g.position.y = f.base.y + Math.min(1, k)*12 + Math.sin(k*3)*1.2; f.g.rotation.y = k*2.2; f.g.scale.setScalar(2.4*Math.min(1, k*3)*(k > 4.4 ? Math.max(0, (5 - k)/0.6) : 1)); } }
+TECHS.forEach(t => { INFO['k:' + t.id] = {year:t.year, where:'', color:t.color, text:t.text, fact:t.fact, tech:t}; LABELS['k:' + t.id] = t.name; });
+const techCount = () => TECHS.filter(t => S.techs && S.techs[t.id]).length;
+function chapterFrac(c){ const ks = Object.keys(MON_ERA).filter(k => MON_ERA[k] === c); return ks.length ? ks.filter(k => landmarkDone(k)).length/ks.length : 1; }
+function techDue(t){ const ce = curEra(); return ce > t.ch || (ce === t.ch && chapterFrac(t.ch) >= t.at); }
+function unlockTech(t){ if (!S.techs) S.techs = {}; S.techs[t.id] = Date.now(); award('tech:' + t.id, V.tech); save(); updateAlbum(); sfx.tech();
+  postalQueue.push({key:'k:' + t.id, amount:V.tech}); nextPostal(); }
+function techSvg(t){   // a simple icon for each invention
+  const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'); s.setAttribute('viewBox', '0 0 60 60'); s.setAttribute('class', 'tech-art'); s.setAttribute('aria-hidden', 'true');
+  const ink = '#2B2622', st = `fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"`;
+  const I = {
+    drop: `<path d="M30 8 C22 22 16 30 16 38 a14 14 0 0 0 28 0 C44 30 38 22 30 8Z" fill="#FAF8F3" ${st.replace('fill="none" ', '')}/>`,
+    press: `<rect x="12" y="10" width="36" height="40" rx="2" fill="#FAF8F3" stroke="${ink}" stroke-width="3"/><path d="M18 20h24M18 28h24M18 36h16" ${st}/>`,
+    arch: `<path d="M6 48V22h48v26M14 48V34a6 6 0 0 1 12 0v14M34 48V34a6 6 0 0 1 12 0v14M6 22h48" ${st}/>`,
+    pole: `<path d="M30 52V10M18 16h24M20 24h20M6 20c8 4 16 4 24-4M54 20c-8 4-16 4-24-4" ${st}/>`,
+    tram: `<rect x="10" y="16" width="40" height="24" rx="4" fill="#FAF8F3" stroke="${ink}" stroke-width="3"/><path d="M16 24h8M28 24h8M40 24h4M30 16V8M22 8h16" ${st}/><circle cx="20" cy="46" r="4" fill="${ink}"/><circle cx="40" cy="46" r="4" fill="${ink}"/>`,
+    bulb: `<path d="M30 8a14 14 0 0 0-8 25c2 2 2 5 2 7h12c0-2 0-5 2-7a14 14 0 0 0-8-25Z" fill="#FFF4C2" stroke="${ink}" stroke-width="3"/><path d="M24 46h12M26 52h8" ${st}/>`,
+    phone: `<path d="M14 14c4-4 8-2 10 2l2 6c1 2 0 4-2 5l-3 2c3 6 8 11 14 14l2-3c1-2 3-3 5-2l6 2c4 2 6 6 2 10-6 6-18 2-28-8S8 20 14 14Z" fill="#FAF8F3" stroke="${ink}" stroke-width="3"/>`,
+    car: `<path d="M8 38v-8l6-2 6-10h18l8 10 6 2v8Z" fill="#FAF8F3" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/><circle cx="18" cy="40" r="5" fill="${ink}"/><circle cx="42" cy="40" r="5" fill="${ink}"/>`,
+    film: `<rect x="8" y="14" width="44" height="32" rx="3" fill="#FAF8F3" stroke="${ink}" stroke-width="3"/><path d="M8 22h44M8 38h44M16 14v8M26 14v8M36 14v8M46 14v8M16 38v8M26 38v8M36 38v8M46 38v8" ${st}/>`,
+    radio: `<path d="M30 50V24M22 50l8-26 8 26M20 16a14 14 0 0 1 20 0M14 10a22 22 0 0 1 32 0" ${st}/><circle cx="30" cy="22" r="3" fill="${ink}"/>`,
+    plane: `<path d="M30 6c3 0 4 4 4 8v10l18 10v5l-18-5v10l6 5v3l-10-3-10 3v-3l6-5V34L8 39v-5l18-10V14c0-4 1-8 4-8Z" fill="#FAF8F3" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>`,
+    tv: `<rect x="8" y="16" width="44" height="32" rx="5" fill="#FAF8F3" stroke="${ink}" stroke-width="3"/><rect x="14" y="22" width="26" height="20" rx="3" fill="#BFD7E6"/><path d="M22 6l8 10 8-10" ${st}/><circle cx="46" cy="28" r="2" fill="${ink}"/><circle cx="46" cy="36" r="2" fill="${ink}"/>`};
+  s.innerHTML = I[t.icon] || I.bulb; return s;
+}
 function treatSvg(t){   // the card's picture: a cone with a scoop, or a paper cone with a pyramid of ice
   const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'); s.setAttribute('viewBox', '0 0 60 80'); s.setAttribute('class', 'treat-art'); s.setAttribute('aria-hidden', 'true');
   s.innerHTML = t.kind === 'mantecado'
@@ -2032,7 +2106,7 @@ function loadCommons(){
   return photoReq;
 }
 let closeCurrentPostal = null;
-function placeOf(key){ if (key.startsWith('t:')) return treatPlace(INFO[key].treat); return key === 'morro' ? MORRO_SITE : (monuments.find(m => m.key === key) || {}).at; }
+function placeOf(key){ if (key.startsWith('k:')) return null; if (key.startsWith('t:')) return treatPlace(INFO[key].treat); return key === 'morro' ? MORRO_SITE : (monuments.find(m => m.key === key) || {}).at; }
 function showPostal(key, amount){
   const info = INFO[key]; if (!info) return;
   if (closeCurrentPostal) closeCurrentPostal(true);
@@ -2041,15 +2115,15 @@ function showPostal(key, amount){
   card.setAttribute('role', 'button'); card.tabIndex = 0; card.setAttribute('aria-label', `${LABELS[key]}. ${info.text} Tócala para darle la vuelta y ver el lugar real, o deslízala para cerrarla.`);
   loadPhotos();
   const art = el('div', 'art'); art.style.background = `linear-gradient(160deg, ${info.color}, ${info.color}CC 55%, #2B2622)`;
-  art.appendChild(info.treat ? treatSvg(info.treat) : el('div', 'sun')); art.appendChild(el('div', 'stamp', info.treat ? TREAT_TXT.stamp : 'VIEJO SAN JUAN · ' + info.year.toUpperCase())); art.appendChild(el('h2', null, LABELS[key]));
+  art.appendChild(info.tech ? techSvg(info.tech) : info.treat ? treatSvg(info.treat) : el('div', 'sun')); art.appendChild(el('div', 'stamp', info.tech ? TECH_TXT.stamp : info.treat ? TREAT_TXT.stamp : 'VIEJO SAN JUAN · ' + info.year.toUpperCase())); art.appendChild(el('h2', null, LABELS[key]));
   const x = el('button', 'x', '×'); x.setAttribute('aria-label', 'Cerrar');
   const body = el('div', 'body');
-  body.appendChild(el('div', 'meta', info.treat ? `${info.year} · ${treatCount(info.treat.kind)}/4 ${TREAT_TXT.found}`.toUpperCase() : (info.where + ' · ' + info.year).toUpperCase()));
+  body.appendChild(el('div', 'meta', info.tech ? `${info.year} · ${techCount()}/${TECHS.length} ${TECH_TXT.unlocked}`.toUpperCase() : info.treat ? `${info.year} · ${treatCount(info.treat.kind)}/4 ${TREAT_TXT.found}`.toUpperCase() : (info.where + ' · ' + info.year).toUpperCase()));
   body.appendChild(el('p', null, info.text));
   const f = el('div', 'fact'); f.appendChild(el('b', null, '¿Sabías que…? ')); f.appendChild(document.createTextNode(info.fact)); body.appendChild(f);
   const row = el('div', 'row');
   row.appendChild(amount ? el('span', 'vida-gain', `+${amount} Vida`) : el('span'));
-  if (!info.treat) row.appendChild(el('span', 'go', PHOTO_TXT.hint));
+  if (!info.treat && !info.tech) row.appendChild(el('span', 'go', PHOTO_TXT.hint));
   body.appendChild(row);
   const timer = el('div', 'timer'); timer.style.animationDuration = POSTAL_MS + 'ms';
   const flip = el('div', 'flip'); flip.appendChild(art); flip.appendChild(body);
@@ -2070,7 +2144,7 @@ function showPostal(key, amount){
   }
   // tap turns the card over: front is the postcard, back is a real photo of the place
   function turn(){
-    if (info.treat) return;   // treat cards have no photo side
+    if (info.treat || info.tech) return;   // treat and invention cards have no photo side
     if (turning || done) return; turning = true; flip.classList.add('turn');
     setTimeout(() => { flipped = !flipped;
       if (flipped) { if (!back) back = buildBack(); art.hidden = body.hidden = true; flip.appendChild(back); }
@@ -2115,6 +2189,9 @@ function updateAlbum(){
   albumList.textContent = '';
   ALBUM_KEYS.forEach(k => { const on = isUnlocked(k), b = el('button', null, on ? LABELS[k] : 'Por descubrir'); b.appendChild(el('span', null, on ? INFO[k].year : '?')); b.disabled = !on;
     if (on) b.addEventListener('click', () => { albumEl.hidden = true; document.getElementById('albumBtn').setAttribute('aria-expanded', 'false'); showPostal(k, 0); }); albumList.appendChild(b); });
+  albumList.appendChild(el('h3', 'treat-head', `${TECH_TXT.album} · ${techCount()}/${TECHS.length}`));
+  TECHS.forEach(t => { const on = !!(S.techs && S.techs[t.id]), b = el('button', null, on ? t.name : TECH_TXT.hidden); b.appendChild(el('span', null, on ? t.year : '?')); b.disabled = !on;
+    if (on) b.addEventListener('click', () => { albumEl.hidden = true; document.getElementById('albumBtn').setAttribute('aria-expanded', 'false'); showPostal('k:' + t.id, 0); }); albumList.appendChild(b); });
   albumList.appendChild(el('h3', 'treat-head', `${TREAT_TXT.album} · ${treatCount('mantecado') + treatCount('piragua')}/${TREATS.length}`));
   TREATS.forEach(t => { const on = !!(S.treats && S.treats[t.id]), b = el('button', null, on ? t.name : TREAT_TXT.hidden); b.appendChild(el('span', null, on ? TREAT_TXT[t.kind] : '?')); b.disabled = !on;
     if (on) b.addEventListener('click', () => { albumEl.hidden = true; document.getElementById('albumBtn').setAttribute('aria-expanded', 'false'); showPostal('t:' + t.id, 0); }); albumList.appendChild(b); });
@@ -2446,6 +2523,7 @@ const sfx = (() => {
     wake, get ac(){ return ac; }, get master(){ return master; }, get on(){ return on; },
     toggle(){ on = !on; if (!on && keep) { try { keep.pause(); } catch(e){} } return on; },
     // a short brush of grass being cut
+    tech(){ [[0, 0.06], [0.1, 0.2], [0.36, 0.06], [0.46, 0.06]].forEach(([t, d]) => tone(880, 'square', 0.004, 0.05, d, t)); },
     treat(){ [1318.5, 1568, 2093].forEach((f, i) => { tone(f, 'sine', 0.004, 0.09, 0.5, i*0.09); tone(f*2.01, 'sine', 0.003, 0.025, 0.25, i*0.09); }); },
     // a low, wet squish of mud as the path is cut (slightly different every time)
     mow(){ const now = performance.now(); if (now - (this._mowT || 0) < 45) return; this._mowT = now; const p = 0.85 + Math.random()*0.3; noise(0.2, 380*p, 0.7, 0.55, 0, 'lowpass'); noise(0.13, 240*p, 4, 0.4, 0.03, 'bandpass'); noise(0.07, 700*p, 3, 0.12, 0.09, 'bandpass');
