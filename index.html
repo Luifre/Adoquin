@@ -139,7 +139,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 63</span></div>
+  <div class="brand">Adoquín <span class="build">build 64</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -2243,14 +2243,21 @@ function cineKeys(){
   const vf = THREE.MathUtils.degToRad(camera.fov)/2, hf = Math.atan(Math.tan(vf)*camera.aspect);
   const fit = Math.max((wide/2)/Math.tan(hf), (deep/2)/Math.tan(vf)) * 1.15, fitC = Math.min(fit, controls.maxDistance*0.93/1.05);   // stay inside the zoom limit so nothing snaps when you take over
   const PRC = new THREE.Vector3(px, 0, pz);
-  return [   // [seconds, camera, target]
-    [0,    L(-9.5, 8.2, -2.6), L(4, 3.2, 4.5)],                       // over the shoulder, onto the keys and the crowd beyond
-    [0.06, L(-11, 9.5, -1.2), L(5, 3, 7)],
-    [0.17, S0.clone().addScaledVector(D, -110).add(new THREE.Vector3(0, 95, 0)), S0.clone().addScaledVector(D, 60)],   // up over El Morro, the lawn full of lights
-    [0.32, around(Math.PI*0.8, 620), C],                               // the whole walled city, from out over the sea
-    [0.45, around(Math.PI*1.35, 600), C],                              // swinging round by the west
-    [0.56, around(Math.PI*1.75, 620), C],
-    [0.68, around(Math.PI*2, 700), C],                                 // now facing north
+  // Your shot list, in map coordinates (x east, y south) with heights: camera, then what it looks at
+  const M = (x, y, h) => { const v = W(...P(x, y), 0); v.y += h; return v; };
+  return [   // [fraction of the song, camera, target]
+    [0,    M(380, 30, 190),   M(430, 180, 0)],     // out over the sea north of El Morro, looking south over the fort at the crowd
+    [0.07, M(360, -60, 380),  M(470, 200, 0)],     // pulling back and up
+    [0.15, M(250, 110, 260),  M(430, 185, 0)],     // swinging round to the west of the fort
+    [0.22, M(300, 150, 120),  M(430, 190, 0)],     // down low over the walls, across the lawn
+    [0.29, M(520, 215, 70),   M(398, 152, 10)],    // from behind the crowd, over Ballajá, back to the stage
+    [0.36, M(560, 280, 90),   M(450, 190, 0)],     // into the town
+    [0.44, M(850, 420, 420),  M(560, 220, 0)],     // up high over the east of the city
+    [0.51, M(700, 360, 200),  M(520, 220, 0)],     // dropping back over the rooftops
+    [0.58, M(1150, 480, 520), M(600, 260, 0)],     // far back over Puerta de Tierra
+    [0.65, M(700, 340, 130),  M(560, 240, 0)],     // zoomed into the town again, low over the streets
+    [0.72, M(800, 420, 330),  M(560, 240, 0)],     // rising over the whole old city
+    [0.80, M(1300, 700, 1100), M(600, 260, 0)],    // pulling away
     [1, PRC.clone().add(new THREE.Vector3(0, fitC, fitC*0.32)), PRC]];   // rise until the whole island is in frame
 }
 function startCine(){
