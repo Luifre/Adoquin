@@ -137,7 +137,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 57</span></div>
+  <div class="brand">Adoquín <span class="build">build 58</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -301,8 +301,8 @@ const MSTREETS = STREETS.filter(st => st.mon);   // the streets that raise a lan
 const stEra = st => st.mon ? MON_ERA['m:' + st.id] : 1;
 const PLAZAS = [
   {id:'colon', name:'Plaza de Colón', bonus:'Teatro Tapia', at:P(848,313), streets:['fortaleza','sanfrancisco','luna'], type:'theatre'},
-  {id:'asilo', name:'Asilo de Beneficencia', bonus:'Asilo de Beneficencia', at:P(502.9,265.6), streets:['beneficencia','sansebastian'], type:'footprint'},
-  {id:'manicomio', name:'Manicomio', bonus:'Escuela de Artes Plásticas', at:P(487,248), streets:['beneficencia','norzagaray'], type:'footprint'},
+  {id:'asilo', name:'Asilo de Beneficencia', bonus:'Asilo de Beneficencia', at:P(502.9,265.6), streets:['sansebastian','princesa'], type:'footprint'},
+  {id:'manicomio', name:'Manicomio', bonus:'Escuela de Artes Plásticas', at:P(487,248), streets:['recintosur','comercio'], type:'footprint'},
   {id:'cementerio', name:'Cementerio', bonus:'Cementerio Santa María Magdalena', at:P(532.3,161.5), streets:['norzagaray','beneficencia'], type:'cemetery'},
   {id:'quinto', name:'Plaza del Quinto Centenario', bonus:'Tótem Telúrico', at:P(573.9,248.8), streets:['norzagaray','sansebastian','beneficencia'], type:'totem'}
 ];
@@ -336,7 +336,7 @@ const ERAS = [
   {name:'Años 60', at:0.45, people:['#D9426E','#F6C76A','#5FA8A0','#F3EEE2','#4F6B85'], cars:['#D9426E','#5FA8A0','#F1E6C8','#E8A58A']},
   {name:'Hoy', at:0.7, people:['#D9426E','#4F6B85','#2B2622','#F6C76A','#A9D8C0','#F3EEE2'], cars:['#F3F1EC','#9AA1A6','#1E1E1E','#C8623F']}
 ];
-const V = {mow:1, pave:2, lot:3, tier2:4, tier3:8, tier4:30, monument:150, plaza:200, morroStep:10, walls:100, street:40};
+const V = {mow:1, pave:2, lot:3, tier2:4, tier3:8, tier4:30, monument:150, plaza:200, morroStep:10, walls:100, street:40, start:20};
 const WOOD = ['#5FA8A0','#E0B84E','#E07A5F','#8F7BD1','#6FA5C9'];
 const MASON = ['#D9426E','#A9D8C0','#E8A58A','#F1E6C8','#9CC7E6','#C9A0DC'];
 
@@ -499,7 +499,7 @@ blocks.forEach(b => {
     if (d < bd) { bd = d; best = id; } });
   b.corner = best;
 });
-const MAX_VIDA = STREETS.reduce((a,s)=>a+s.taps*(V.mow+V.pave)+s.lots*(V.lot+V.tier2+V.tier3)+s.blocks.length*V.tier4+(s.mon ? V.monument : V.street),0) + PLAZAS.length*V.plaza + 3*V.morroStep + V.plaza + V.walls;
+const MAX_VIDA = STREETS.reduce((a,s)=>a+s.taps*(V.mow+V.pave)+s.lots*(V.lot+V.tier2+V.tier3)+s.blocks.length*V.tier4+(s.mon ? V.monument : V.street),0) + PLAZAS.length*V.plaza + 3*V.morroStep + V.plaza + V.walls + MSTREETS.length*V.start;
 
 // ============ LIVE STATE ============
 // street stretch: 0 = glowing suggestion, 1 = mown dirt path, 2 = paved with adoquines
@@ -562,13 +562,20 @@ function plazaReady(p){
 }
 // Landmarks rise in historical chapters. Paving and building stay free, but a monument waits for its era.
 const MON_ERA = {'m:luna':1, 'm:cruz':1, 'm:sansebastian':1, 'm:fortaleza':1, 'morro':1, 'm:sanfrancisco':1, 'm:norzagaray':1, 'm:caleta':1, 'm:cristo':1,
-  'p:colon':2, 'p:cementerio':2, 'p:asilo':2, 'p:manicomio':2, 'm:princesa':2, 'm:beneficencia':2, 'm:recintosur':3, 'm:comercio':3, 'p:quinto':4};
+  'p:colon':2, 'p:cementerio':2, 'p:asilo':2, 'p:manicomio':3, 'm:princesa':2, 'm:beneficencia':2, 'm:recintosur':3, 'm:comercio':3, 'p:quinto':4};
 const CHAPTERS = {1:'los siglos XVI al XVIII', 2:'el siglo XIX', 3:'el siglo XX', 4:'hoy'};
-const CHAPTER_SUB = {2:'Ya pueden levantarse el Teatro Tapia, La Princesa, Ballajá, el Asilo de Beneficencia, el Manicomio y el cementerio.', 3:'Ya pueden levantarse el Antiguo Correo y La Aduana.', 4:'Queda un solo monumento: el Tótem Telúrico.'};
+const CHAPTER_SUB = {2:'Ya pueden levantarse el Teatro Tapia, La Princesa, el Asilo de Beneficencia, Ballajá y el cementerio.', 3:'Ya pueden levantarse el Antiguo Correo, La Aduana y la Escuela de Artes Plásticas.', 4:'Queda un solo monumento: el Tótem Telúrico.'};
 function landmarkDone(k){ return k === 'morro' ? !!S.morro : k.startsWith('m:') ? !!S.monuments[k.slice(2)] : !!S.plazas[k.slice(2)]; }
 function eraOpen(n){ return Object.keys(MON_ERA).every(k => MON_ERA[k] >= n || landmarkDone(k)); }
 function curEra(){ const left = Object.keys(MON_ERA).filter(k => !landmarkDone(k)).map(k => MON_ERA[k]); return left.length ? Math.min(...left) : 5; }
 const waitNoted = {}, completeAt = {}; let lastChapter = null;
+// Reveal pacing: when several landmarks come due at once they rise one at a time, each after a little more
+// building (40 Vida) or half a minute, whichever comes first, so rewards stay spread through the game.
+const REVEAL_GAP_VIDA = 40, REVEAL_GAP_MS = 30000;
+function canReveal(){ return !S.lastRevealT || S.vida >= (S.lastRevealVida || 0) + REVEAL_GAP_VIDA || Date.now() - S.lastRevealT > REVEAL_GAP_MS; }
+function markReveal(){ S.lastRevealT = Date.now(); S.lastRevealVida = S.vida; }
+// Groundbreaking: halfway through a street, work starts on its monument and its lower part appears in scaffolding.
+function streetProgress(st){ const done = S.street[st.id].reduce((a, v) => a + v, 0) + st.blockIds.reduce((a, id) => a + blockById[id].lotIds.filter(l => S.built[l]).length, 0); return done/(st.taps*2 + st.lots); }
 
 function settleTick(now){
   // Vida for every house that grows (each step counts once, even after rebuilding)
@@ -577,21 +584,25 @@ function settleTick(now){
   if (grew) sfx.tier(grew);
   STREETS.forEach(st => {
     if (!st.mon) { if (streetComplete(st) && award('street:' + st.id, V.street, ...stretchPos(st, Math.floor(st.taps/2)))) { sfx.tier(3); toast(`${st.name} está completa`, 'Sus casas ya tienen balcones.'); } return; }
+    if (!S.monuments[st.id] && !(S.started || {})[st.id] && st.id !== 'caleta' && streetProgress(st) >= 0.5 && eraOpen(MON_ERA['m:' + st.id])) {
+      (S.started || (S.started = {}))[st.id] = Date.now(); award('start:' + st.id, V.start, st.mon.at[0], st.mon.at[1]); ringPop(st.mon.at[0], st.mon.at[1], 26, '#E8C48A'); sfx.build(); save();
+      toast(`Comienza la obra: ${st.mon.name}`, 'Termina la calle para verlo completo.'); }
     if (S.monuments[st.id] || !streetComplete(st)) { delete completeAt[st.id]; return; }
     if (!completeAt[st.id]) completeAt[st.id] = now;
     if (now - completeAt[st.id] < 1400) return;   // let the houses grow first, then the monument rises
     if (!eraOpen(MON_ERA['m:' + st.id])) { if (!waitNoted[st.id]) { waitNoted[st.id] = 1; toast(`${st.mon.name} tendrá que esperar`, `Se construyó en ${INFO['m:' + st.id].year}. Se levantará cuando estén en pie los monumentos más antiguos.`); } return; }
+    if (!canReveal()) return;   // another landmark just rose: this one follows shortly
     S.monuments[st.id] = Date.now();
-    award(`monument:${st.id}`, V.monument, st.mon.at[0], st.mon.at[1]);
+    award(`monument:${st.id}`, V.monument, st.mon.at[0], st.mon.at[1]); markReveal();
     ringPop(st.mon.at[0], st.mon.at[1], 40, '#F6C76A');
     sfx.monument(); updateHud(); save();
     celebrate('m:' + st.id, st.mon.at, V.monument);
     if (st.id === 'caleta') setTimeout(() => toast('San Juan abre su puerta', 'Las demás calles de la ciudad ya están listas para construir.', true), 2600);
   });
   PLAZAS.forEach(p => {
-    if (S.plazas[p.id] || !plazaReady(p)) return;
+    if (S.plazas[p.id] || !plazaReady(p) || !canReveal()) return;
     S.plazas[p.id] = Date.now();
-    award(`plaza:${p.id}`, V.plaza, p.at[0], p.at[1]);
+    award(`plaza:${p.id}`, V.plaza, p.at[0], p.at[1]); markReveal();
     ringPop(p.at[0], p.at[1], 50, '#F6C76A');
     sfx.monument(); updateHud(); save();
     celebrate('p:' + p.id, p.at, V.plaza);
@@ -648,7 +659,7 @@ function buildMorroStep(quiet){
 
 // ============ THREE.JS SCENE ============
 const stage = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({antialias:true, logarithmicDepthBuffer:true});
+const renderer = new THREE.WebGLRenderer({antialias:true, logarithmicDepthBuffer:true}); renderer.localClippingEnabled = true;   // for landmarks under construction
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
@@ -1157,6 +1168,22 @@ function houseModel(lot, t, hv){
 
 // Monuments
 function extrudeLocal(poly, depth, color){ const s = new THREE.Shape(); poly.forEach((p,i)=> i ? s.lineTo(p[0],p[1]) : s.moveTo(p[0],p[1])); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, {depth, bevelEnabled:false}), mat(color)); m.rotation.x = -Math.PI/2; m.castShadow = true; m.receiveShadow = true; return m; }
+// A landmark under construction: its lower third, cut level, wrapped in wooden scaffolding
+function siteModel(m){
+  const g = monumentModel(m.def); g.position.copy(W(m.at[0], m.at[1], -1.5)); g.rotation.y = m.def.type === 'plaza' ? 0 : m.ang; g.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(g), cut = bb.min.y + Math.max(4, (bb.max.y - bb.min.y)*0.33), plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), cut);
+  g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.clippingPlanes = [plane]; o.material.clipShadows = true; } });
+  const sc = new THREE.Group(), wood = mat('#B08A5A'), w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z, cx = (bb.min.x + bb.max.x)/2, cz = (bb.min.z + bb.max.z)/2, h = cut - bb.min.y + 3;
+  const pole = (x, z) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.5, h, 0.5), wood); p.position.set(x, bb.min.y + h/2, z); sc.add(p); };
+  const rail = (x, z, len, rot, y) => { const r = new THREE.Mesh(new THREE.BoxGeometry(len, 0.35, 0.35), wood); r.position.set(x, y, z); r.rotation.y = rot; sc.add(r); };
+  const nx = Math.max(2, Math.round(w/6)), nz = Math.max(2, Math.round(d/6));
+  for (let i = 0; i <= nx; i++) { pole(bb.min.x - 1 + (w + 2)*i/nx, bb.min.z - 1); pole(bb.min.x - 1 + (w + 2)*i/nx, bb.max.z + 1); }
+  for (let i = 1; i < nz; i++) { pole(bb.min.x - 1, bb.min.z - 1 + (d + 2)*i/nz); pole(bb.max.x + 1, bb.min.z - 1 + (d + 2)*i/nz); }
+  [0.45, 0.95].forEach(k => { const y = bb.min.y + h*k; rail(cx, bb.min.z - 1, w + 2.4, 0, y); rail(cx, bb.max.z + 1, w + 2.4, 0, y); rail(bb.min.x - 1, cz, d + 2.4, Math.PI/2, y); rail(bb.max.x + 1, cz, d + 2.4, Math.PI/2, y); });
+  if (m.def.type === 'plaza') sc.clear();   // a square gets no scaffolding
+  const base = g.position.clone(), wrap = new THREE.Group(); wrap.position.copy(base); g.position.set(0, 0, 0); sc.position.copy(base).multiplyScalar(-1);   // centred on the site, so it pops in place
+  wrap.add(g); wrap.add(sc); return wrap;
+}
 function monumentModel(m){
   const g = new THREE.Group(), tp = m.type;
   if (tp === 'church' || tp === 'chapel') {
@@ -1514,10 +1541,17 @@ function syncWorld(now){
     l.shown = t;
   });
   monuments.forEach(m => {
+    if (m.static || !m.street) return;
+    const site = !!(S.started && S.started[m.street.id]) && !m.unlocked();
+    if (site === !!m.site) return;
+    if (site) { m.site = siteModel(m); scene.add(m.site); m.ghost.visible = false; popping.push({obj:m.site, t:now, slow:true}); }
+    else { scene.remove(m.site); m.site = null; }
+  });
+  monuments.forEach(m => {
     if (m.static) return;
     const on = m.unlocked(); if (on === !!m.group) return;
     if (on) { m.group = monumentModel(m.def); m.group.position.copy(W(m.at[0], m.at[1], -1.5)); m.group.rotation.y = m.def.type === 'plaza' ? 0 : m.ang; scene.add(m.group); m.ghost.visible = false; popping.push({obj:m.group, t:now, slow:true}); }
-    else { scene.remove(m.group); m.group = null; m.ghost.visible = true; }
+    else { scene.remove(m.group); m.group = null; m.ghost.visible = !m.site; }
   });
   const key = eraIndex() + ':' + (curEra() >= 2) + ':' + STREETS.map(st => S.street[st.id].join('')).join('|');
   if (key !== dressKey) { dressKey = key; rebuildDressing(); }
