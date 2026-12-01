@@ -139,7 +139,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 64</span></div>
+  <div class="brand">Adoquín <span class="build">build 65</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -2246,18 +2246,17 @@ function cineKeys(){
   // Your shot list, in map coordinates (x east, y south) with heights: camera, then what it looks at
   const M = (x, y, h) => { const v = W(...P(x, y), 0); v.y += h; return v; };
   return [   // [fraction of the song, camera, target]
-    [0,    M(380, 30, 190),   M(430, 180, 0)],     // out over the sea north of El Morro, looking south over the fort at the crowd
-    [0.07, M(360, -60, 380),  M(470, 200, 0)],     // pulling back and up
-    [0.15, M(250, 110, 260),  M(430, 185, 0)],     // swinging round to the west of the fort
-    [0.22, M(300, 150, 120),  M(430, 190, 0)],     // down low over the walls, across the lawn
-    [0.29, M(520, 215, 70),   M(398, 152, 10)],    // from behind the crowd, over Ballajá, back to the stage
-    [0.36, M(560, 280, 90),   M(450, 190, 0)],     // into the town
-    [0.44, M(850, 420, 420),  M(560, 220, 0)],     // up high over the east of the city
-    [0.51, M(700, 360, 200),  M(520, 220, 0)],     // dropping back over the rooftops
-    [0.58, M(1150, 480, 520), M(600, 260, 0)],     // far back over Puerta de Tierra
-    [0.65, M(700, 340, 130),  M(560, 240, 0)],     // zoomed into the town again, low over the streets
-    [0.72, M(800, 420, 330),  M(560, 240, 0)],     // rising over the whole old city
-    [0.80, M(1300, 700, 1100), M(600, 260, 0)],    // pulling away
+    [0,    L(-5.2, 6.5, -3.6), L(-1, 3.4, 48)],     // over the pianist's shoulder at his eye level, out over the crowd
+    [0.04, L(-5.8, 7.0, -3.2), L(0, 3.4, 60)],
+    [0.12, S0.clone().addScaledVector(D, -260).add(new THREE.Vector3(0, 430, 0)), S0.clone().addScaledVector(D, 160)],   // way up: El Morro, the crowd and the city
+    [0.20, M(250, 110, 260),  M(430, 185, 0)],     // swinging round the west of the fort
+    [0.27, M(499, 237, 8),    M(527, 287, 4)],     // down to street level in front of Ballajá
+    [0.31, M(527, 284, 6),    M(600, 271, 5)],     // round the corner onto San Sebastián
+    [0.35, M(600, 271, 6),    M(664, 259, 5)],     // along San Sebastián
+    [0.38, M(663, 262, 6),    M(675, 312, 5)],     // turning down Calle de la Cruz
+    [0.42, M(679, 330, 6),    M(690, 382, 4)],     // past the Plaza de Armas
+    [0.55, M(720, 430, 280),  M(640, 290, 0)],     // rising over the whole city
+    [0.72, M(1100, 650, 950), M(640, 290, 0)],     // pulling away
     [1, PRC.clone().add(new THREE.Vector3(0, fitC, fitC*0.32)), PRC]];   // rise until the whole island is in frame
 }
 function startCine(){
