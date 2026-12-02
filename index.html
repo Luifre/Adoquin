@@ -140,7 +140,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 71</span></div>
+  <div class="brand">Adoquín <span class="build">build 72</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -248,6 +248,47 @@ const ARMAS = {
   trees: PL([[657.2,355.9],[677.5,350.6],[656.4,349.5],[675.4,345.0]]),
   benches: PL([[658.5,355.8],[656.0,355.6],[658.3,355.0],[676.5,351.2],[676.3,350.3],[655.5,350.1],[678.6,349.7],[657.7,349.4],[655.2,349.2],[657.6,348.6],[674.5,345.6],[676.8,345.0],[674.2,344.7],[676.6,344.1]])};
 ARMAS.ang = Math.atan2(ARMAS.poly[0][1] - ARMAS.poly[1][1], ARMAS.poly[0][0] - ARMAS.poly[1][0]);   // the long axis, west to east
+// Plaza Colón with the Columbus column and the Teatro Tapia across Calle Fortaleza; the Parque de las Palomas on the
+// wall beside the Capilla del Cristo; the Plazuela de la Rogativa above the Caleta. Outlines from OpenStreetMap.
+const SQUARES = {
+  colon: PL([[855.6,323.6],[855.6,321.8],[855.3,303.4],[857.9,302.7],[863.5,301.3],[835.9,304.6],[841.9,326.4],[853.5,325.8]]),
+  columbus: P(847.7, 316.9),
+  tapia: PL([[846,333.2],[844,334.4],[843.8,343.8],[845.6,343.9],[845.5,348.8],[855.1,349],[855.2,343.8],[857.3,343.8],[857.5,334.8],[855.5,333.4]]),   // nudged 3.5 south, clear of Calle Fortaleza's sidewalk
+  palomas: PL([[622.9,407.1],[622.9,405.6],[624,405.5],[623.8,403.3],[623.1,399.9],[611.4,401.8],[594.6,404.8],[595.7,408.8]]),
+  rogativa: PL([[542,333.4],[531.7,327.4],[530.8,328.4],[547,340],[553.2,339.8],[552.8,335.8],[548.3,334.8],[545.2,334.3]]),
+  rogativaStatue: P(547.3, 337.1)};
+const NO_LOTS = [SQUARES.colon, SQUARES.tapia, SQUARES.palomas, SQUARES.rogativa];
+// Plaza Colón: a paved square with the Columbus monument (1893) at its heart, and the Teatro Tapia (1832) to the south
+function colonModel(origin){
+  const g = new THREE.Group(), at = (p, h = 0) => { const v = W(p[0], p[1], 0); return new THREE.Vector3(v.x - origin.x, h, v.z - origin.z); };
+  const slab = (poly, color, lift) => { const gs = poly.map(p => ground(p[0], p[1])), top = Math.max(...gs) - origin.y + lift, depth = Math.max(...gs) - Math.min(...gs) + 2.5;
+    const sh = new THREE.Shape(); poly.forEach((p, i) => { const v = at(p); i ? sh.lineTo(v.x, -v.z) : sh.moveTo(v.x, -v.z); });
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, {depth, bevelEnabled:false}), mat(color)); m.rotation.x = -Math.PI/2; m.position.y = top - depth; m.receiveShadow = true; g.add(m); return top; };
+  const top = slab(SQUARES.colon, '#E2D6C2', 0.7);
+  // the monument: stepped base, a tall column, and Columbus in bronze on top
+  const c = at(SQUARES.columbus, top);
+  [[7, 0.8], [5.4, 0.8], [4, 2.6]].reduce((y, [w, h]) => { g.add(box(w, h, w, '#D9D1C2', c.x, y, c.z)); return y + h; }, top);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.25, 15, 14), mat('#EDE7DA')); col.position.set(c.x, top + 4.2 + 7.5, c.z); col.castShadow = true; g.add(col);
+  g.add(box(2.8, 1, 2.8, '#D9D1C2', c.x, top + 19.2, c.z));
+  const bronze = '#4E6B5A'; g.add(box(1.1, 2.6, 0.8, bronze, c.x, top + 20.2, c.z)); g.add(ball(0.45, bronze, c.x, top + 23.2, c.z, 8));
+  const arm = box(0.3, 1.6, 0.3, bronze, 0, 0, 0); arm.position.set(c.x + 0.7, top + 21.8, c.z + 0.4); arm.rotation.set(-0.9, 0, -0.4); g.add(arm);   // pointing out to sea
+  // shade trees and benches round the edge
+  [[840, 308], [853, 306], [842, 322], [852, 322.5], [838.5, 315]].forEach(p => { const v = at(P(...p), top); g.add(box(0.6, 3.6, 0.6, '#6B4E3A', v.x, top, v.z)); const t = new THREE.Mesh(new THREE.SphereGeometry(3, 10, 8), mat('#5E8F45')); t.position.set(v.x, top + 5.4, v.z); t.castShadow = true; g.add(t); });
+  [[846, 309.5], [849.5, 309.5], [845, 323.5], [850, 323.5]].forEach(p => { const v = at(P(...p), top); g.add(box(2.4, 0.6, 0.8, '#4A3A30', v.x, top, v.z)); });
+  // the Teatro Tapia: a neoclassical block with a columned front facing the plaza
+  const tc = SQUARES.tapia.reduce((a, p) => [a[0] + p[0]/SQUARES.tapia.length, a[1] + p[1]/SQUARES.tapia.length], [0, 0]), tv = at(tc, 0);
+  const tgs = SQUARES.tapia.map(p => ground(p[0], p[1])), tb = Math.min(...tgs) - origin.y - 0.5;
+  const TW = 24, TD = 26, TH = 14, front = tv.z - TD/2;
+  g.add(rbox(TW, TH + (Math.max(...tgs) - Math.min(...tgs)) + 0.5, TD, '#F0E2C4', tv.x, tb, tv.z, 0.6)); const ttop = tb + TH + (Math.max(...tgs) - Math.min(...tgs)) + 0.5;
+  g.add(rbox(TW + 1, 1.2, TD + 1, '#FAF8F3', tv.x, ttop, tv.z, 0.3));
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 7.5, 3, 3, 1), mat('#FAF8F3')); ped.rotation.set(Math.PI/2, Math.PI/2, 0); ped.scale.set(1, 1, 0.6); ped.position.set(tv.x, ttop + 1.6, front - 0.4);   // a low pediment
+  g.add(ped);
+  for (let k = 0; k < 6; k++) { const x = tv.x - 9 + k*3.6, cc = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, TH - 1.5, 10), mat('#FFFFFF')); cc.position.set(x, tb + (TH - 1.5)/2 + 1.2 + (Math.max(...tgs) - Math.min(...tgs)), front - 1.2); g.add(cc); }
+  g.add(box(TW - 2, 0.9, 3, '#FAF8F3', tv.x, ttop - 1.4, front - 1.2));
+  for (let k = 0; k < 5; k++) g.add(box(1.8, 4.6, 0.3, '#5A3E2E', tv.x - 7.2 + k*3.6, tb + 1.2 + (Math.max(...tgs) - Math.min(...tgs)), front + 0.05));
+  g.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
+  return g;
+}
 function armasModel(origin){
   const g = new THREE.Group(), A = ARMAS, at = (p, h = 0) => { const v = W(p[0], p[1], 0); return new THREE.Vector3(v.x - origin.x, h, v.z - origin.z); };
   const gs = A.poly.map(p => ground(p[0], p[1])), top = Math.max(...gs) - origin.y + 0.7, depth = Math.max(...gs) - Math.min(...gs) + 2.5;
@@ -292,7 +333,7 @@ const STREETS = [
   {id:'sanfrancisco', name:'Calle San Francisco', pts:[[615.1,355.7],[681.4,341.1],[807.4,308.8],[865.6,298]], taps:12, lots:8, blocks:[3,3,2], mon:{name:'Alcaldía', type:'cityhall', color:'#F0CF5E', at:[667,331]}},
   {id:'fortaleza', name:'Calle Fortaleza', pts:[[581,390.5],[654.9,375.7],[733.7,355.7],[806.5,338.8],[841.1,328.7],[857.6,327.6]], taps:13, lots:9, blocks:[3,3,3], mon:{name:'La Fortaleza', type:'civic', color:'#9CC7E6', at:[565,394], big:true}},
   {id:'recintosur', name:'Calle Recinto Sur', pts:[[626.9,404.7],[660.6,402.5],[676,398.9],[680.9,406.2],[700,409],[705.7,408.7],[730.4,403.3],[797.3,381.4],[829.3,365.4],[831.4,362.4],[847.8,351.8],[857.5,348.1],[858.6,346.2],[859.1,331],[857.6,327.6]], taps:12, lots:7, blocks:[4,3], mon:{name:'Old Post Office', type:'civic', color:'#E4E0D6', at:[750,410]}},
-  {id:'cristo', name:'Calle del Cristo', pts:[[591,258.3],[596.2,275.8],[615.1,355.7],[624.9,402.6],[626.9,404.7]], taps:7, lots:5, blocks:[3,2], mon:{name:'Capilla del Cristo', type:'chapel', color:'#F1E6C8', at:[615,401]}},
+  {id:'cristo', name:'Calle del Cristo', pts:[[591,258.3],[596.2,275.8],[615.1,355.7],[624.9,402.6],[626.9,404.7]], taps:7, lots:5, blocks:[3,2], mon:{name:'Capilla del Cristo', type:'chapel', color:'#F1E6C8', at:[624.6,407.5]}},
   {id:'cruz', name:'Calle de la Cruz', pts:[[659.4,230.2],[663.7,260.9],[683.9,352.3],[697.8,408]], taps:8, lots:6, blocks:[3,3], mon:{name:'Plaza de Armas', type:'plaza', at:[666,350.6]}},
   {id:'sanjose', name:'Calle San José', pts:[[629.9,268.4],[660.6,402.5]], taps:6, lots:4, blocks:[2,2], mon:null},
   {id:'sanjusto', name:'Calle San Justo', pts:[[693,231.6],[696.4,253.2],[736.4,426.6]], taps:9, lots:6, blocks:[3,3], mon:null},
@@ -306,7 +347,7 @@ STREETS.forEach(st => { st.pts = PL(st.pts); if (st.mon) st.mon.at = P(...st.mon
 const MSTREETS = STREETS.filter(st => st.mon);   // the streets that raise a landmark
 const stEra = st => st.mon ? MON_ERA['m:' + st.id] : 1;
 const PLAZAS = [
-  {id:'colon', name:'Plaza de Colón', bonus:'Teatro Tapia', at:P(848,313), streets:['fortaleza','sanfrancisco','luna'], type:'theatre'},
+  {id:'colon', name:'Plaza de Colón', bonus:'Teatro Tapia', at:P(848,313), streets:['fortaleza','sanfrancisco','luna'], type:'colon'},
   {id:'asilo', name:'Asilo de Beneficencia', bonus:'Asilo de Beneficencia', at:P(502.9,265.6), streets:['sansebastian','princesa'], type:'footprint'},
   {id:'manicomio', name:'Manicomio', bonus:'Escuela de Artes Plásticas', at:P(487,248), streets:['recintosur','comercio'], type:'footprint'},
   {id:'cementerio', name:'Cementerio', bonus:'Cementerio Santa María Magdalena', at:P(532.3,161.5), streets:['norzagaray','beneficencia'], type:'cemetery'},
@@ -376,6 +417,13 @@ const TREATS = [
     text:'Coconut syrup over snowy ice, a cool white cone for a stroll around the Plaza de Armas.',
     fact:'The best part comes last: the sweet, melted syrup waiting at the bottom of the cone.'}];
 
+const PLACES_TXT = {
+  rogativa: {name:'La Rogativa', stamp:'PLAZUELA DE LA ROGATIVA', year:'1797',
+    text:'In April 1797 a British fleet under Sir Ralph Abercromby laid siege to San Juan. As the story goes, Bishop Manuel Jiménez Pérez led the women of the city through the streets at night in a rogativa, a prayer procession, with torches and ringing bells.',
+    fact:'Legend says the British took the lights for reinforcements and sailed away. Lindsay Daen\'s bronze shows the bishop and three women with their torches. The city\'s strong defences probably had more to do with it.'},
+  palomas: {name:'Parque de las Palomas', stamp:'BESIDE THE CAPILLA DEL CRISTO', year:'1700s',
+    text:'A little park on top of an 18th-century stretch of the city wall, once a gun position, looking out over the bay.',
+    fact:'When the cannons went quiet, pigeons moved into the empty gun openings in the wall. Families have brought children to feed them for generations, and the birds will land on you even without birdseed.'}};
 const MATADERO_TXT = {name:'Antiguo Matadero', stamp:'LA PERLA · THEN AND NOW', year:'1700s → today',
   text:'The city\'s slaughterhouse stood here, outside the walls. Enslaved people, who were made to live outside the city, built their homes around it in the 1700s, and La Perla grew from there, named for a small 1600s fort, the Revellín de la Perla.',
   fact:'Left in ruins after Hurricane María, the old slaughterhouse was restored and reopened in February 2026 as the Centro Comunitario de La Perla, a home for the neighbourhood\'s recreational, educational and cultural life.'};
@@ -552,6 +600,7 @@ STREETS.forEach(st => {
         if (md < 13) continue; }   // a bend in its own street (or any other) must not run under the house
       if (FOOTPRINTS.some(fp => inPoly(p, fp) || polyDist(p, fp.concat([fp[0]])) < 10)) continue;
       if (inPoly(p, ARMAS.poly) || polyDist(p, ARMAS.poly.concat([ARMAS.poly[0]])) < 9) continue;   // keep houses off the Plaza de Armas
+      if (NO_LOTS.some(pl => inPoly(p, pl) || polyDist(p, pl.concat([pl[0]])) < 9)) continue;   // and off Plaza Colón, the Teatro Tapia, the pigeon park and La Rogativa
       let ok = true;
       for (const o of STREETS) if (o !== st && polyDist(p, o.pts) < 13) { ok = false; break; }
       if (ok) for (const c of CONNECTORS) if (polyDist(p, c.pts) < 10) { ok = false; break; }
@@ -915,6 +964,53 @@ const perlaGroups = (() => {
       d.updateMatrix(); roof.setMatrixAt(i, d.matrix); });
     [body, roof].forEach(m => { m.castShadow = true; m.receiveShadow = true; g.add(m); }); g.visible = false; scene.add(g); return g; };
   return {shanty:make('shanty'), humble:make('humble'), color:make('color')};
+})();
+
+// ============ PARQUE DE LAS PALOMAS and LA ROGATIVA ============
+const placeSlab = (g, poly, color, lift, origin) => { const at = p => { const v = W(p[0], p[1], 0); return [v.x - origin.x, v.z - origin.z]; };
+  const gs = poly.map(p => ground(p[0], p[1])), top = Math.max(...gs) - origin.y + lift, depth = Math.max(...gs) - Math.min(...gs) + 2.5;
+  const sh = new THREE.Shape(); poly.forEach((p, i) => { const [x, z] = at(p); i ? sh.lineTo(x, -z) : sh.moveTo(x, -z); });
+  const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, {depth, bevelEnabled:false}), mat(color)); m.rotation.x = -Math.PI/2; m.position.y = top - depth; m.receiveShadow = true; g.add(m); return top; };
+// The pigeon park on the wall beside the Capilla del Cristo, with its pigeons
+const palomas = (() => {
+  const c = SQUARES.palomas.reduce((a, p) => [a[0] + p[0]/SQUARES.palomas.length, a[1] + p[1]/SQUARES.palomas.length], [0, 0]), origin = W(c[0], c[1], 0);
+  const g = new THREE.Group(); g.position.copy(origin); scene.add(g); g.visible = false;
+  const top = placeSlab(g, SQUARES.palomas, '#D8CDB8', 0.7, origin);
+  const loc = p => { const v = W(...P(...p), 0); return [v.x - origin.x, v.z - origin.z]; };
+  [[600, 406], [607, 405], [614, 404]].forEach(p => { const [x, z] = loc(p); g.add(box(0.6, 3.2, 0.6, '#6B4E3A', x, top, z)); const t = new THREE.Mesh(new THREE.SphereGeometry(2.6, 10, 8), mat('#5E8F45')); t.position.set(x, top + 4.6, z); t.castShadow = true; g.add(t); });
+  [[603.5, 406.2], [610.5, 405], [616.5, 403.9]].forEach(p => { const [x, z] = loc(p); g.add(box(2.4, 0.6, 0.8, '#4A3A30', x, top, z)); });
+  { const [x, z] = loc([599.5, 407.2]); g.add(box(2.4, 2.6, 2, '#F3EEE2', x, top, z)); g.add(box(3, 0.4, 2.6, '#3F7D5A', x, top + 2.6, z)); }   // the birdseed kiosk
+  // the pigeons: they peck about the park, and every so often the whole flock bursts up and settles again
+  const N = 46, birds = new THREE.InstancedMesh(new THREE.SphereGeometry(0.42, 6, 5).scale(1, 0.8, 1.5), new THREE.MeshLambertMaterial({color:'#FFFFFF'}), N);
+  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.22, 6, 5), new THREE.MeshLambertMaterial({color:'#FFFFFF'}), N);
+  const col = new THREE.Color(), spots = [];
+  for (let i = 0; i < N; i++) { let s = 0; for (let k = 0; k < 40; k++) { const p = [597 + Math.random()*21, 400.5 + Math.random()*8]; if (inPoly(P(...p), SQUARES.palomas)) { s = loc(p); break; } }
+    if (!s) s = [0, 0]; spots.push({x:s[0], z:s[1], a:Math.random()*6.28, ph:Math.random()*6.28});
+    const c2 = col.set(['#8E949B', '#A5ABB1', '#6F757C', '#E9E7E2', '#9A9188'][i % 5]); birds.setColorAt(i, c2); heads.setColorAt(i, col.set(i % 5 === 3 ? '#E9E7E2' : '#5E6670')); }
+  g.add(birds); g.add(heads);
+  const d = new THREE.Object3D();
+  function update(now){ if (!g.visible) return; const t = now/1000, burst = Math.max(0, Math.sin(t*0.35) - 0.86)*7;   // a flutter every ~18 s
+    spots.forEach((s, i) => { const hop = Math.abs(Math.sin(t*3 + s.ph))*0.12, y = top + 0.4 + hop + burst*(4 + (i % 7)) , aa = s.a + Math.sin(t*0.5 + s.ph)*0.6 + burst*2;
+      const x = s.x + Math.cos(aa)*burst*3, z = s.z + Math.sin(aa)*burst*3;
+      d.position.set(x, y, z); d.rotation.set(0, aa, 0); d.updateMatrix(); birds.setMatrixAt(i, d.matrix);
+      const peck = burst ? 0 : Math.max(0, Math.sin(t*4 + s.ph*2))*0.3; d.position.set(x + Math.sin(aa)*0.55, y + 0.35 - peck, z + Math.cos(aa)*0.55); d.updateMatrix(); heads.setMatrixAt(i, d.matrix); });
+    birds.instanceMatrix.needsUpdate = true; heads.instanceMatrix.needsUpdate = true; }
+  return {g, update};
+})();
+// La Rogativa: the bishop and three women with torches, in bronze, on the little plaza above the Caleta
+const rogativa = (() => {
+  const c = SQUARES.rogativa.reduce((a, p) => [a[0] + p[0]/SQUARES.rogativa.length, a[1] + p[1]/SQUARES.rogativa.length], [0, 0]), origin = W(c[0], c[1], 0);
+  const g = new THREE.Group(); g.position.copy(origin); scene.add(g); g.visible = false;
+  const top = placeSlab(g, SQUARES.rogativa, '#D9CDB6', 0.7, origin);
+  const sv = W(...SQUARES.rogativaStatue, 0), sx = sv.x - origin.x, sz = sv.z - origin.z, bronze = '#3F4A3E';
+  g.add(box(7.5, 0.8, 5, '#BFB6A6', sx, top, sz));
+  const fig = (x, z, h, robe, mitre) => { g.add(box(1.4, h, 1.1, robe, sx + x, top + 0.8, sz + z)); g.add(ball(0.42, bronze, sx + x, top + 0.8 + h + 0.35, sz + z, 8));
+    if (mitre) g.add(box(0.5, 0.8, 0.4, bronze, sx + x, top + 0.8 + h + 0.8, sz + z)); };
+  fig(0, 0, 3.4, bronze, true); g.add(box(0.15, 4.8, 0.15, bronze, sx + 0.95, top + 0.8, sz));   // the bishop with his staff
+  const flames = [];
+  [[-2.2, 0.6], [2.2, 0.8], [-0.4, -1.6]].forEach(([x, z]) => { fig(x, z, 2.9, bronze); g.add(box(0.12, 1.8, 0.12, bronze, sx + x + 0.5, top + 3.4, sz + z));
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.8, 6), new THREE.MeshBasicMaterial({color:'#FFB347'})); f.position.set(sx + x + 0.5, top + 5.6, sz + z); g.add(f); flames.push(f); });   // torches held high
+  return {g, update(now){ if (!g.visible) return; flames.forEach((f, i) => { const k = 1 + Math.sin(now/90 + i*2)*0.18; f.scale.set(k, 1 + Math.sin(now/70 + i)*0.25, k); }); }};
 })();
 
 // ============ PUENTE DOS HERMANOS (1908–1910): the islet's road to Condado, 308 m across the mouth of the Laguna del Condado ============
@@ -1316,7 +1412,7 @@ function houseModel(lot, t, hv){
 function extrudeLocal(poly, depth, color){ const s = new THREE.Shape(); poly.forEach((p,i)=> i ? s.lineTo(p[0],p[1]) : s.moveTo(p[0],p[1])); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, {depth, bevelEnabled:false}), mat(color)); m.rotation.x = -Math.PI/2; m.castShadow = true; m.receiveShadow = true; return m; }
 // A landmark under construction: its lower third, cut level, wrapped in wooden scaffolding
 function siteModel(m){
-  const g = monumentModel(m.def); g.position.copy(W(m.at[0], m.at[1], -1.5)); g.rotation.y = m.def.type === 'plaza' ? 0 : m.ang; g.updateMatrixWorld(true);
+  const g = monumentModel(m.def); g.position.copy(W(m.at[0], m.at[1], -1.5)); g.rotation.y = (m.def.type === 'plaza' || m.def.type === 'colon') ? 0 : m.ang; g.updateMatrixWorld(true);
   const bb = new THREE.Box3().setFromObject(g), cut = bb.min.y + Math.max(4, (bb.max.y - bb.min.y)*0.33), plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), cut);
   g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.clippingPlanes = [plane]; o.material.clipShadows = true; } });
   const sc = new THREE.Group(), wood = mat('#B08A5A'), w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z, cx = (bb.min.x + bb.max.x)/2, cz = (bb.min.z + bb.max.z)/2, h = cut - bb.min.y + 3;
@@ -1353,6 +1449,8 @@ function monumentModel(m){
     g.add(box(30, 0.3, 22, '#C9BDAA')); g.add(box(6, 3, 6, '#2B2622', 0, 0.3, 0));
     const col = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2, 34, 12), mat('#8A4A2A')); col.position.y = 20.3; g.add(col);
     for (let i = 0; i < 8; i++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, 0.8, 12), mat(i%2 ? '#6A3720' : '#A35C3A')); r.position.y = 6 + i*4; g.add(r); }
+  } else if (tp === 'colon') {
+    g.add(colonModel(W(m.at[0], m.at[1], -1.5)));   // the square, the Columbus column and the Teatro Tapia, from their real outlines
   } else if (tp === 'theatre') {
     g.add(rbox(24, 14, 16, '#E8D9B5', 0, 0, 0, 0.8)); g.add(rbox(25, 1.2, 17, '#FAF8F3', 0, 14, 0, 0.4)); g.add(rbox(24, 0.6, 2.4, '#FAF8F3', 0, 6, 9, 0.2));
     windowsRow(g, 22, 9.5, 8.1, 5, 3); windowsRow(g, 22, 2.8, 8.1, 3, 4.5);
@@ -1702,6 +1800,7 @@ function syncWorld(now){
     if (m.material !== want) m.material = want; st.walk[i].visible = v === 2; m.visible = streetOpen(st); }));
   CONNECTORS.forEach((c, i) => { connMeshes[i].visible = gateOpen(); });   // the side lanes appear once the gate opens the city
   // the gate's doors swing open once the Caleta is complete
+  [[palomas.g, !!S.monuments.cristo], [rogativa.g, eraIndex() >= 2]].forEach(([g, on]) => { if (on !== g.visible) { g.visible = on; if (on && shownMorro !== -1) popping.push({obj:g, t:now, slow:true}); } });   // the pigeon park with the chapel; La Rogativa's bronze from the Años 60
   { const on = !!(S.techs && S.techs.radio); if (on !== telefonicaGroup.visible) { telefonicaGroup.visible = on; if (on && shownMorro !== -1) popping.push({obj:telefonicaGroup, t:now, slow:true}); } }
   [['p:cementerio', cemeteryGroup, !!S.plazas.cementerio], ['m:beneficencia', ballajaGroup, !!S.monuments.beneficencia], ['p:asilo', asiloGroup, !!S.plazas.asilo], ['p:manicomio', manicomioGroup, !!S.plazas.manicomio], [null, quintoGroup, !!S.plazas.quinto]].forEach(([k, g, on]) => {
     if (on === g.visible) return; g.visible = on; const m = k && monuments.find(x => x.key === k); if (m) m.ghost.visible = !on; if (on && shownMorro !== -1) popping.push({obj:g, t:now, slow:true}); });
@@ -1740,7 +1839,7 @@ function syncWorld(now){
   monuments.forEach(m => {
     if (m.static) return;
     const on = m.unlocked(); if (on === !!m.group) return;
-    if (on) { m.group = monumentModel(m.def); m.group.position.copy(W(m.at[0], m.at[1], -1.5)); m.group.rotation.y = m.def.type === 'plaza' ? 0 : m.ang; scene.add(m.group); m.ghost.visible = false; popping.push({obj:m.group, t:now, slow:true}); }
+    if (on) { m.group = monumentModel(m.def); m.group.position.copy(W(m.at[0], m.at[1], -1.5)); m.group.rotation.y = (m.def.type === 'plaza' || m.def.type === 'colon') ? 0 : m.ang; scene.add(m.group); m.ghost.visible = false; popping.push({obj:m.group, t:now, slow:true}); }
     else { scene.remove(m.group); m.group = null; m.ghost.visible = !m.site; }
   });
   const key = eraIndex() + ':' + (curEra() >= 2) + ':' + STREETS.map(st => S.street[st.id].join('')).join('|');
@@ -1830,6 +1929,8 @@ cvs.addEventListener('pointerdown', e => {
   if (close && mgs.length) { const hm = pick(e.clientX, e.clientY, mgs); if (hm) { let o = hm.object; while (o && !mgs.includes(o)) o = o.parent; const m = monuments.find(x => x.group === o); if (m) start.mon = m.key; } }
   if (close && S.morro && !start.mon && pick(e.clientX, e.clientY, [morro])) start.mon = 'morro';
   if (!start.mon && mataderoGroup.visible && pick(e.clientX, e.clientY, [mataderoGroup])) start.mon = 'x:matadero';
+  if (!start.mon && palomas.g.visible && pick(e.clientX, e.clientY, [palomas.g])) start.mon = 'x:palomas';
+  if (!start.mon && rogativa.g.visible && pick(e.clientX, e.clientY, [rogativa.g])) start.mon = 'x:rogativa';
   if (close && S.finaleSeen) { const g = pick(e.clientX, e.clientY, [island]); if (g) { const plan = [g.point.x+OX, g.point.z+OZ]; if (inPoly(plan, LAWN)) start.lawn = true; } }
   mode = 'orbit';
 });
@@ -2022,6 +2123,7 @@ function findTreat(t, quiet){
 function updateTreatFx(now){ for (let i = treatFx.length - 1; i >= 0; i--) { const f = treatFx[i], k = (now - f.t0)/1000;
   if (k > 5) { scene.remove(f.g); treatFx.splice(i, 1); continue; }
   f.g.position.y = f.base.y + Math.min(1, k)*12 + Math.sin(k*3)*1.2; f.g.rotation.y = k*2.2; f.g.scale.setScalar(2.4*Math.min(1, k*3)*(k > 4.4 ? Math.max(0, (5 - k)/0.6) : 1)); } }
+['rogativa', 'palomas'].forEach(k => { const t = PLACES_TXT[k]; INFO['x:' + k] = {year:t.year, where:'', color:'#7A8B6F', text:t.text, fact:t.fact, plain:t}; LABELS['x:' + k] = t.name; });
 INFO['x:matadero'] = {year:MATADERO_TXT.year, where:'La Perla', color:'#B9573F', text:MATADERO_TXT.text, fact:MATADERO_TXT.fact, plain:MATADERO_TXT}; LABELS['x:matadero'] = MATADERO_TXT.name;
 TECHS.forEach(t => { INFO['k:' + t.id] = {year:t.year, where:'', color:t.color, text:t.text, fact:t.fact, tech:t}; LABELS['k:' + t.id] = t.name; });
 const techCount = () => TECHS.filter(t => S.techs && S.techs[t.id]).length;
@@ -2167,7 +2269,7 @@ function loadCommons(){
   return photoReq;
 }
 let closeCurrentPostal = null;
-function placeOf(key){ if (key === 'x:matadero') return PERLA.matadero; if (key.startsWith('k:')) { const t = INFO[key].tech; return t.place ? PL([t.place])[0] : null; } if (key.startsWith('t:')) return treatPlace(INFO[key].treat); return key === 'morro' ? MORRO_SITE : (monuments.find(m => m.key === key) || {}).at; }
+function placeOf(key){ if (key === 'x:matadero') return PERLA.matadero; if (key === 'x:rogativa') return SQUARES.rogativaStatue; if (key === 'x:palomas') return SQUARES.palomas[5]; if (key.startsWith('k:')) { const t = INFO[key].tech; return t.place ? PL([t.place])[0] : null; } if (key.startsWith('t:')) return treatPlace(INFO[key].treat); return key === 'morro' ? MORRO_SITE : (monuments.find(m => m.key === key) || {}).at; }
 function showPostal(key, amount){
   const info = INFO[key]; if (!info) return;
   if (closeCurrentPostal) closeCurrentPostal(true);
@@ -2382,7 +2484,7 @@ let cine = null;
 // so it never passes through a house, and it turns its head to take in the Catedral and, at the end, the
 // Capilla del Cristo.
 const CINE_ROUTE = (() => {
-  const pts = [[591, 258.3], [596.2, 275.8], [615.1, 355.7], [624.9, 402.6]], out = [pts[0]], r = 4;
+  const pts = [[591, 258.3], [596.2, 275.8], [615.1, 355.7], [622.8, 392.5]], out = [pts[0]], r = 4;
   for (let i = 1; i < pts.length - 1; i++) { const a = pts[i-1], b = pts[i], c = pts[i+1], la = dist(a, b), lc = dist(b, c), ra = Math.min(r, la/2), rc = Math.min(r, lc/2);
     const p0 = [b[0] + (a[0]-b[0])*ra/la, b[1] + (a[1]-b[1])*ra/la], p2 = [b[0] + (c[0]-b[0])*rc/lc, b[1] + (c[1]-b[1])*rc/lc];
     for (let k = 0; k <= 6; k++) { const t = k/6, q = (1-t)*(1-t), w = 2*t*(1-t), e = t*t; out.push([q*p0[0] + w*b[0] + e*p2[0], q*p0[1] + w*b[1] + e*p2[1]]); } }
@@ -2392,7 +2494,7 @@ const CINE_ROUTE = (() => {
   const at = d => { d = Math.max(0, Math.min(len, d)); let i = 1; while (i < P3.length - 1 && cum[i] < d) i++; const a = P3[i-1], b = P3[i], t = (d - cum[i-1])/(cum[i] - cum[i-1] || 1); return a.clone().lerp(b, t); };
   const near = m => { let best = 0, bd = 1e9; for (let d = 0; d <= len; d += 2) { const p = at(d), q = W(...P(m[0], m[1]), 0), dd = Math.hypot(p.x - q.x, p.z - q.z); if (dd < bd) { bd = dd; best = d; } } return best; };
   // monuments to turn toward: where along the street, and how strongly
-  const turns = [{m:[625, 338], d:0, w:0.8, h:10}, {m:[615, 401], d:0, w:0.9, h:7}]; turns.forEach(t => { t.d = near(t.m); t.v = W(...P(t.m[0], t.m[1]), t.h); });
+  const turns = [{m:[625, 338], d:0, w:0.8, h:10}, {m:[624.6, 407.5], d:0, w:0.9, h:7}]; turns.forEach(t => { t.d = near(t.m); t.v = W(...P(t.m[0], t.m[1]), t.h); });
   turns[1].d = len - 10;   // the chapel is the last thing we see before rising
   const look = d => {   // back up the street (north), blended toward a monument as we pass it
     const p = at(d), back = at(Math.max(0, d - 2)).sub(at(Math.min(len, d + 2))); if (back.lengthSq() < 1e-6) back.set(0, 0, -1); back.y = 0; back.normalize();
@@ -2722,7 +2824,7 @@ function frame(now){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last)/1000); last = now;
   safe(() => settleTick(now)); safe(() => syncWorld(now)); safe(() => updatePeople(dt, now)); safe(() => updateCats(dt, now));
-  safe(() => updateRings(now)); safe(() => updateBricks(now)); safe(() => updateConcert(now)); safe(() => updateFleet(now)); safe(() => updateCelebrations(dt, now)); safe(() => updateRain(dt, now)); safe(() => updateTreatFx(now));
+  safe(() => updateRings(now)); safe(() => updateBricks(now)); safe(() => updateConcert(now)); safe(() => updateFleet(now)); safe(() => updateCelebrations(dt, now)); safe(() => updateRain(dt, now)); safe(() => { palomas.update(now); rogativa.update(now); }); safe(() => updateTreatFx(now));
   safe(() => { const t = concert ? concertSky() : dayT(), L = lightAt(t); applyLight(L); rainLight(); HAZE.update();
     const ph = phaseName(t); if (ph !== lastPhase) { clock.textContent = ph; lastPhase = ph; }
     sfx.ambient(L, t); });
