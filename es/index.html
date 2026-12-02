@@ -108,7 +108,11 @@ button.primary{background:var(--rosa);color:#fff}
 .ring .sw.hover,.ring .sw:hover{transform:translate(calc(var(--x) - 50%),calc(var(--y) - 50%)) scale(1.18)}
 .ring .sw.pop{animation:swpop .32s cubic-bezier(.3,1.6,.5,1)}
 @keyframes swpop{0%{transform:translate(calc(var(--x) - 50%),calc(var(--y) - 50%)) scale(.8)}100%{transform:translate(calc(var(--x) - 50%),calc(var(--y) - 50%)) scale(1)}}
-.ring.trim-first .sw.trim{box-shadow:0 0 0 2px #FFFFFF,0 0 0 5px rgba(246,199,106,.9)}
+.ring.trim-first .sw.trim,.ring.roof-first .sw.roof{box-shadow:0 0 0 2px #FFFFFF,0 0 0 5px rgba(246,199,106,.9)}
+.ring .sw.roof{width:38px;height:30px;border:none;border-radius:8px;background:var(--paper);display:flex;align-items:center;justify-content:center}   /* a little roof on a paper tile */
+.ring .sw.roof span{width:30px;height:20px;clip-path:polygon(50% 0,100% 70%,100% 100%,0 100%,0 70%);pointer-events:none}
+.ring .ring-lbl{position:absolute;left:0;top:0;transform:translate(-50%,calc(var(--y) - 50%));font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);background:var(--paper);padding:2px 8px;border-radius:999px;opacity:0;transition:opacity .2s .1s;pointer-events:none;white-space:nowrap}
+.ring.open .ring-lbl{opacity:.9}
 .ring .ring-close{width:30px;height:30px;border-radius:50%;background:var(--paper);color:var(--ink);border:none;font-size:18px;line-height:30px;box-shadow:0 2px 8px rgba(43,38,34,.3)}
 .ring .ring-tear{background:var(--paper);color:#8A3B2E;border:none;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 3px 10px rgba(43,38,34,.3)}
 .postal .flip{transition:transform .22s ease-in;transform-origin:50% 50%}
@@ -140,7 +144,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 73</span></div>
+  <div class="brand">Adoquín <span class="build">build 74</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -783,6 +787,7 @@ function build(l, quiet){
   [l.block.left, l.block.right].forEach(n => { if (n) touchBlock(blockById[n]); });
   award(`lot:${l.id}`, V.lot, l.x, l.y);
   if (!quiet) sfx.build();
+  if (!quiet && !S.paintTip && Object.values(S.built).filter(Boolean).length >= 4) { S.paintTip = 1; setTimeout(() => { toast('Pinta tus casas 🎨', 'Mantén el dedo sobre cualquier casa para escoger los colores de sus paredes, puertas y techo.'); paintCue(l); }, 1800); }
   save();
 }
 function tearDown(l){
@@ -955,7 +960,7 @@ const perlaGroups = (() => {
     const body = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), white, n);
     const roof = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), white, n);
     const d = new THREE.Object3D(), c = new THREE.Color();
-    const PAL = {shanty:['#7A6A58','#8C7B66','#6E6458','#9A8F80','#5E5A55','#83705A'], humble:['#D9CFB8','#C9C3B0','#B9C7CC','#D8C3A5','#C4B9A0','#CFC8BB'],
+    const PAL = {shanty:['#8A8C8E','#9C9A96','#76797C','#A8A6A1','#6C6E70','#8F918F'], humble:['#D9CFB8','#C9C3B0','#B9C7CC','#D8C3A5','#C4B9A0','#CFC8BB'],
       color:['#F06A8A','#3FC1C9','#F7C548','#F28C38','#A68BEA','#6CC56F','#4D96E8','#FF7B6B','#F5A3C7']}[style];
     pts.forEach(([p, a, r1, r2, r3], i) => { const v = W(p[0], p[1], 0);
       let w, h, dp, yaw = a;
@@ -963,7 +968,7 @@ const perlaGroups = (() => {
       else { w = 5 + r1*2; dp = 5 + r3*1.5; h = (style === 'color' ? (r2 < 0.38 ? 6.8 : 3.8) : (r2 < 0.2 ? 6.6 : 3.8)) + r1*0.6; }
       d.position.copy(v); d.rotation.set(0, yaw, 0); d.scale.set(w, h, dp); d.updateMatrix(); body.setMatrixAt(i, d.matrix); body.setColorAt(i, c.set(PAL[Math.floor(r3*PAL.length*0.999)]));
       if (style === 'shanty') { d.position.set(v.x, v.y + h, v.z); d.rotation.set((r1 - 0.5)*0.25, yaw, 0.14 + r3*0.12); d.scale.set(w*1.25, 0.18, dp*1.2);   // a lopsided zinc roof
-        roof.setColorAt(i, c.set(['#8E9499','#7D8489','#9A6B4F','#A07454'][Math.floor(r2*3.999)])); }
+        roof.setColorAt(i, c.set(['#8E9499','#7D8489','#A3A8AC','#6F7579'][Math.floor(r2*3.999)])); }
       else { d.position.set(v.x, v.y + h, v.z); d.rotation.set(0, yaw, 0); d.scale.set(w*1.06, 0.45, dp*1.06); roof.setColorAt(i, c.set(style === 'color' ? '#F3EEE2' : '#BDB6A8')); }   // flat concrete roof
       d.updateMatrix(); roof.setMatrixAt(i, d.matrix); });
     [body, roof].forEach(m => { m.castShadow = true; m.receiveShadow = true; g.add(m); }); g.visible = false; scene.add(g); return g; };
@@ -1325,14 +1330,6 @@ function updateGreenery(){
   tuftMesh.instanceMatrix.needsUpdate = trunkMesh.instanceMatrix.needsUpdate = crownMesh.instanceMatrix.needsUpdate = true;
 }
 
-// La Perla: colourful homes on the slope between the north wall and the sea
-function northOfWall(p){ const w = WALLS[0]; for (let i = 0; i < w.length-1; i++) { const a = w[i], b = w[i+1]; if ((p[0]-a[0])*(p[0]-b[0]) <= 0) { const t = (p[0]-a[0])/((b[0]-a[0]) || 1); return p[1] < a[1] + t*(b[1]-a[1]); } } return false; }
-{ const homes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), toon({color:'#FFFFFF'}), 60); let n = 0, seed = 3; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
-  const cols = ['#8F7BD1','#E07A5F','#5FA8A0','#E0B84E','#D9426E','#6FA5C9'];
-  for (let i = 0; i < 800 && n < 60; i++) { const p = P(560 + rnd()*280, 160 + rnd()*70); if (!inPoly(p, ISLAND) || polyDist(p, WALLS[0]) < 7 || polyDist(p, ISLAND.concat([ISLAND[0]])) < 6) continue; if (!northOfWall(p)) continue;
-    dummy.position.copy(W(p[0], p[1], 0)); dummy.rotation.set(0, rnd()*0.5, 0); dummy.scale.set(7 + rnd()*3, 5 + rnd()*4, 6 + rnd()*2); dummy.updateMatrix(); homes.setMatrixAt(n, dummy.matrix); homes.setColorAt(n, tmpColor.set(cols[n % cols.length])); n++; }
-  homes.count = n; homes.castShadow = true; if (homes.instanceColor) homes.instanceColor.needsUpdate = true; scene.add(homes); }
-
 // The guide arrow
 const hintArrow = new THREE.Group();
 { const c = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5, 4), mat('#D9426E')); c.rotation.x = Math.PI; c.position.y = 2.5; hintArrow.add(c); hintArrow.add(rbox(3.2, 1.6, 2.2, '#4F6B85', 0, 6.4, 0, 0.4)); }
@@ -1343,12 +1340,15 @@ const SHUTTERS = ['#2F8C7A','#2F5D8A','#7A4E9A','#1E6B52','#B5523B'];
 // Player colors, tuned toward the historic zone's façades (the Instituto de Cultura Puertorriqueña has long regulated colors there).
 // Saved by id, so the hex values can be retuned later without breaking anyone's city.
 const WALL_SWATCHES = [{id:'coral', c:'#E8806A'}, {id:'cielo', c:'#86BEDC'}, {id:'canario', c:'#F3C94E'}, {id:'menta', c:'#9ED3B4'}, {id:'salmon', c:'#CF7350'}];
+const ROOF_SWATCHES = WALL_SWATCHES.concat([{id:'teja', c:'#B5502F'}]);   // the wall colours plus clay-tile terracotta
 const TRIM_SWATCHES = [{id:'verde', c:'#1F5A43'}, {id:'cobalto', c:'#2B4C9B'}, {id:'blanco', c:'#F7F4EC'}, {id:'vino', c:'#6E2A35'}, {id:'caoba', c:'#5C3B26'}];
 const RING_TXT = {walls:{coral:'Coral', cielo:'Azul cielo', canario:'Amarillo canario', menta:'Verde menta', salmon:'Terracota'},
   trims:{verde:'Verde oscuro', cobalto:'Cobalto', blanco:'Blanco', vino:'Vino', caoba:'Caoba'},
-  wall:'Paredes', trim:'Puertas y persianas', tear:'Derribar', close:'Cerrar'};
+  roofs:{coral:'Coral', cielo:'Azul cielo', canario:'Amarillo canario', menta:'Verde menta', salmon:'Salmón', teja:'Teja de terracota'},
+  wall:'Paredes', trim:'Puertas y persianas', roof:'Techo', tear:'Derribar', close:'Cerrar'};
 const swatchC = (list, id) => { const s = list.find(x => x.id === id); return s ? s.c : null; };
-const TRIM = m => { m.userData.trim = true; return m; };   // marks doors and shutters, so a hold on them opens the trim colors
+const TRIM = m => { m.userData.trim = true; return m; };
+const ROOF = m => { m.traverse(o => { o.userData.roof = true; }); return m; };   // marks roofs, so a hold on them opens the roof colors   // marks doors and shutters, so a hold on them opens the trim colors
 const FLOWERS = ['#E0487A','#F2C14E','#E86A3B','#C24BA6'];
 function cuteWindow(g, x, y, z, w, h, sh, flowers){
   g.add(rbox(w+0.9, h+0.9, 0.5, '#FFFFFF', x, y-0.45, z, 0.2));
@@ -1372,25 +1372,25 @@ function buildingModel(l, t){
 }
 function houseModel(lot, t, hv){
   const l = {id:lot.id, h:hv};
-  const home = (S.homes && S.homes[l.id]) || {}, wallC = swatchC(WALL_SWATCHES, home.wall), trimC = swatchC(TRIM_SWATCHES, home.trim);
+  const home = (S.homes && S.homes[l.id]) || {}, wallC = swatchC(WALL_SWATCHES, home.wall), trimC = swatchC(TRIM_SWATCHES, home.trim), roofC = swatchC(ROOF_SWATCHES, home.roof);
   const g = new THREE.Group(), sh = trimC || SHUTTERS[(l.h>>5) % SHUTTERS.length], fl = FLOWERS[(l.h>>7) % FLOWERS.length], door = trimC || '#6B4A33';
   if (t === 1) {
     const c = wallC || WOOD[l.h % WOOD.length];
     g.add(rbox(1.2, 0.8, 1.2, '#7A5638', -4.6, 0, -3.2, 0.2)); g.add(rbox(1.2, 0.8, 1.2, '#7A5638', 4.6, 0, -3.2, 0.2));
     g.add(rbox(10.5, 6.2, 8, c, 0, 0.6, 0, 0.6));
-    g.add(prism(12, 4.2, 9.6, '#B4BCC2', 0, 6.7, 0)); g.add(rbox(12.4, 0.5, 9.8, '#9AA3AA', 0, 6.5, 0, 0.2));
+    g.add(ROOF(prism(12, 4.2, 9.6, roofC || '#B4BCC2', 0, 6.7, 0))); g.add(ROOF(rbox(12.4, 0.5, 9.8, roofC ? '#' + new THREE.Color(roofC).multiplyScalar(0.85).getHexString() : '#9AA3AA', 0, 6.5, 0, 0.2)));
     g.add(TRIM(rbox(2.4, 4.2, 0.6, door, -2.5, 0.6, 4.1, 0.35))); g.add(rbox(3.4, 0.6, 1.6, '#C9B08A', -2.5, 0, 4.8, 0.2));
     cuteWindow(g, 2.4, 3.2, 4.0, 2.2, 2, sh); potPlant(g, 5.6, 4.6);
   } else if (t === 2) {
     const c = wallC || MASON[l.h % MASON.length];
     g.add(rbox(13, 8, 10, c, 0, 0, 0, 0.9)); g.add(rbox(13.8, 0.9, 10.8, '#FFFFFF', 0, 7.8, 0, 0.35));
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(10.4, 5, 4), mat('#D0683F')); roof.rotation.y = Math.PI/4; roof.scale.set(1, 1, 0.8); roof.position.y = 11.2; g.add(roof);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(10.4, 5, 4), mat(roofC || '#D0683F')); roof.rotation.y = Math.PI/4; roof.scale.set(1, 1, 0.8); roof.position.y = 11.2; g.add(ROOF(roof));
     g.add(TRIM(rbox(2.8, 5.2, 0.6, door, 0, 0, 5.1, 0.9))); g.add(rbox(3.6, 0.5, 0.7, '#FFFFFF', 0, 5.2, 5.1, 0.2));
     cuteWindow(g, -4, 3.4, 5.0, 2.2, 2.6, sh, fl); cuteWindow(g, 4, 3.4, 5.0, 2.2, 2.6, sh, fl); potPlant(g, -6.8, 6); potPlant(g, 6.8, 6);
   } else if (t === 3) {
     const c = wallC || MASON[(l.h>>3) % MASON.length];
     g.add(rbox(13, 15, 10, c, 0, 0, 0, 0.9));
-    g.add(rbox(14, 1, 11, '#FFFFFF', 0, 14.6, 0, 0.4)); g.add(rbox(13.2, 1.4, 10.2, c, 0, 15.6, 0, 0.5)); g.add(rbox(13.6, 0.5, 10.6, '#FFFFFF', 0, 17, 0, 0.2));
+    g.add(rbox(14, 1, 11, '#FFFFFF', 0, 14.6, 0, 0.4)); g.add(rbox(13.2, 1.4, 10.2, c, 0, 15.6, 0, 0.5)); g.add(rbox(13.6, 0.5, 10.6, '#FFFFFF', 0, 17, 0, 0.2)); g.add(ROOF(rbox(12.2, 0.4, 9.2, roofC || '#E9E3D6', 0, 17.3, 0, 0.15)));   // the azotea
     g.add(rbox(13.6, 0.6, 2.8, '#FFFFFF', 0, 7.4, 6, 0.25));
     g.add(rbox(13.6, 0.35, 0.35, '#1E1E1E', 0, 9.6, 7.3, 0.1)); for (let i = 0; i < 9; i++) g.add(box(0.22, 2.2, 0.22, '#1E1E1E', -6.4 + i*1.6, 7.9, 7.3));
     for (let i = 0; i < 4; i++) g.add(ball(0.7, FLOWERS[(i + l.h) % FLOWERS.length], -5 + i*3.3, 8.6, 6.2, 6));
@@ -1398,10 +1398,10 @@ function houseModel(lot, t, hv){
     cuteWindow(g, -4.2, 9.3, 5.0, 2.1, 3.2, sh); cuteWindow(g, 0, 9.3, 5.0, 2.1, 3.2, sh); cuteWindow(g, 4.2, 9.3, 5.0, 2.1, 3.2, sh);
   } else {
     const pc = wallC || '#EDA88C'; g.add(rbox(19, 19, 13, pc, 0, 0, 0, 1.1));
-    g.add(rbox(20.2, 1.4, 14.2, '#FFFFFF', 0, 18.6, 0, 0.5)); g.add(rbox(19.4, 2.2, 13.4, pc, 0, 20, 0, 0.6));
+    g.add(rbox(20.2, 1.4, 14.2, '#FFFFFF', 0, 18.6, 0, 0.5)); g.add(rbox(19.4, 2.2, 13.4, pc, 0, 20, 0, 0.6)); g.add(ROOF(rbox(18.4, 0.4, 12.4, roofC || '#E9E3D6', 0, 22.0, 0, 0.15)));
     for (let i = 0; i < 9; i++) g.add(rbox(0.7, 1.6, 0.7, '#FFFFFF', -8.8 + i*2.2, 22.2, 6.3, 0.2));
     g.add(rbox(19.6, 0.5, 0.9, '#FFFFFF', 0, 23.8, 6.3, 0.2));
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(3.2, 14, 8, 0, Math.PI*2, 0, Math.PI/2), mat('#FFFFFF')); dome.position.set(5.5, 22.2, -2); g.add(dome); g.add(ball(0.5, '#C9A14A', 5.5, 25.8, -2, 6));
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(3.2, 14, 8, 0, Math.PI*2, 0, Math.PI/2), mat(roofC || '#FFFFFF')); dome.position.set(5.5, 22.2, -2); g.add(ROOF(dome)); g.add(ball(0.5, '#C9A14A', 5.5, 25.8, -2, 6));
     g.add(rbox(19.6, 0.7, 3, '#FFFFFF', 0, 7.2, 7.6, 0.3)); for (let i = 0; i < 12; i++) g.add(rbox(0.6, 1.8, 0.6, '#FFFFFF', -9 + i*1.64, 7.9, 8.6, 0.25)); g.add(rbox(19.6, 0.5, 0.9, '#FFFFFF', 0, 9.6, 8.6, 0.2));
     for (let i = 0; i < 4; i++) { const x = -7.1 + i*4.7; g.add(rbox(3.6, 5.6, 0.6, '#FFFFFF', x, 0, 6.6, 1.2)); g.add(TRIM(rbox(2.6, 4.8, 0.7, trimC || '#3A2F2A', x, 0, 6.7, 1.0))); }
     for (let i = 0; i < 4; i++) { const x = -7.1 + i*4.7; cuteWindow(g, x, 10.6, 6.5, 2, 3.2, sh); cuteWindow(g, x, 15.4, 6.5, 2, 2.4, sh); }
@@ -1790,9 +1790,9 @@ const popping = [];
 const TARGET_H = [1, 1, 1.1, 1.8, 2.4];
 let hovered = null, touching = false, greenKey = '', shownMorro = -1;
 let pdtShown = -1;
-function syncPdt(now){ const e = eraIndex(), ch = curEra(), key = e*10 + Math.min(ch, 2); if (key === pdtShown) return; const first = pdtShown === -1; pdtShown = key;
+function syncPdt(now){ const e = eraIndex(), ch = curEra(), perla = ch >= 2 || STREETS.filter(streetPaved).length >= 2, key = e*10 + Math.min(ch, 2) + (perla ? 100 : 0); if (key === pdtShown) return; const first = pdtShown === -1; pdtShown = key;
   bohioGroup.visible = e < 1 && ch <= 1;   // bohíos in the first chapter
-  { const want = ch < 2 ? null : e === 0 ? 'shanty' : e < 3 ? 'humble' : 'color';   // La Perla: shacks, then humble casitas, then colour
+  { const want = !perla ? null : e === 0 ? 'shanty' : e < 3 ? 'humble' : 'color';   // La Perla: grey huts once a couple of streets are done, then humble casitas, then colour
     ['shanty', 'humble', 'color'].forEach(k => { const on = k === want; if (on !== perlaGroups[k].visible) { perlaGroups[k].visible = on; if (on && !first) popping.push({obj:perlaGroups[k], t:now, slow:true}); } });
     const mo = ch >= 2; if (mo !== mataderoGroup.visible) { mataderoGroup.visible = mo; if (mo && !first) popping.push({obj:mataderoGroup, t:now, slow:true}); } }
   const sh = e < 1 && ch >= 2; if (sh !== shantyGroup.visible) { shantyGroup.visible = sh; if (sh && !first) popping.push({obj:shantyGroup, t:now, slow:true}); }   // 1800s arrabales
@@ -2611,7 +2611,8 @@ const ringBack = document.createElement('div'); ringBack.className = 'ring-back'
 document.body.appendChild(ringBack); document.body.appendChild(ringEl);
 ringBack.addEventListener('pointerdown', e => { e.preventDefault(); closeRing(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ringState) closeRing(); });
-function trimAt(l, x, y){ if (!l.group) return false; const h = pick(x, y, [l.group]); return !!(h && h.object.userData.trim); }
+function paintCue(l){ WALL_SWATCHES.forEach((s, i) => setTimeout(() => ringPop(l.x, l.y, 8 + i*2.5, s.c), i*200)); }   // a ripple of paint colours round the house
+function trimAt(l, x, y){ if (!l.group) return false; const h = pick(x, y, [l.group]); return h ? (h.object.userData.trim ? 'trim' : h.object.userData.roof ? 'roof' : false) : false; }
 function homeOf(l){ return S.homes[l.id] || (S.homes[l.id] = {}); }
 function openRing(l, x, y, trimFirst, dragging){
   closeRing(true); sfx.pick(-1); try { navigator.vibrate && navigator.vibrate(8); } catch(e){}
@@ -2623,11 +2624,14 @@ function openRing(l, x, y, trimFirst, dragging){
     b.style.background = s.c; b.dataset.kind = 'wall'; b.dataset.id = s.id; });
   TRIM_SWATCHES.forEach((s, i) => { const a = -Math.PI/2 + Math.PI/5 + i*Math.PI*2/5, b = add('sw trim', `${RING_TXT.trim}: ${RING_TXT.trims[s.id]}`, Math.cos(a)*R2, Math.sin(a)*R2, 60 + i*25, home.trim === s.id);
     b.style.background = s.c; b.dataset.kind = 'trim'; b.dataset.id = s.id; });
+  ROOF_SWATCHES.forEach((s, i) => { const b = add('sw roof', `${RING_TXT.roof}: ${RING_TXT.roofs[s.id]}`, (i - (ROOF_SWATCHES.length - 1)/2)*40, -(R1 + 50), 110 + i*25, home.roof === s.id);
+    const sp = document.createElement('span'); sp.style.background = s.c; b.appendChild(sp); b.dataset.kind = 'roof'; b.dataset.id = s.id; });
+  { const lb = document.createElement('div'); lb.className = 'ring-lbl'; lb.textContent = RING_TXT.roof; lb.style.setProperty('--y', -(R1 + 80) + 'px'); ringEl.appendChild(lb); }
   const c = add('ring-close', RING_TXT.close, 0, 0, 0, false); c.textContent = '×'; c.dataset.kind = 'close';
   const t = add('ring-tear', RING_TXT.tear, 0, R1 + 52, 120, false); t.textContent = RING_TXT.tear; t.dataset.kind = 'tear';
-  ringEl.classList.toggle('trim-first', !!trimFirst);
+  ringEl.classList.toggle('trim-first', trimFirst === 'trim'); ringEl.classList.toggle('roof-first', trimFirst === 'roof');
   // keep the whole ring on screen
-  const m = R1 + 30, cx = Math.max(m + 8, Math.min(innerWidth - m - 8, x)), cy = Math.max(m + 70, Math.min(innerHeight - m - 70, y));
+  const m = R1 + 30, cx = Math.max(m + 8, Math.min(innerWidth - m - 8, x)), cy = Math.max(m + 100, Math.min(innerHeight - m - 70, y));
   ringEl.style.left = cx + 'px'; ringEl.style.top = cy + 'px';
   ringState = {l, dragging, hover:null, moved:false, x, y};
   ringEl.hidden = false; ringBack.hidden = false; void ringEl.offsetWidth; ringEl.classList.add('open');
@@ -2642,7 +2646,7 @@ function ringChoose(b){
   h[k] = b.dataset.id; save();
   ringEl.querySelectorAll('.sw.' + k).forEach(x => x.classList.toggle('on', x === b));
   b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
-  repaintHome(l); sfx.pick(k === 'wall' ? WALL_SWATCHES.findIndex(s => s.id === b.dataset.id) : 5 + TRIM_SWATCHES.findIndex(s => s.id === b.dataset.id));
+  repaintHome(l); sfx.pick(k === 'wall' ? WALL_SWATCHES.findIndex(s => s.id === b.dataset.id) : k === 'roof' ? 10 + ROOF_SWATCHES.findIndex(s => s.id === b.dataset.id) : 5 + TRIM_SWATCHES.findIndex(s => s.id === b.dataset.id));
 }
 function repaintHome(l){
   if (!l.group || !l.shown) return;
@@ -2844,4 +2848,3 @@ updateHud(); lastEra = eraIndex(); updateAlbum();
 requestAnimationFrame(frame);
 })();
 </script>
-</body></html>
