@@ -144,7 +144,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 74</span></div>
+  <div class="brand">Adoquín <span class="build">build 75</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -1258,7 +1258,9 @@ morroParts[1].add(extrude(MORRO_TOP, 7, '#7E7462', 14)); morroParts[1].add(flat(
   const cap = new THREE.Mesh(new THREE.ConeGeometry(4.2, 3.5, 4), mat('#4A443B')); cap.position.set(at.x, 44.3, at.z); cap.rotation.y = Math.PI/4; morroParts[2].add(cap); }
 MORRO.forEach(p => { const g = garita(1.3); g.position.set(p[0]-OX, 14, p[1]-OZ); morroParts[3].add(g); });
 const suggestMat = new THREE.MeshBasicMaterial({color:'#FFF4B8', transparent:true, opacity:0.3, depthWrite:false});
-const morroGhost = flat(MORRO, null, TERRAIN.morro + 0.25, suggestMat); scene.add(morroGhost);
+// El Morro's outline only shows once it's the next thing to build, in a sandy tone (a pale one read as a hole in the ground)
+const morroGhostMat = new THREE.MeshBasicMaterial({color:'#D9B77A', transparent:true, opacity:0.35, depthWrite:false});
+const morroGhost = flat(MORRO, null, TERRAIN.morro + 0.25, morroGhostMat); morroGhost.visible = false; scene.add(morroGhost);
 const morroTarget = new THREE.Mesh(new THREE.CylinderGeometry(60, 60, 50, 12), new THREE.MeshBasicMaterial({visible:false}));
 morroTarget.position.copy(W(...MORRO_SITE, 25)); morroTarget.userData = {kind:'morro'}; scene.add(morroTarget);
 
@@ -1803,6 +1805,7 @@ function syncWorld(now){
   syncPdt(now);
   const pulse = 0.5 + 0.5*Math.sin(now/450);
   const firstSteps = !STREETS.some(st => S.street[st.id].some(v => v >= 1));
+  morroGhost.visible = S.morroStage === 0 && gateOpen() && Object.keys(S.monuments).length >= 1; morroGhostMat.opacity = 0.25 + 0.2*pulse;
   suggestMat.opacity = touching ? 0.62 + 0.18*pulse : (firstSteps ? 0.32 + 0.2*pulse : 0.14 + 0.08*pulse);
   STREETS.forEach(st => st.stretch.forEach((m, i) => { const v = S.street[st.id][i];
     const want = v === 2 ? pavedMat : v === 1 ? (m === hovered ? dirtHover : dirtMat) : (m === hovered ? suggestHover : suggestMat);
@@ -1825,7 +1828,7 @@ function syncWorld(now){
   // El Morro stages
   if (S.morroStage !== shownMorro) {
     morroParts.forEach((p, i) => { const on = i < S.morroStage; if (on && !p.visible && shownMorro >= 0) popping.push({obj:p, t:now, slow:true}); p.visible = on; });
-    morroGhost.visible = S.morroStage === 0; shownMorro = S.morroStage;
+    shownMorro = S.morroStage;
   }
   const gk = STREETS.map(st => S.street[st.id].join('')).join('|') + lots.map(l => S.built[l.id] ? 1 : 0).join('') + Object.keys(S.monuments).length + Object.keys(S.plazas).length + S.morroStage;
   if (gk !== greenKey) { greenKey = gk; updateGreenery(); }
