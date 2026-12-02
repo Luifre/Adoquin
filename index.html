@@ -140,7 +140,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 72</span></div>
+  <div class="brand">Adoquín <span class="build">build 73</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -379,7 +379,7 @@ const REGION_LABELS = [
 ];
 
 const ERAS = [
-  {name:'Siglo XIX', at:0, people:['#F3EEE2','#E6DCC6','#C9B79C','#2B2622'], cars:null},
+  {name:'Siglo XIX', at:0, people:['#F3EEE2','#C9B79C','#2B2622','#8C3B2E','#3E5C76','#6B7F4A','#E6DCC6'], cars:null},
   {name:'Años 30', at:0.2, people:['#F3EEE2','#2B2622','#8A7D6B','#C9A14A'], cars:['#1E1E1E','#3A2A22']},
   {name:'Años 60', at:0.45, people:['#D9426E','#F6C76A','#5FA8A0','#F3EEE2','#4F6B85'], cars:['#D9426E','#5FA8A0','#F1E6C8','#E8A58A']},
   {name:'Hoy', at:0.7, people:['#D9426E','#4F6B85','#2B2622','#F6C76A','#A9D8C0','#F3EEE2'], cars:['#F3F1EC','#9AA1A6','#1E1E1E','#C8623F']}
@@ -837,6 +837,11 @@ function grow(poly, k){ const c = poly.reduce((a,p)=>[a[0]+p[0]/poly.length, a[1
 // Surface heights: the street (dirt or adoquines) is a 10-wide ribbon at +1.1, the sidewalk 18 wide at +0.45.
 // Anything standing on a street adds this, or it sinks into the paving.
 const surfY = side => Math.abs(side) < 5 ? 1.1 : Math.abs(side) < 9 ? 0.45 : 0;
+// Height to add (on top of W's own ground) so something standing at `side` from a street's centreline sits exactly on
+// the paving. The street ribbon runs straight from one edge to the other, so on a slope its surface can be well above
+// the ground under a walker; this follows the ribbon itself instead of the ground.
+function onStreet(q, side){ const half = Math.abs(side) < 5 ? 5 : 9, a = ground(q.x + q.nx*half, q.y + q.ny*half), b = ground(q.x - q.nx*half, q.y - q.ny*half);
+  return b + (a - b)*(side + half)/(2*half) - ground(q.x + q.nx*side, q.y + q.ny*side) + surfY(side); }
 function ribbon(pts, width, y){
   const dense = []; pts.forEach((p, i) => { if (i) { const a = pts[i-1], n = Math.ceil(dist(a, p)/6); for (let k = 1; k < n; k++) dense.push([a[0] + (p[0]-a[0])*k/n, a[1] + (p[1]-a[1])*k/n]); } dense.push(p); }); pts = dense;
   const pos = [], idx = [];
@@ -1528,9 +1533,13 @@ let doorT0 = null;
 
 // People, cars, lamps (instanced)
 const MAXP = 220;
-const peopleMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 2.6, 1.1).translate(0, 1.3, 0), new THREE.MeshLambertMaterial({color:'#FFFFFF'}), MAXP);
+const peopleMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.72, 0.5, 1.9, 6).translate(0, 1.9, 0), new THREE.MeshLambertMaterial({color:'#FFFFFF'}), MAXP);
+peopleMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXP*3).fill(1), 3);   // colours exist from the start, so the shader always uses them
+const legsMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.75, 0.95, 0.5).translate(0, 0.48, 0), mat('#3A3330'), MAXP); legsMesh.count = 0; scene.add(legsMesh);
 peopleMesh.castShadow = true; peopleMesh.count = 0; scene.add(peopleMesh);
-const headMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.55, 6, 4).translate(0, 3.1, 0), mat('#6B4E3A'), MAXP); headMesh.count = 0; scene.add(headMesh);
+const headMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.42, 8, 6).translate(0, 3.25, 0), new THREE.MeshLambertMaterial({color:'#FFFFFF'}), MAXP); headMesh.count = 0; scene.add(headMesh);
+headMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXP*3).fill(1), 3);
+const SKIN = ['#8D5E3C', '#C68B59', '#E0AC7E', '#6B4E3A', '#A8744F', '#F0C8A0'];
 const MAXC = 80;
 const carMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(5.6, 2, 2.8).translate(0, 1, 0), new THREE.MeshLambertMaterial({color:'#FFFFFF'}), MAXC); carMesh.castShadow = true; carMesh.count = 0; scene.add(carMesh);
 const MAXL = 120;
@@ -1548,8 +1557,8 @@ function rebuildDressing(){
   const gp = glowGeo.attributes.position.array;
   STREETS.forEach(st => { const seg = st.L/st.taps; S.street[st.id].forEach((v, i) => {
     if (v < 2) return;
-    if (i % 2 === 0 && p < MAXL && curEra() >= 2) { /* street lamps arrive with the 1800s */ const q = pointAt(st.pts, (i+0.5)*seg); const vv = W(q.x + q.nx*6.2, q.y + q.ny*6.2, surfY(6.2)); dummy.position.copy(vv); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); postMesh.setMatrixAt(p, dummy.matrix); bulbMesh.setMatrixAt(p, dummy.matrix); gp[p*3] = vv.x; gp[p*3+1] = 6.8; gp[p*3+2] = vv.z; p++; }
-    if (era.cars && hash(st.id+i) % 3 === 0 && c < MAXC) { const q = pointAt(st.pts, (i+0.3)*seg); dummy.position.copy(W(q.x - q.nx*3, q.y - q.ny*3, surfY(3) + 0.05)); dummy.rotation.set(0, -Math.atan2(q.dy, q.dx), 0); dummy.scale.set(1,1,1); dummy.updateMatrix(); carMesh.setMatrixAt(c, dummy.matrix); carMesh.setColorAt(c, tmpColor.set(era.cars[hash(st.id+'c'+i) % era.cars.length])); c++; }
+    if (i % 2 === 0 && p < MAXL && curEra() >= 2) { /* street lamps arrive with the 1800s */ const q = pointAt(st.pts, (i+0.5)*seg); const vv = W(q.x + q.nx*6.2, q.y + q.ny*6.2, onStreet(q, 6.2)); dummy.position.copy(vv); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); postMesh.setMatrixAt(p, dummy.matrix); bulbMesh.setMatrixAt(p, dummy.matrix); gp[p*3] = vv.x; gp[p*3+1] = 6.8; gp[p*3+2] = vv.z; p++; }
+    if (era.cars && hash(st.id+i) % 3 === 0 && c < MAXC) { const q = pointAt(st.pts, (i+0.3)*seg); dummy.position.copy(W(q.x - q.nx*3, q.y - q.ny*3, onStreet(q, -3) + 0.05)); dummy.rotation.set(0, -Math.atan2(q.dy, q.dx), 0); dummy.scale.set(1,1,1); dummy.updateMatrix(); carMesh.setMatrixAt(c, dummy.matrix); carMesh.setColorAt(c, tmpColor.set(era.cars[hash(st.id+'c'+i) % era.cars.length])); c++; }
   }); });
   carMesh.count = c; carMesh.instanceMatrix.needsUpdate = true; if (carMesh.instanceColor) carMesh.instanceColor.needsUpdate = true;
   postMesh.count = bulbMesh.count = p; postMesh.instanceMatrix.needsUpdate = true; bulbMesh.instanceMatrix.needsUpdate = true;
@@ -1579,12 +1588,12 @@ function updatePeople(dt, now){
     p.s += p.v*dt; if (p.s < p.lo) { p.s = p.lo; p.v = -p.v; } if (p.s > p.hi) { p.s = p.hi; p.v = -p.v; }
     if (Math.random() < dt*0.02) { const np = spawnPerson(); if (np) { people[i] = np; p = np; } }
     const q = pointAt(p.st.pts, p.s), dir = Math.sign(p.v);
-    dummy.position.copy(W(q.x + q.nx*p.side, q.y + q.ny*p.side, surfY(p.side) + 0.05 + Math.abs(Math.sin(now/160 + p.ph))*0.25));
+    dummy.position.copy(W(q.x + q.nx*p.side, q.y + q.ny*p.side, onStreet(q, p.side) + 0.05 + Math.abs(Math.sin(now/160 + p.ph))*0.25));
     dummy.rotation.set(0, Math.atan2(q.dx*dir, q.dy*dir), 0); dummy.scale.set(1,1,1); dummy.updateMatrix();
-    peopleMesh.setMatrixAt(i, dummy.matrix); headMesh.setMatrixAt(i, dummy.matrix); peopleMesh.setColorAt(i, tmpColor.set(p.c));
+    peopleMesh.setMatrixAt(i, dummy.matrix); headMesh.setMatrixAt(i, dummy.matrix); legsMesh.setMatrixAt(i, dummy.matrix); peopleMesh.setColorAt(i, tmpColor.set(p.c)); headMesh.setColorAt(i, tmpColor.set(SKIN[Math.floor(p.ph*SKIN.length/6.3)]));
   }
-  peopleMesh.count = headMesh.count = people.length;
-  peopleMesh.instanceMatrix.needsUpdate = true; headMesh.instanceMatrix.needsUpdate = true; if (peopleMesh.instanceColor) peopleMesh.instanceColor.needsUpdate = true;
+  peopleMesh.count = headMesh.count = legsMesh.count = people.length;
+  peopleMesh.instanceMatrix.needsUpdate = true; headMesh.instanceMatrix.needsUpdate = true; legsMesh.instanceMatrix.needsUpdate = true; peopleMesh.instanceColor.needsUpdate = true; headMesh.instanceColor.needsUpdate = true;
 }
 
 // ============ CATS: the gatos of Old San Juan — six coats, four poses ============
@@ -1694,7 +1703,7 @@ function updateCats(dt, now){
       if (Math.random() < dt*0.01) { const n = spawnCat(c); if (n) { cats[i] = n; c = n; } } }
     const q = pointAt(c.st.pts, c.s), dir = Math.sign(c.v), sitting = c.sit > 0, walk = sitting ? 0 : Math.abs(Math.sin(now/110 + c.ph))*0.12;
     const geo = CAT_GEO[c.coat][sitting ? 'sit' : 'walk']; if (c.mesh.geometry !== geo) c.mesh.geometry = geo;
-    c.mesh.position.copy(W(q.x + q.nx*c.side, q.y + q.ny*c.side, surfY(c.side) + walk));
+    c.mesh.position.copy(W(q.x + q.nx*c.side, q.y + q.ny*c.side, onStreet(q, c.side) + walk));
     c.mesh.rotation.set(0, Math.atan2(q.dx*dir, q.dy*dir) + (sitting ? 0.9 : 0), 0); c.mesh.visible = true;
   }
   if (now - houseCatsAt > 1200) { houseCatsAt = now; refreshHouseCats(); }
