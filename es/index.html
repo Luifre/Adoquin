@@ -66,11 +66,14 @@ button.primary{background:var(--rosa);color:#fff}
 .coach-txt small{display:block;font-size:15px;color:var(--ink-2);margin-top:4px}
 .coach-btn{margin-top:10px;font-size:16px;font-weight:700;padding:9px 18px;border-radius:999px;background:var(--adoquin);color:#FFFFFF;border:none}
 .coach-btn[hidden]{display:none}
+.coach-skip{display:block;margin:10px auto 0;font-size:14px;color:var(--ink-2);background:none;border:none;text-decoration:underline;text-underline-offset:3px;padding:6px 10px}
 .coach.done{border-color:#7BC47F}
 .hand{position:fixed;left:0;top:0;z-index:29;pointer-events:none;width:0;height:0}
 .hand svg{position:absolute;left:-23px;top:-4px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35));animation:tap 1.3s ease-in-out infinite;transform-origin:28px 10px}
 .hand .ripple{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;border:4px solid #FFFFFF;box-shadow:0 0 0 2px rgba(246,199,106,.8);animation:rip 1.3s ease-out infinite;opacity:0}
 .hand.edge svg{animation:nudge 1s ease-in-out infinite}
+.hand.big svg{width:96px;height:120px;left:-34px}
+.hand.big .ripple{border-width:6px;width:80px;height:80px;left:-40px;top:-40px}
 .hand.edge .ripple{display:none}
 @keyframes tap{0%,100%{transform:translate(10px,26px) rotate(-8deg)}45%{transform:translate(0,0) rotate(-8deg) scale(.94)}55%{transform:translate(0,0) rotate(-8deg) scale(.94)}}
 @keyframes rip{0%,40%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(1.5)}}
@@ -166,7 +169,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 76</span></div>
+  <div class="brand">Adoquín <span class="build">build 77</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -218,7 +221,7 @@ button.primary{background:var(--rosa);color:#fff}
   <div class="row"><button class="primary" id="helpOk">¡A construir!</button></div>
 </div>
 
-<div class="coach" id="coach" hidden><div class="coach-num" id="coachNum"></div><div class="coach-txt" id="coachTxt"></div><button class="coach-btn" id="coachBtn"></button></div>
+<div class="coach" id="coach" hidden><div class="coach-num" id="coachNum"></div><div class="coach-txt" id="coachTxt"></div><button class="coach-btn" id="coachBtn"></button><button class="coach-skip" id="coachSkip"></button></div>
 <div class="hand" id="hand" hidden aria-hidden="true"><span class="ripple"></span><svg viewBox="0 0 64 80" width="64" height="80"><path d="M22 6c0-3.3 2.7-6 6-6s6 2.7 6 6v26l3.2-1.6c3-1.5 6.6-.5 8.3 2.4l.5.9 2.6-1.2c3-1.4 6.6-.2 8.1 2.8l.4.8c2.9-.6 5.9 1 6.9 3.9.3.9.4 1.8.3 2.7L62 62c-1 9.9-9.4 17.5-19.4 17.5H35c-6 0-11.6-2.9-15.1-7.8L4.3 50.2c-2-2.8-1.5-6.7 1.1-8.9 2.7-2.2 6.6-2 9 .5L22 49.6V6z" fill="#FFFFFF" stroke="#2B2622" stroke-width="3" stroke-linejoin="round"/></svg></div>
 <div class="toasts" id="toasts"></div>
 
@@ -1281,6 +1284,9 @@ morroParts[1].add(extrude(MORRO_TOP, 7, '#7E7462', 14)); morroParts[1].add(flat(
   const cap = new THREE.Mesh(new THREE.ConeGeometry(4.2, 3.5, 4), mat('#4A443B')); cap.position.set(at.x, 44.3, at.z); cap.rotation.y = Math.PI/4; morroParts[2].add(cap); }
 MORRO.forEach(p => { const g = garita(1.3); g.position.set(p[0]-OX, 14, p[1]-OZ); morroParts[3].add(g); });
 const suggestMat = new THREE.MeshBasicMaterial({color:'#FFF4B8', transparent:true, opacity:0.3, depthWrite:false});
+// while the guide runs, the street it asks you to tap really glows: bright gold on grass, warm amber on dirt
+const coachMat = new THREE.MeshBasicMaterial({color:'#FFD23F', transparent:true, opacity:0.8, depthWrite:false});
+const coachDirt = new THREE.MeshBasicMaterial({color:'#E0A458'}), DIRT_A = new THREE.Color('#B98A5A'), DIRT_B = new THREE.Color('#F2B866');
 // El Morro's outline only shows once it's the next thing to build, in a sandy tone (a pale one read as a hole in the ground)
 const morroGhostMat = new THREE.MeshBasicMaterial({color:'#D9B77A', transparent:true, opacity:0.35, depthWrite:false});
 const morroGhost = flat(MORRO, null, TERRAIN.morro + 0.25, morroGhostMat); morroGhost.visible = false; scene.add(morroGhost);
@@ -1830,8 +1836,10 @@ function syncWorld(now){
   const firstSteps = !STREETS.some(st => S.street[st.id].some(v => v >= 1));
   morroGhost.visible = S.morroStage === 0 && gateOpen() && Object.keys(S.monuments).length >= 1; morroGhostMat.opacity = 0.25 + 0.2*pulse;
   suggestMat.opacity = touching ? 0.62 + 0.18*pulse : (firstSteps ? 0.32 + 0.2*pulse : 0.14 + 0.08*pulse);
+  const coached = coach && coach.k !== 'done' && coach.k !== 'wait' ? 'caleta' : null;
+  if (coached) { coachMat.opacity = 0.5 + 0.4*pulse; coachDirt.color.copy(DIRT_A).lerp(DIRT_B, pulse); }
   STREETS.forEach(st => st.stretch.forEach((m, i) => { const v = S.street[st.id][i];
-    const want = v === 2 ? pavedMat : v === 1 ? (m === hovered ? dirtHover : dirtMat) : (m === hovered ? suggestHover : suggestMat);
+    const want = st.id === coached && v < 2 && (coach.k !== 'pave' || v === 1) ? (v === 1 ? coachDirt : coachMat) : v === 2 ? pavedMat : v === 1 ? (m === hovered ? dirtHover : dirtMat) : (m === hovered ? suggestHover : suggestMat);
     if (m.material !== want) m.material = want; st.walk[i].visible = v === 2; m.visible = streetOpen(st); }));
   CONNECTORS.forEach((c, i) => { connMeshes[i].visible = gateOpen(); });   // the side lanes appear once the gate opens the city
   // the gate's doors swing open once the Caleta is complete
@@ -1979,7 +1987,7 @@ window.addEventListener('pointermove', e => {
   }
   if (!start || !activePointers.has(e.pointerId)) return;
   if (ringState && ringState.dragging) { ringHover(e.clientX, e.clientY); return; }
-  if (Math.hypot(e.clientX-start.x, e.clientY-start.y) > 8) { start.moved = true; clearTimeout(holdTimer); }
+  if (Math.hypot(e.clientX-start.x, e.clientY-start.y) > (mode === 'lot' ? 18 : 8)) { start.moved = true; clearTimeout(holdTimer); }   // a shaky finger on a lot still counts as a tap
   // a swipe advances each stretch it crosses by one step: grass to dirt, or dirt to adoquines
   if (mode === 'pave') { const vis = stretchMeshes.filter(m => m.visible), lx = start.px ?? start.x, ly = start.py ?? start.y, n = Math.max(1, Math.ceil(Math.hypot(e.clientX - lx, e.clientY - ly)/12));
     for (let k = 1; k <= n; k++) { const h = pick(lx + (e.clientX - lx)*k/n, ly + (e.clientY - ly)*k/n, vis); if (h) { const {st, i} = h.object.userData; if (!swiped.has(st.id + i)) { swiped.add(st.id + i); advanceStretch(st, i); } } }
@@ -2121,13 +2129,14 @@ const goalPause = () => { if (goalPaused || !goalVisible) return; goalPaused = t
 const goalResume = () => { if (!goalPaused || !goalVisible) return; goalPaused = false; goalStarted = performance.now(); goalLeft = Math.max(1500, goalLeft); goalTm = setTimeout(() => hideGoalCard(), goalLeft); goalTimer.style.animationPlayState = 'running'; };
 // ============ FIRST-TIME COACH: for the first street, a big instruction, a tapping hand on the spot, and the camera brought close ============
 const COACH_TXT = {
-  step:'Paso', of:'de', show:'Enséñame', ok:'¡Entendido!', go:'Enséñame dónde ›', hand:'Toca donde está la mano',
+  step:'Paso', of:'de', show:'Enséñame', ok:'¡Entendido!', skip:'Ya sé jugar, esconder esta guía', go:'Enséñame dónde ›', hand:'Toca donde está la mano',
   mow:'<b>Toca la línea que brilla</b> sobre la grama.<small>Así se abre un camino de tierra.</small>',
   pave:'<b>Toca otra vez el mismo camino de tierra.</b><small>Así se ponen las piedras, los adoquines.</small>',
   build:'<b>Toca el cuadrito verde</b> al lado del camino.<small>Ahí se levantan dos casitas.</small>',
   more:'<b>¡Sigue así!</b> Toca el próximo pedazo que brilla, o un cuadrito verde.<small>Termina esta calle y se abre la puerta de la ciudad.</small>',
+  wait:'<b>¡Muy bien!</b> La calle está terminada.<small>Ahora mira: se está levantando la puerta de la ciudad. Toma un momentito.</small>',
   done:'<b>¡Se abrió la puerta!</b><small>De ahora en adelante, la tarjeta de abajo te dice qué hacer. Tócala y la cámara te lleva.</small>'};
-const byId = id => document.getElementById(id), coachEl = byId('coach'), coachTxt = byId('coachTxt'), coachNum = byId('coachNum'), coachBtn = byId('coachBtn'), handEl = byId('hand');
+const byId = id => document.getElementById(id), coachEl = byId('coach'), coachTxt = byId('coachTxt'), coachNum = byId('coachNum'), coachBtn = byId('coachBtn'), coachSkip = byId('coachSkip'), handEl = byId('hand');
 let coach = null, coachKey = '', coachFlew = 0, coachIdle = 0, coachFinale = false;
 function coachStep(){
   if (S.coachDone || concert) return null;
@@ -2135,12 +2144,21 @@ function coachStep(){
   const caleta = STREETS.find(s => s.id === 'caleta'), any = f => STREETS.some(st => S.street[st.id].some(f));
   if (!any(v => v >= 1)) return {k:'mow', n:1, at:stretchPos(caleta, 1), h:1.5};
   if (!any(v => v === 2)) { const st = STREETS.find(s => S.street[s.id].some(v => v === 1)), i = S.street[st.id].findIndex(v => v === 1); return {k:'pave', n:2, at:stretchPos(st, i), h:1.5}; }
-  if (!lots.some(l => S.built[l.id])) { const l = lots.find(l => lotAvailable(l) && l.street.id === 'caleta') || lots.find(lotAvailable); return {k:'build', n:3, at:l ? [l.x, l.y] : null, h:2}; }
-  const g = streetGoal(caleta); return {k:'more', n:4, at:g.at, h:1.5};
+  const gate = monuments.find(m => m.key === 'm:caleta');
+  if (!lots.some(l => S.built[l.id])) { const l = lots.find(l => lotAvailable(l) && l.street.id === 'caleta') || lots.find(lotAvailable); if (l) return {k:'build', n:3, at:[l.x, l.y], h:2}; }
+  // the street is done: nothing left to tap while the gate goes up, so say so and look at it (this used to leave the guide stuck with nothing to show)
+  const g = streetGoal(caleta); if (streetComplete(caleta) || !g.at) return {k:'wait', n:4, at:gate.at, h:8, look:true};
+  return {k:'more', n:4, at:g.at, h:1.5};
 }
 function coachFly(c, ms){ if (!c || !c.at) return; const k = c.k === 'more' ? 1.6 : 1, t = W(c.at[0], c.at[1], 0).add(new THREE.Vector3(-4*k, 0, -14*k));   /* aim a little past the spot, so it sits below the instruction card */ flyTo(t.clone().add(new THREE.Vector3(30*k, 115*k, 95*k)), t, ms || 1400); coachFlew = performance.now(); }
 const coachOn = () => !!coach;
-coachBtn.addEventListener('click', () => { sfx.wake(); if (coach && coach.k === 'done') { S.coachDone = 1; save(); coachFinale = false; coach = null; coachEl.hidden = true; handEl.hidden = true; coachKey = ''; goalKey = ''; return; } coachFly(coach, 900); });
+function coachEnd(){ S.coachDone = 1; save(); coachFinale = false; coach = null; coachEl.hidden = true; handEl.hidden = true; coachKey = ''; goalKey = ''; }
+coachSkip.addEventListener('click', () => { sfx.wake(); coachEnd(); });
+coachBtn.addEventListener('click', () => { sfx.wake(); if (coach && coach.k === 'done') { S.coachDone = 1; save(); coachFinale = false; coach = null; coachEl.hidden = true; handEl.hidden = true; coachKey = ''; goalKey = ''; return; } coachShow(); });
+// 'Show me' always does something you can see, even when the camera is already there: a fresh swoop, a ring on the spot, a bigger hand
+function coachShow(){ const c = coach; if (!c || !c.at) return; const t = W(c.at[0], c.at[1], 0), far = t.clone().add(new THREE.Vector3(60, 260, 210));
+  flyTo(far, t, 450); setTimeout(() => coachFly(c, 1000), 470);
+  setTimeout(() => { ringPop(c.at[0], c.at[1], 14, '#F6C76A'); setTimeout(() => ringPop(c.at[0], c.at[1], 20, '#FFFFFF'), 300); handEl.classList.add('big'); setTimeout(() => handEl.classList.remove('big'), 2600); sfx.pick && sfx.pick(2); }, 1450); }
 function updateCoach(now){
   if (coach && coach.k !== 'done' && gateOpen()) coachFinale = true;   // the player was being coached when the gate opened
   const c = help.hidden ? coachStep() : null;
@@ -2150,14 +2168,14 @@ function updateCoach(now){
   if (c.k !== coachKey.split('|')[0]) {   // a new step: new words, and bring the camera close to the spot
     coachEl.hidden = false; coachEl.classList.toggle('done', c.k === 'done'); coachEl.style.animation = 'none'; void coachEl.offsetWidth; coachEl.style.animation = '';
     coachTxt.innerHTML = COACH_TXT[c.k]; coachNum.textContent = c.n ? `${COACH_TXT.step} ${c.n} ${COACH_TXT.of} 4` : '';
-    coachBtn.textContent = c.k === 'done' ? COACH_TXT.ok : COACH_TXT.show;
+    coachBtn.textContent = c.k === 'done' ? COACH_TXT.ok : COACH_TXT.show; coachBtn.hidden = c.k === 'wait'; coachSkip.textContent = COACH_TXT.skip; coachSkip.hidden = c.k === 'done';
     if (c.k === 'done') { sfx.tier && sfx.tier(4); handEl.hidden = true; }
     else coachFly(c, coachKey ? 1100 : 1600);
   }
   coachKey = c.k + '|' + key;
   const panel = !document.getElementById('devPanel').hidden || !albumEl.hidden;   // step aside while the album or test tools are open
   coachEl.hidden = panel;
-  if (panel || c.k === 'done' || !c.at) { handEl.hidden = true; return; }
+  if (panel || c.k === 'done' || c.look || !c.at) { handEl.hidden = true; return; }
   // the hand: on the spot when it's on screen, at the nearest edge pointing the way when it isn't
   const v = W(c.at[0], c.at[1], c.h).project(camera), r = renderer.domElement.getBoundingClientRect();
   let x = r.left + (v.x + 1)/2*r.width, y = r.top + (1 - v.y)/2*r.height; const behind = v.z > 1;
