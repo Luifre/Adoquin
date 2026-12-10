@@ -36,6 +36,8 @@ body{margin:0;background:#9FCDE0;color:var(--ink);font-family:var(--body);overfl
 .bar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#D9426E,#E8A58A,#F6C76A);border-radius:5px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
 .bar s{position:absolute;top:0;bottom:0;width:2px;background:rgba(43,38,34,.25);text-decoration:none}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* stop Android from enlarging the interface text on its own */
+.chips .ico{display:none;font-size:15px;line-height:1}
 .chip{background:var(--paper);border-radius:999px;padding:7px 12px;font-size:13px;box-shadow:0 2px 10px rgba(43,38,34,.18);white-space:nowrap}
 .chip strong{font-variant-numeric:tabular-nums}
 button{font-family:var(--body);font-size:13px;border:0;border-radius:999px;padding:8px 13px;background:var(--paper);color:var(--ink);box-shadow:0 2px 10px rgba(43,38,34,.18);cursor:pointer;min-height:36px}
@@ -156,9 +158,21 @@ button.primary{background:var(--rosa);color:#fff}
 .album button[disabled]{opacity:.55;cursor:default}
 .album button span{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .err{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:16px}
+@media (max-width:620px){
+  /* phones: one slim row of icon chips with their numbers, no labels, no clock, no build tag */
+  .hud{gap:6px;padding-top:calc(env(safe-area-inset-top,0px) + 6px)}
+  .brand .build{font-size:9px}
+  .chips{flex-wrap:nowrap;gap:6px;width:100%}
+  .chips > *{padding:5px 10px !important;font-size:13px !important;min-height:0 !important;display:flex;align-items:center;gap:5px;white-space:nowrap}
+  .chips .lbl, .chips .clock{display:none}
+  .chips .ico{display:inline}
+  #devBtn{margin-left:auto;opacity:.75}
+  .vida-row{font-size:12px}.vida-row span{white-space:nowrap}
+  .coach{padding:10px 14px}.coach-txt{font-size:17px}.coach-txt small{font-size:14px}.coach-btn{margin-top:8px;padding:8px 16px}.coach-skip{margin-top:6px;padding:4px 8px;font-size:13px}
+}
 @media (max-width:520px){
   .panel,.album{top:calc(env(safe-area-inset-top,0px) + 140px)}
-  .brand{font-size:21px;padding:7px 11px}.vida{flex-basis:160px}
+  .brand{font-size:18px;padding:7px 10px}.vida{flex-basis:160px;padding:6px 10px}
   .goal{right:calc(max(12px,env(safe-area-inset-right,0px)) + 62px);max-width:none}   /* clear of the zoom buttons */
   .card{max-width:none;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
 }
@@ -169,17 +183,17 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 84</span></div>
+  <div class="brand">Adoquín <span class="build">build 85</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
   </div>
   <div class="chips">
-    <div class="chip">Monuments <strong id="monNum">0/12</strong></div>
-    <button id="albumBtn" aria-expanded="false">Postales <strong id="postNum">0/15</strong></button>
-    <div class="chip" id="clock">Morning</div>
-    <button id="soundBtn" aria-pressed="true">Sound on</button>
-    <button id="devBtn" aria-expanded="false">Testing tools</button>
+    <div class="chip" title="Monuments"><span class="ico" aria-hidden="true">🏛️</span><span class="lbl">Monuments </span><strong id="monNum">0/12</strong></div>
+    <button id="albumBtn" aria-expanded="false" title="Postales"><span class="ico" aria-hidden="true">🖼️</span><span class="lbl">Postales </span><strong id="postNum">0/15</strong></button>
+    <div class="chip clock" id="clock">Morning</div>
+    <button id="soundBtn" aria-pressed="true" title="Sound"><span class="ico" aria-hidden="true">🔊</span><span class="lbl">Sound on</span></button>
+    <button id="devBtn" aria-expanded="false" title="Testing tools"><span class="ico" aria-hidden="true">🛠️</span><span class="lbl">Testing tools</span></button>
   </div>
 </div>
 
@@ -3014,7 +3028,7 @@ let lastHint = 0; function hint(msg){ const n = performance.now(); if (n - lastH
 $('zIn').addEventListener('click', () => zoomBy(0.55));
 $('zOut').addEventListener('click', () => zoomBy(2.2));
 $('zHome').addEventListener('click', () => setHome(false));
-$('soundBtn').addEventListener('click', e => { const on = sfx.toggle(); sfx.wake(); e.currentTarget.textContent = on ? 'Sound on' : 'Sound off'; e.currentTarget.setAttribute('aria-pressed', on); });
+$('soundBtn').addEventListener('click', e => { const on = sfx.toggle(); sfx.wake(); e.currentTarget.querySelector('.lbl').textContent = on ? 'Sound on' : 'Sound off'; e.currentTarget.querySelector('.ico').textContent = on ? '🔊' : '🔇'; e.currentTarget.setAttribute('aria-pressed', on); });
 $('devBtn').addEventListener('click', e => { const p = $('devPanel'); p.hidden = !p.hidden; e.currentTarget.setAttribute('aria-expanded', !p.hidden); albumEl.hidden = true; });
 $('albumBtn').addEventListener('click', e => { updateAlbum(); albumEl.hidden = !albumEl.hidden; e.currentTarget.setAttribute('aria-expanded', !albumEl.hidden); $('devPanel').hidden = true; });
 $('helpOk').addEventListener('click', () => { help.hidden = true; sfx.wake(); try { localStorage.setItem(KEY+'-help', '1'); } catch(e){} });
