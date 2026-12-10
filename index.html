@@ -169,7 +169,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 83</span></div>
+  <div class="brand">Adoquín <span class="build">build 84</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -1510,10 +1510,10 @@ function fortalezaModel(origin){
   // ---- the palace (1846 on), as it looks from the air: the whole fort level painted light blue, the two squat round towers on the bay side
   // with white crenellated tops and an arched gate between them, and the palace set back behind them, white arcaded galleries facing the bay,
   // a small orange dome on the roof
-  const pal = new THREE.Group(), FORT_TOP = G + 8, TOP = G + 17;
+  const pal = new THREE.Group(), FORT_TOP = G + 9, TOP = G + 16;   // proportions from the PRHBDS west elevation
   // two separate volumes: the white fortress wall on the bay side (its two round towers on its face and the arched gate between them),
   // and behind it the light-blue palace, which rises higher; the fortress is in effect the palace's back facade
-  const cutX = Math.min(...F.outer.map(p => p[0])) + 12.5;
+  const cutX = Math.min(...F.outer.map(p => p[0])) + 13;
   const clip = (ring, x0, keepRight) => { const o = [], inside = p => keepRight ? p[0] >= x0 : p[0] <= x0; for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i+1)%ring.length], ina = inside(a), inb = inside(b);
       if (ina) o.push(a); if (ina !== inb) { const t = (x0 - a[0])/(b[0] - a[0]); o.push([x0, a[1] + (b[1]-a[1])*t]); } } return o; };
   const blue = clip(F.outer, cutX, true), white = clip(F.outer, cutX, false);
@@ -1523,27 +1523,35 @@ function fortalezaModel(origin){
   prism(blue, [], LOW, TOP, BLUE, pal);
   const roof = new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(blue)), mat('#8F979B')); roof.rotation.x = -Math.PI/2; roof.position.y = TOP + 0.4; pal.add(roof);
   edges(blue, 2.4).forEach(e => {
-    const onCut = Math.abs(e.a[0] - cutX) < 0.01 && Math.abs(e.b[0] - cutX) < 0.01, gallery = onCut || e.ny > 0.5;   // arcades over the terrace and on the south, windows elsewhere
-    const rows = onCut ? [FORT_TOP + 1.2, FORT_TOP + 5.0] : [G + 6.6, G + 11.6];
+    const onCut = Math.abs(e.a[0] - cutX) < 0.01 && Math.abs(e.b[0] - cutX) < 0.01, gallery = !onCut && e.ny > 0.5;   // arches on the south, windows elsewhere
+    if (onCut) { along(e, 2.6, p => { pal.add(onWall(box(0.7, 5.4, 0.5, WHITE), [p[0] + (e.b[0]-e.a[0])/e.L*1.3, p[1] + (e.b[1]-e.a[1])/e.L*1.3], FORT_TOP + 0.6, e));   // pilasters
+        pal.add(onWall(box(1.7, 4.4, 0.42, '#55665C'), p, FORT_TOP + 1.0, e)); pal.add(onWall(box(1.9, 0.35, 0.5, WHITE), p, FORT_TOP + 5.5, e)); }); }   // tall louvered shutters, one floor over the fortress
+    const rows = onCut ? [] : [G + 6.6, G + 11.2];
     along(e, gallery ? 2.4 : 3.4, p => rows.forEach((y, fl) => {
       if (gallery) { pal.add(onWall(box(2.3, 3.9, 0.3, WHITE), p, y - 0.4, e));
         pal.add(onWall(box(1.6, 2.2, 0.42, '#4A5862'), p, y, e)); const hd = new THREE.Mesh(new THREE.CircleGeometry(0.8, 12, 0, Math.PI), mat('#4A5862')); const w = new THREE.Group(); hd.position.set(0, 2.2, 0.22); w.add(hd); w.position.copy(at(p, y)); w.rotation.y = e.ang; pal.add(w); }
       else { pal.add(onWall(box(2.0, 3.6, 0.35, WHITE), p, y - 0.2, e)); pal.add(onWall(box(1.4, 3.0, 0.42, '#3F4A52'), p, y + 0.1, e)); if (fl === 0 && e.nx > 0.35) pal.add(onWall(box(2.6, 1.0, 1.1, '#2B2622'), p, y - 0.3, e)); } }));
     if (!onCut && e.nx > 0.35) along(e, 3.4, p => { pal.add(onWall(box(1.8, 2.6, 0.35, WHITE), p, G + 1.4, e)); pal.add(onWall(box(1.2, 2.0, 0.42, '#3F4A52'), p, G + 1.7, e)); });   // street-level windows
     pal.add(onWall(box(e.L + 0.4, 0.8, 0.7, WHITE), [(e.a[0]+e.b[0])/2 + e.nx*0.2, (e.a[1]+e.b[1])/2 + e.ny*0.2], TOP - 0.2, e));   // white cornice
-    pal.add(onWall(box(e.L + 0.4, 0.5, 0.6, WHITE), [(e.a[0]+e.b[0])/2 + e.nx*0.2, (e.a[1]+e.b[1])/2 + e.ny*0.2], G + 5.2, e)); });   // band between floors
+    if (!onCut) pal.add(onWall(box(e.L + 0.4, 0.5, 0.6, WHITE), [(e.a[0]+e.b[0])/2 + e.nx*0.2, (e.a[1]+e.b[1])/2 + e.ny*0.2], G + 5.2, e)); });   // band between floors
   { const e = outerEdges.find(e => e.nx > 0.35 && e.L > 6), mid = [(e.a[0]+e.b[0])/2 + e.nx*0.2, (e.a[1]+e.b[1])/2 + e.ny*0.2];
     pal.add(onWall(box(4.6, 5.6, 0.5, WHITE), mid, G, e)); pal.add(onWall(box(3.2, 4.8, 0.6, DOOR), mid, G, e));   // the big pine door on Calle Fortaleza
     pal.add(onWall(box(4.4, 1.8, 0.4, '#F4F1EA'), mid, TOP - 1.3, e)); }   // the 1846 marble slab at the top
-  { const v = at(P(565.5, 390.5), TOP); const drum = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 1.2, 16), mat(WHITE)); drum.position.set(v.x, TOP + 0.6, v.z); pal.add(drum);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(2.2, 16, 8, 0, Math.PI*2, 0, Math.PI/2), mat('#E07B3C')); dome.position.set(v.x, TOP + 1.2, v.z); dome.castShadow = true; pal.add(dome); }   // the little orange dome
+  { const v = at(P(565.2, 398.2), TOP); const drum = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 1.2, 16), mat(WHITE)); drum.position.set(v.x, TOP + 0.6, v.z); pal.add(drum);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(2.2, 16, 8, 0, Math.PI*2, 0, Math.PI/2), mat('#E07B3C')); dome.position.set(v.x, TOP + 1.2, v.z); dome.castShadow = true; pal.add(dome); pal.add(box(0.9, 1.2, 0.9, WHITE, v.x, TOP + 3.3, v.z)); }   // the little orange dome and its lantern
+  { const v = at(P(562.8, 403.0), TOP); pal.add(box(2.6, 7.5, 2.6, WHITE, v.x, TOP, v.z)); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => pal.add(box(a ? 0.3 : 1.2, 2.2, a ? 1.2 : 0.3, '#3F4A52', v.x + a*1.2, TOP + 4.6, v.z + b*1.2)));
+    pal.add(box(3.1, 0.5, 3.1, WHITE, v.x, TOP + 7.5, v.z)); pal.add(box(2.2, 0.8, 2.2, WHITE, v.x, TOP + 8, v.z)); }   // the tall square tower on the south side
   // the two round towers stand on the fortress's outer face, well clear of the blue palace behind
-  const T1 = P(555.6, 390.8), T2 = P(557.9, 398.6);
-  const ph = tower(T1, 4.2, FORT_TOP + 0.6, pal, LIME, LIME_D, WHITE); tower(T2, 4.2, FORT_TOP + 0.6, pal, LIME, LIME_D, WHITE);
+  const T1 = F.homenaje, T2 = F.austral;
+  tower(T1, 3.6, FORT_TOP + 0.8, pal, LIME, LIME_D, WHITE); tower(T2, 3.1, FORT_TOP + 0.8, pal, LIME, LIME_D, WHITE);
+  { const v = at(T1), w = box(0.6, 1.6, 0.4, '#3F4A52'); w.position.set(v.x - 3.55, G + 4, v.z); w.rotation.y = Math.PI/2; pal.add(w); }
+  edges(white, 2.0).filter(e => e.nx < -0.3 && e.L > 8).forEach(e => { along(e, e.L/3, p => pal.add(onWall(box(1.2, 1.8, 0.4, '#3F4A52'), p, G + 4.6, e)));   // three small windows
+    along(e, 2.2, p => pal.add(onWall(box(0.3, 0.9, 0.35, '#3F4A52'), p, FORT_TOP - 1.4, e))); });   // the row of arrow loops under the merlons
   { const gp = [(T1[0] + T2[0])/2, (T1[1] + T2[1])/2], e = edges(white, 2.0).filter(e => e.nx < -0.3).reduce((b, e) => { const d = q => Math.hypot((q.a[0]+q.b[0])/2 - gp[0], (q.a[1]+q.b[1])/2 - gp[1]); return d(e) < d(b) ? e : b; });
     const t = ((gp[0]-e.a[0])*(e.b[0]-e.a[0]) + (gp[1]-e.a[1])*(e.b[1]-e.a[1]))/(e.L*e.L), q = [e.a[0] + (e.b[0]-e.a[0])*t + e.nx*0.25, e.a[1] + (e.b[1]-e.a[1])*t + e.ny*0.25];
     pal.add(onWall(box(2.4, 3.2, 0.6, '#2E2A26'), q, G - 1, e)); const hd = new THREE.Mesh(new THREE.CircleGeometry(1.2, 12, 0, Math.PI), mat('#2E2A26')); const w = new THREE.Group(); hd.position.set(0, 2.2, 0.32); w.add(hd); w.position.copy(at(q, G - 1)); w.rotation.y = e.ang; pal.add(w); }   // the arched gate
-  const flags = {spain: flag(ph, FORT_TOP + 1.4, ['#C60B1E', '#FFC400', '#C60B1E'], null, pal), pr: flag(ph, FORT_TOP + 1.4, ['#ED0000', '#FFFFFF', '#ED0000', '#FFFFFF', '#ED0000'], '#0050F0', pal)};
+  const ph = at(P(563.8, 397.6)); [0, 1.6, 3.2].forEach(d => { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 6, 6), mat(WHITE)); pole.position.set(ph.x - d*0.2, TOP + 3, ph.z - d); pal.add(pole); });
+  const flags = {spain: flag(ph, TOP, ['#C60B1E', '#FFC400', '#C60B1E'], null, pal), pr: flag(ph, TOP, ['#ED0000', '#FFFFFF', '#ED0000', '#FFFFFF', '#ED0000'], '#0050F0', pal)};
   // the north wing round the sunken garden, and the covered gallery of eight columns
   prism(F.north, [F.garden], LOW, G + 1.6, LIME, pal);
   prism(F.garden, [], LOW, G - 0.6, '#7DAE5A', pal);
