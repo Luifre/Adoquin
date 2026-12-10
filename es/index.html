@@ -169,7 +169,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 79</span></div>
+  <div class="brand">Adoquín <span class="build">build 80</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -1497,12 +1497,12 @@ function fortalezaModel(origin){
     fg.position.set(v.x + 0.12, y + 3.4, v.z); into.add(fg); fg.userData.wave = true; return fg; };
   const outerEdges = edges(F.outer, 2.6);
   // ---- the fort (1533–1640): bare stone walls round the patio, merlons along the top, the two towers, Burgundy-cross colours
-  const fort = new THREE.Group(), FT = G + 11;
-  prism(F.outer, [F.patio], LOW, FT, STONE, fort); prism(F.patio, [], LOW, G + 0.2, '#BFAF8C', fort);
-  outerEdges.forEach(e => along(e, 2.2, (p) => fort.add(onWall(box(1.2, 1.4, 1, STONE), p, FT, e))));
+  const fort = new THREE.Group(), FT = G + 11, LIME = '#EFEBE1', LIME_D = '#D6CFC1';   // whitewashed (lime) walls
+  prism(F.outer, [F.patio], LOW, FT, LIME, fort); prism(F.patio, [], LOW, G + 0.2, '#BFAF8C', fort);
+  outerEdges.forEach(e => along(e, 2.2, (p) => fort.add(onWall(box(1.2, 1.4, 1, LIME), p, FT, e))));
   outerEdges.filter(e => e.L > 5).forEach(e => along(e, 6, p => fort.add(onWall(box(0.6, 1.6, 0.3, '#2E2A26'), p, G + 6.5, e))));   // narrow slits
   const dv = at(F.door); fort.add(onWall(box(3, 5, 0.6, DOOR), F.door, G, outerEdges.reduce((b, e) => { const m = [(e.a[0]+e.b[0])/2, (e.a[1]+e.b[1])/2]; return Math.hypot(m[0]-F.door[0], m[1]-F.door[1]) < Math.hypot(((b.a[0]+b.b[0])/2)-F.door[0], ((b.a[1]+b.b[1])/2)-F.door[1]) ? e : b; })));
-  const hv = tower(F.homenaje, 4.2, G + 15.5, fort); tower(F.austral, 3.4, G + 13.5, fort);
+  const hv = tower(F.homenaje, 4.2, G + 15.5, fort, LIME, LIME_D, LIME); tower(F.austral, 3.4, G + 13.5, fort, LIME, LIME_D, LIME);
   const fortFlag = flag(hv, G + 15.7, ['#F3EEE2', '#F3EEE2', '#F3EEE2'], null, fort);
   { const x1 = box(3.4, 0.35, 0.1, '#B3261E', 0, 0, 0.06), x2 = x1.clone(); x1.rotation.z = 0.6; x2.rotation.z = -0.6; [x1, x2].forEach(x => { x.position.set(1.8, 1.0, 0.06); fortFlag.add(x); }); }   // the Cross of Burgundy
   g.add(fort);
