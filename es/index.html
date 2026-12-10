@@ -169,7 +169,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 81</span></div>
+  <div class="brand">Adoquín <span class="build">build 82</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -1497,7 +1497,7 @@ function fortalezaModel(origin){
     fg.position.set(v.x + 0.12, y + 3.4, v.z); into.add(fg); fg.userData.wave = true; return fg; };
   const outerEdges = edges(F.outer, 2.6);
   // ---- the fort (1533–1640): bare stone walls round the patio, merlons along the top, the two towers, Burgundy-cross colours
-  const fort = new THREE.Group(), FT = G + 11, LIME = '#EFEBE1', LIME_D = '#D6CFC1';   // whitewashed (lime) walls
+  const fort = new THREE.Group(), FT = G + 11, LIME = '#FFFFFF', LIME_D = '#E4E0D8';   // whitewashed (lime) walls
   prism(F.outer, [F.patio], LOW, FT, LIME, fort); prism(F.patio, [], LOW, G + 0.2, '#BFAF8C', fort);
   outerEdges.forEach(e => along(e, 2.2, (p) => fort.add(onWall(box(1.2, 1.4, 1, LIME), p, FT, e))));
   outerEdges.filter(e => e.L > 5).forEach(e => along(e, 6, p => fort.add(onWall(box(0.6, 1.6, 0.3, '#2E2A26'), p, G + 6.5, e))));   // narrow slits
@@ -1517,8 +1517,8 @@ function fortalezaModel(origin){
       if (ina) o.push(a); if (ina !== inb) { const t = (x0 - a[0])/(b[0] - a[0]); o.push([x0, a[1] + (b[1]-a[1])*t]); } } return o; };
   const upper = clip(F.outer, cutX), upPatio = F.patio.every(p => p[0] >= cutX) ? [F.patio] : [];
   prism(upper, upPatio, FORT_TOP, TOP, BLUE, pal);   // the palace on top is the light blue
-  const roofT = new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(F.outer, [F.patio])), mat('#AFC3CF')); roofT.rotation.x = -Math.PI/2; roofT.position.y = FORT_TOP + 0.05; pal.add(roofT);   // the terrace in front
-  const roof = new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(upper, upPatio)), mat('#C9C8C2')); roof.rotation.x = -Math.PI/2; roof.position.y = TOP + 0.05; pal.add(roof);
+  const roofT = new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(F.outer, [F.patio])), mat('#9AA2A6')); roofT.rotation.x = -Math.PI/2; roofT.position.y = FORT_TOP + 0.4; pal.add(roofT);   // the terrace in front
+  const roof = new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(upper, upPatio)), mat('#8F979B')); roof.rotation.x = -Math.PI/2; roof.position.y = TOP + 0.4; pal.add(roof);
   { const band = new THREE.Mesh(new THREE.ExtrudeGeometry(shapeOf(upper), {depth:0.9, bevelEnabled:false}), mat(WHITE)); band.rotation.x = -Math.PI/2; band.position.y = TOP - 0.8; pal.add(band); }
   const upEdges = edges(upper, 2.6);
   upEdges.forEach(e => {
@@ -1527,22 +1527,22 @@ function fortalezaModel(origin){
       if (gallery) { pal.add(onWall(box(2.3, 4.2, 0.3, WHITE), p, y - 0.4, e));   // an arch: white pier frame, dark opening, rounded head
         pal.add(onWall(box(1.6, 2.4, 0.42, '#4A5862'), p, y, e)); const hd = new THREE.Mesh(new THREE.CircleGeometry(0.8, 12, 0, Math.PI), mat('#4A5862')); const w = new THREE.Group(); hd.position.set(0, 2.4, 0.22); w.add(hd); w.position.copy(at(p, y)); w.rotation.y = e.ang; pal.add(w); }
       else { pal.add(onWall(box(2.0, 3.6, 0.35, WHITE), p, y - 0.2, e)); pal.add(onWall(box(1.4, 3.0, 0.42, '#3F4A52'), p, y + 0.1, e)); if (fl === 0 && e.nx > 0.35) pal.add(onWall(box(2.6, 1.0, 1.1, '#2B2622'), p, y - 0.3, e)); } }));
-    along(e, 1.1, p => pal.add(onWall(box(0.45, 1.3, 0.45, WHITE), p, TOP + 0.1, e))); });   // balusters along the roof
+    pal.add(onWall(box(e.L + 0.4, 0.7, 0.7, WHITE), [(e.a[0]+e.b[0])/2 + e.nx*0.2, (e.a[1]+e.b[1])/2 + e.ny*0.2], TOP - 0.1, e)); });   // a thin white cornice
   { const e = outerEdges.find(e => e.nx > 0.35 && e.L > 6), mid = [(e.a[0]+e.b[0])/2 + e.nx*0.2, (e.a[1]+e.b[1])/2 + e.ny*0.2];
     pal.add(onWall(box(4.6, 6.2, 0.5, WHITE), mid, G, e)); pal.add(onWall(box(3.2, 5.4, 0.6, DOOR), mid, G, e));   // the big pine door on Calle Fortaleza
-    pal.add(onWall(box(4.4, 2.2, 0.4, '#F4F1EA'), mid, TOP + 0.6, e)); }   // the 1846 marble slab at the top
+    pal.add(onWall(box(4.4, 1.8, 0.4, '#F4F1EA'), mid, TOP - 1.2, e)); }   // the 1846 marble slab at the top
   { const v = at(P(563.5, 389.8), TOP); const drum = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 1.2, 16), mat(WHITE)); drum.position.set(v.x, TOP + 0.6, v.z); pal.add(drum);
     const dome = new THREE.Mesh(new THREE.SphereGeometry(2.2, 16, 8, 0, Math.PI*2, 0, Math.PI/2), mat('#E07B3C')); dome.position.set(v.x, TOP + 1.2, v.z); dome.castShadow = true; pal.add(dome); }   // the little orange dome
   // the two squat towers, blue with white crenellations, and the arched gate in the wall between them
-  const ph = tower(F.homenaje, 4.4, FORT_TOP + 1.2, pal, LIME, LIME_D, WHITE); tower(F.austral, 4.0, FORT_TOP + 1.2, pal, LIME, LIME_D, WHITE);
+  const ph = tower(F.homenaje, 5.0, FORT_TOP + 1.2, pal, LIME, LIME_D, WHITE); tower(F.austral, 4.8, FORT_TOP + 1.2, pal, LIME, LIME_D, WHITE);
   { const gp = [(F.homenaje[0] + F.austral[0])/2, (F.homenaje[1] + F.austral[1])/2], e = outerEdges.filter(e => e.nx < -0.3).reduce((b, e) => { const d = q => Math.hypot((q.a[0]+q.b[0])/2 - gp[0], (q.a[1]+q.b[1])/2 - gp[1]); return d(e) < d(b) ? e : b; });
     const q = [gp[0] + e.nx*1.2, gp[1] + e.ny*1.2]; pal.add(onWall(box(2.4, 3.4, 0.6, '#2E2A26'), q, G, e)); }
   const flags = {spain: flag(ph, FORT_TOP + 1.4, ['#C60B1E', '#FFC400', '#C60B1E'], null, pal), pr: flag(ph, FORT_TOP + 1.4, ['#ED0000', '#FFFFFF', '#ED0000', '#FFFFFF', '#ED0000'], '#0050F0', pal)};
   // the north wing round the sunken garden, and the covered gallery of eight columns
-  prism(F.north, [F.garden], LOW, G + 8, BLUE, pal); { const b = new THREE.Mesh(new THREE.ExtrudeGeometry(shapeOf(F.north, [F.garden]), {depth:0.8, bevelEnabled:false}), mat(WHITE)); b.rotation.x = -Math.PI/2; b.position.y = G + 8; pal.add(b); }
-  prism(F.garden, [], LOW, G - 2.2, '#7DAE5A', pal);
-  [[560, 378], [563.5, 376], [566.5, 379], [561, 381.5], [566, 377.5]].forEach(p => { const v = at(P(...p), G - 2.2); pal.add(box(0.5, 2.4, 0.5, '#6B4E3A', v.x, v.y, v.z)); const t = new THREE.Mesh(new THREE.SphereGeometry(2.1, 10, 8), mat(['#5E8F45', '#6FA352'][Math.round(p[0])%2])); t.position.set(v.x, v.y + 3.6, v.z); t.castShadow = true; pal.add(t); });
-  { const [a, b] = F.gallery.map(p => at(p, G - 2.2)), d = b.clone().sub(a), L = d.length(), ang = Math.atan2(-d.z, d.x);
+  prism(F.north, [F.garden], LOW, G + 1.6, LIME, pal);
+  prism(F.garden, [], LOW, G - 0.6, '#7DAE5A', pal);
+  [[560, 378], [563.5, 376], [566.5, 379], [561, 381.5], [566, 377.5]].forEach(p => { const v = at(P(...p), G - 0.6); pal.add(box(0.5, 2.4, 0.5, '#6B4E3A', v.x, v.y, v.z)); const t = new THREE.Mesh(new THREE.SphereGeometry(2.1, 10, 8), mat(['#5E8F45', '#6FA352'][Math.round(p[0])%2])); t.position.set(v.x, v.y + 3.6, v.z); t.castShadow = true; pal.add(t); });
+  { const [a, b] = F.gallery.map(p => at(p, G - 0.6)), d = b.clone().sub(a), L = d.length(), ang = Math.atan2(-d.z, d.x);
     for (let i = 0; i < 8; i++) { const v = a.clone().addScaledVector(d, (i + 0.5)/8); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.45, 5, 10), mat(WHITE)); c.position.set(v.x, v.y + 2.5, v.z); pal.add(c); }
     const r = box(L + 1.2, 0.7, 3, WHITE, 0, 0, 0); r.position.set((a.x + b.x)/2, a.y + 5, (a.z + b.z)/2 + 0); r.rotation.y = ang; pal.add(r); }
   g.add(pal);
