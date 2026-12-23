@@ -183,7 +183,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 86</span></div>
+  <div class="brand">Adoquín <span class="build">build 87</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -2954,15 +2954,17 @@ const sfx = (() => {
           const foam = ac.createBiquadFilter(); foam.type = 'bandpass'; foam.frequency.value = 1100; foam.Q.value = 0.7;
           const g = ac.createGain(), gf = ac.createGain(); g.gain.value = 0; gf.gain.value = 0;
           src.connect(lp).connect(g).connect(master); src.connect(foam).connect(gf).connect(master); src.start();
-          this._sea = {g, gf, lp, t0: ac.currentTime}; } catch(e){ this._sea = false; } }
+          this._sea = {g, gf, lp, foam, t0: ac.currentTime}; } catch(e){ this._sea = false; } }
       if (!this._sea) return;
       // two slow, out-of-step swells (about 9 and 13 seconds) so the breaking never sounds like a metronome
       const t = ac.currentTime - this._sea.t0, sw = s => Math.pow(Math.max(0, Math.sin(s)), 3), a = sw(t*2*Math.PI/9.1), bb = sw(t*2*Math.PI/13.3 + 1.7), swell = Math.min(1, 0.55*a + 0.45*bb);
-      const v = on ? level : 0;
-      this._sea.g.gain.setTargetAtTime(v*(0.09 + 0.2*swell), ac.currentTime, 0.25);
-      this._sea.gf.gain.setTargetAtTime(v*0.03*swell*swell, ac.currentTime, 0.35);
-      this._sea.lp.frequency.setTargetAtTime(330 + 260*swell, ac.currentTime, 0.4); },
-    ambient(L, t){ if (!ac || !on) return; const now = performance.now();
+      // by day the sea is brighter and lighter (more foam and hiss), by night lower and darker
+      const v = on ? level*0.5 : 0, n = this._night || 0, day = 1 - n;
+      this._sea.g.gain.setTargetAtTime(v*(0.09 + 0.2*swell)*(1 - 0.25*day), ac.currentTime, 0.25);
+      this._sea.gf.gain.setTargetAtTime(v*(0.03 + 0.04*day)*swell*swell, ac.currentTime, 0.35);
+      this._sea.foam.frequency.setTargetAtTime(1100 + 900*day, ac.currentTime, 0.5);
+      this._sea.lp.frequency.setTargetAtTime((330 + 260*swell)*(1 + 1.3*day), ac.currentTime, 0.4); },
+    ambient(L, t){ this._night = L.night; if (!ac || !on) return; const now = performance.now();
       if (L.night > 0.6 && now - lastAmb > 900 + Math.random()*2600) { lastAmb = now; const v = 0.03 + Math.random()*0.03; tone(1150, 'sine', 0.005, v, 0.07, 0, 1100); tone(1900, 'sine', 0.005, v, 0.12, 0.13, 2250); }
       else if (t > 0.02 && t < 0.07 && now - lastAmb > 7000) { lastAmb = now; [600, 760, 900, 700].forEach((f,i) => tone(f, 'sawtooth', 0.02, 0.012, 0.18, i*0.16, f*1.1)); } }
   };
