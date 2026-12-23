@@ -183,7 +183,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 87</span></div>
+  <div class="brand">Adoquín <span class="build">build 88</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -822,12 +822,12 @@ function settleTick(now){
 
 // ============ ACTIONS ============
 let lastAction = performance.now();
-function advanceStretch(st, i, quiet){
+function advanceStretch(st, i, quiet, from){
   const v = S.street[st.id][i]; if (v >= 2) return false;
   S.street[st.id][i] = v + 1; lastAction = performance.now();
   const q = pointAt(st.pts, (i+0.5)*st.L/st.taps);
   if (v === 0) { award(`mow:${st.id}:${i}`, V.mow, q.x, q.y); if (!quiet) { sfx.mow(); grassBurst(q.x, q.y); } }
-  else { award(`pave:${st.id}:${i}`, V.pave, q.x, q.y); if (!quiet) { sfx.pave(); layBricks(st, i); }
+  else { award(`pave:${st.id}:${i}`, V.pave, q.x, q.y); if (!quiet) startPaving(st, i, from || q);
 
     if (streetPaved(st)) { touchStreet(st); if (!quiet) toast(`${st.name} is paved`, streetBuilt(st) ? 'The street is complete.' : 'Build on every lot to complete it and raise its monument.'); } }
   save(); return true;
@@ -1348,11 +1348,39 @@ function layBricks(st, i){
   for (let k = 0; k < 10; k++) { const q = pointAt(st.pts, i*seg + (k%5 + 0.5)*seg/5), side = k < 5 ? -2.2 : 2.2;
     const b = new THREE.Mesh(brickGeo, brickMats[k%3]); const p = W(q.x + q.nx*side, q.y + q.ny*side, 0); b.position.set(p.x, p.y + 14, p.z); b.rotation.y = -Math.atan2(q.dy, q.dx) + (Math.random()-.5)*0.4; scene.add(b); falling.push({b, y0:p.y, t:now + k*52 + Math.random()*12}); }
 }
-function updateBricks(now){ for (let i = falling.length-1; i >= 0; i--) { const f = falling[i], k = (now - f.t)/260; if (k < 0) continue; if (k >= 1.6) { scene.remove(f.b); falling.splice(i,1); continue; } const e = Math.min(1, k); f.b.position.y = f.y0 + 14*(1-e*e) + 0.5 + (k > 1 ? Math.sin((k-1)*Math.PI/0.6)*0.6*(1.6-k) : 0); } }
+function updateBricks(now){ for (let i = falling.length-1; i >= 0; i--) { const f = falling[i], H = f.h || 14, k = (now - f.t)/(f.d || 260); if (k < 0) continue; if (k >= 1.6) { scene.remove(f.b); falling.splice(i,1); continue; } const e = Math.min(1, k); f.b.position.y = f.y0 + H*(1-e*e) + (f.rest ?? 0.5) + (k > 1 ? Math.sin((k-1)*Math.PI/0.6)*(f.bounce ?? 0.6)*(1.6-k) : 0); } }
 
-// Lots: appear as trimmed lawn squares once a path is mown beside them
+// Paving flows instead of flipping a whole block: the cobbles spread out from under the finger (both ways for a tap, onward for a swipe),
+// a little ripple of stones tumbling in at the front with soft clicks, and the stretch turns to adoquines as the front passes
+const pebbleGeo = new THREE.BoxGeometry(1.5, 0.45, 1.0), pavers = [];
+function startPaving(st, i, from){
+  const m = st.stretch[i], seg = st.L/st.taps, pts = [], N = Math.max(8, Math.ceil(seg/1.1));
+  for (let k = 0; k <= N; k++) { const q = pointAt(st.pts, i*seg + seg*k/N); pts.push([q.x, q.y]); }
+  const g = ribbon(pts, 10, 1.22), nv = g.attributes.position.count/2, uv = []; for (let k = 0; k < nv; k++) { const u = (i*seg + k/(nv-1)*seg)/8; uv.push(u, 0, u, 1.25); } g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const o = new THREE.Mesh(g, pavedMat); o.receiveShadow = true; g.setDrawRange(0, 0); scene.add(o);
+  const wg = ribbon(pts, 18, 0.45), wo = new THREE.Mesh(wg, walkMat); wo.receiveShadow = true; wg.setDrawRange(0, 0); scene.add(wo);   // the sidewalk follows the front too
+  let k0 = 0, best = 1e9; pts.forEach((p, k) => { const d = Math.hypot(p[0] - from.x, p[1] - from.y); if (d < best) { best = d; k0 = k; } });
+  const Q = nv - 1, ends = Math.min(k0, Q - k0)/Q;   // a tap in the middle spreads both ways; from an end it runs along
+  m.userData.paving = true; sfx.gravel && sfx.gravel();
+  pavers.push({st, i, m, o, wo, pts: g.attributes.position, Q, k0, t0: performance.now(), speed: Q/(0.42 + 0.25*(1 - ends*2)), lo: k0, hi: k0, end: 0});
+}
+function updatePaving(now){
+  for (let j = pavers.length - 1; j >= 0; j--) { const p = pavers[j], r = (now - p.t0)/1000*p.speed, lo = Math.max(0, Math.floor(p.k0 - r)), hi = Math.min(p.Q, Math.ceil(p.k0 + r));
+    const drop = k => { const P = p.pts, a = new THREE.Vector3(P.getX(k*2), P.getY(k*2), P.getZ(k*2)), b = new THREE.Vector3(P.getX(k*2+1), P.getY(k*2+1), P.getZ(k*2+1));
+      for (let n = 0; n < 2; n++) { const t = 0.12 + Math.random()*0.76, v = a.clone().lerp(b, t), bk = new THREE.Mesh(pebbleGeo, brickMats[(k + n)%3]);
+        bk.position.set(v.x, v.y + 5, v.z); bk.rotation.y = Math.atan2(b.x - a.x, b.z - a.z) + (Math.random() - 0.5)*0.5; scene.add(bk);
+        falling.push({b: bk, y0: v.y - 0.15, t: now + n*25, h: 4.5, d: 150 + Math.random()*40, rest: 0.1, bounce: 0.25}); }
+      sfx.clack && sfx.clack(k/p.Q); };
+    for (let k = lo; k < p.lo; k++) drop(k); for (let k = p.hi; k < hi; k++) drop(k);
+    p.lo = lo; p.hi = hi; p.o.geometry.setDrawRange(lo*6, (hi - lo)*6); p.wo.geometry.setDrawRange(lo*6, (hi - lo)*6);
+    if (lo === 0 && hi === p.Q) { if (!p.end) { p.end = now; sfx.settle && sfx.settle(); }
+      else if (now - p.end > 260) { p.m.userData.paving = false; scene.remove(p.o); p.o.geometry.dispose(); scene.remove(p.wo); p.wo.geometry.dispose(); pavers.splice(j, 1); } } }
+}
+
+// Lots: appear as darker brown plots once a path is mown beside them
 const pickMat = new THREE.MeshBasicMaterial({visible:false});
-const plotMat = mat('#B9DE8C'), patioMat = mat('#EEE4D0');
+const plotMat = mat('#9C7445'),   // empty lots: a darker brown than the dirt roads, so they stand out
+      patioMat = mat('#EEE4D0');
 lots.forEach(l => {
   const ang = Math.atan2(l.fx, l.fz);
   const t = new THREE.Mesh(new THREE.BoxGeometry(16, 10, 12), pickMat); t.position.copy(W(l.x, l.y, 5)); t.rotation.y = ang; t.userData = {kind:'lot', lot:l}; scene.add(t);
@@ -1960,8 +1988,8 @@ function syncWorld(now){
   const coached = coach && coach.k !== 'done' && coach.k !== 'wait' ? 'caleta' : null;
   if (coached) { coachMat.opacity = 0.5 + 0.4*pulse; coachDirt.color.copy(DIRT_A).lerp(DIRT_B, pulse); }
   STREETS.forEach(st => st.stretch.forEach((m, i) => { const v = S.street[st.id][i];
-    const want = st.id === coached && v < 2 && (coach.k !== 'pave' || v === 1) ? (v === 1 ? coachDirt : coachMat) : v === 2 ? pavedMat : v === 1 ? (m === hovered ? dirtHover : dirtMat) : (m === hovered ? suggestHover : suggestMat);
-    if (m.material !== want) m.material = want; st.walk[i].visible = v === 2; m.visible = streetOpen(st); }));
+    const want = m.userData.paving ? dirtMat : st.id === coached && v < 2 && (coach.k !== 'pave' || v === 1) ? (v === 1 ? coachDirt : coachMat) : v === 2 ? pavedMat : v === 1 ? (m === hovered ? dirtHover : dirtMat) : (m === hovered ? suggestHover : suggestMat);
+    if (m.material !== want) m.material = want; st.walk[i].visible = v === 2 && !m.userData.paving; m.visible = streetOpen(st); }));
   CONNECTORS.forEach((c, i) => { connMeshes[i].visible = gateOpen(); });   // the side lanes appear once the gate opens the city
   // the gate's doors swing open once the Caleta is complete
   [[palomas.g, !!S.monuments.cristo], [rogativa.g, eraIndex() >= 2]].forEach(([g, on]) => { if (on !== g.visible) { g.visible = on; if (on && shownMorro !== -1) popping.push({obj:g, t:now, slow:true}); } });   // the pigeon park with the chapel; La Rogativa's bronze from the Años 60
@@ -2089,7 +2117,7 @@ cvs.addEventListener('pointerdown', e => {
       const px = e.clientX, py = e.clientY; holdTimer = setTimeout(() => { held = true; openRing(l, px, py, trimAt(l, px, py), true); }, HOLD_MS); }
     return;
   }
-  if (h && h.object.userData.kind === 'stretch') { mode = 'pave'; controls.enabled = false; swiped = new Set(); const {st, i} = h.object.userData; swiped.add(st.id + i); advanceStretch(st, i); return; }
+  if (h && h.object.userData.kind === 'stretch') { mode = 'pave'; controls.enabled = false; swiped = new Set(); const {st, i} = h.object.userData; swiped.add(st.id + i); advanceStretch(st, i, false, {x: h.point.x + OX, y: h.point.z + OZ}); return; }
   if (h && h.object.userData.kind === 'morro') { mode = 'morro'; return; }
   const mgs = monuments.filter(m => m.group && m.unlocked()).map(m => m.group);
   if (close && mgs.length) { const hm = pick(e.clientX, e.clientY, mgs); if (hm) { let o = hm.object; while (o && !mgs.includes(o)) o = o.parent; const m = monuments.find(x => x.group === o); if (m) start.mon = m.key; } }
@@ -2111,7 +2139,7 @@ window.addEventListener('pointermove', e => {
   if (Math.hypot(e.clientX-start.x, e.clientY-start.y) > (mode === 'lot' ? 18 : 8)) { start.moved = true; clearTimeout(holdTimer); }   // a shaky finger on a lot still counts as a tap
   // a swipe advances each stretch it crosses by one step: grass to dirt, or dirt to adoquines
   if (mode === 'pave') { const vis = stretchMeshes.filter(m => m.visible), lx = start.px ?? start.x, ly = start.py ?? start.y, n = Math.max(1, Math.ceil(Math.hypot(e.clientX - lx, e.clientY - ly)/12));
-    for (let k = 1; k <= n; k++) { const h = pick(lx + (e.clientX - lx)*k/n, ly + (e.clientY - ly)*k/n, vis); if (h) { const {st, i} = h.object.userData; if (!swiped.has(st.id + i)) { swiped.add(st.id + i); advanceStretch(st, i); } } }
+    for (let k = 1; k <= n; k++) { const h = pick(lx + (e.clientX - lx)*k/n, ly + (e.clientY - ly)*k/n, vis); if (h) { const {st, i} = h.object.userData; if (!swiped.has(st.id + i)) { swiped.add(st.id + i); advanceStretch(st, i, false, {x: h.point.x + OX, y: h.point.z + OZ}); } } }
     start.px = e.clientX; start.py = e.clientY; }
 });
 function endPointer(e){
@@ -2195,7 +2223,7 @@ function computeGoal(){
   const caleta = STREETS.find(s => s.id === 'caleta');
   if (!any(v => v >= 1)) return {key:'mow', html:'<b>Tap the glowing line</b> to mow a dirt path along the Caleta de San Juan.<span class="hint">It leads to the spot where the city\'s gate will stand. Finish it to raise the gate and open San Juan.</span>', at:stretchPos(caleta, 1)};
   if (!any(v => v === 2)) { const st = STREETS.find(s => S.street[s.id].some(v => v === 1)); const i = S.street[st.id].findIndex(v => v === 1); return {key:'pave', html:'<b>Tap the dirt path again</b> to lay adoquines.<span class="hint">You can also swipe along a street to do several stretches at once.</span>', at:stretchPos(st, i)}; }
-  if (!lots.some(l => S.built[l.id])) { const l = lots.find(l => lotAvailable(l)); return {key:'build', html:'<b>Tap a lawn square</b> beside your path to build a pair of casitas.', at:l ? [l.x, l.y] : null}; }
+  if (!lots.some(l => S.built[l.id])) { const l = lots.find(l => lotAvailable(l)); return {key:'build', html:'<b>Tap a brown plot</b> beside your path to build a pair of casitas.', at:l ? [l.x, l.y] : null}; }
   if (!gateOpen()) { const g = streetGoal(caleta); g.html += '<span class="hint">Finish it and the Puerta de San Juan rises and opens the city.</span>'; return g; }
   const nMon = Object.keys(S.monuments).length;
   if (nMon >= 1 && S.morroStage < 4) return {key:'morro' + S.morroStage, html:`El Morro was begun in 1539. <b>Tap the tip of the island</b> to build ${MORRO_STEPS[S.morroStage]}.<span class="hint">Step ${S.morroStage + 1} of 4.</span>`, at:MORRO_SITE};
@@ -2253,8 +2281,8 @@ const COACH_TXT = {
   step:'Step', of:'of', show:'Show me', ok:'Got it', skip:'I know how to play, hide this guide', go:'Show me where ›', hand:'Tap where the hand is',
   mow:'<b>Tap the glowing line</b> on the grass.<small>That clears a dirt path.</small>',
   pave:'<b>Tap the same dirt path again.</b><small>That lays the stones, the adoquines.</small>',
-  build:'<b>Tap the green square</b> next to the path.<small>Two little houses go up there.</small>',
-  more:'<b>Keep going!</b> Tap the next glowing piece, or a green square.<small>Finish this street and the city gate opens.</small>',
+  build:'<b>Tap the dark brown plot</b> next to the path.<small>Two little houses go up there.</small>',
+  more:'<b>Keep going!</b> Tap the next glowing piece, or a brown plot.<small>Finish this street and the city gate opens.</small>',
   wait:'<b>Well done!</b> The street is finished.<small>Now watch: the city gate is going up. It takes a little moment.</small>',
   done:'<b>The gate is open!</b><small>From now on, the card at the bottom tells you what to do next. Tap it and the camera takes you there.</small>'};
 const byId = id => document.getElementById(id), coachEl = byId('coach'), coachTxt = byId('coachTxt'), coachNum = byId('coachNum'), coachBtn = byId('coachBtn'), coachSkip = byId('coachSkip'), handEl = byId('hand');
@@ -2924,6 +2952,10 @@ const sfx = (() => {
     // a low, wet squish of mud as the path is cut (slightly different every time)
     mow(){ const now = performance.now(); if (now - (this._mowT || 0) < 45) return; this._mowT = now; const p = 0.85 + Math.random()*0.3; noise(0.2, 380*p, 0.7, 0.55, 0, 'lowpass'); noise(0.13, 240*p, 4, 0.4, 0.03, 'bandpass'); noise(0.07, 700*p, 3, 0.12, 0.09, 'bandpass');
       tone(120*p, 'sine', 0.012, 0.2, 0.17, 0, 52*p); tone(260*p, 'sine', 0.008, 0.05, 0.08, 0.06, 150*p); },
+    gravel(){ noise(0.32, 520, 0.8, 0.16, 0, 'lowpass'); noise(0.22, 1400, 1.2, 0.05, 0.02); },
+    clack(f){ const now = performance.now(); if (now - (this._clk || 0) < 28) return; this._clk = now; const p = 0.85 + Math.random()*0.3 + f*0.25;
+      noise(0.022, 2300*p, 2.2, 0.09, 0); tone(410*p, 'sine', 0.002, 0.03, 0.05, 0, 330*p); },
+    settle(){ tone(82, 'sine', 0.006, 0.12, 0.2, 0, 52); noise(0.1, 300, 0.7, 0.16, 0, 'lowpass'); },
     pave(){ const base = 0.9 + Math.random()*0.2;
       for (let k = 0; k < 10; k++) { const w = 0.26 + k*0.052 + Math.random()*0.012, p = base*(0.85 + Math.random()*0.3), v = 0.7 + Math.random()*0.3;
         noise(0.03, 620*p, 1.1, 0.45*v, w); tone(240*p, 'sine', 0.002, 0.05*v, 0.07, w, 200*p); tone(92*p, 'sine', 0.003, 0.14*v, 0.11, w, 62*p); }
@@ -3077,7 +3109,7 @@ function frame(now){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last)/1000); last = now;
   safe(() => settleTick(now)); safe(() => syncWorld(now)); safe(() => updatePeople(dt, now)); safe(() => updateCats(dt, now));
-  safe(() => updateRings(now)); safe(() => updateBricks(now)); safe(() => updateConcert(now)); safe(() => updateFleet(now)); safe(() => updateCelebrations(dt, now)); safe(() => updateRain(dt, now)); safe(() => { palomas.update(now); rogativa.update(now); }); safe(() => updateTreatFx(now));
+  safe(() => updateRings(now)); safe(() => updateBricks(now)); safe(() => updatePaving(now)); safe(() => updateConcert(now)); safe(() => updateFleet(now)); safe(() => updateCelebrations(dt, now)); safe(() => updateRain(dt, now)); safe(() => { palomas.update(now); rogativa.update(now); }); safe(() => updateTreatFx(now));
   safe(() => { const t = concert ? concertSky() : dayT(), L = lightAt(t); applyLight(L); rainLight(); HAZE.update();
     const ph = phaseName(t); if (ph !== lastPhase) { clock.textContent = ph; lastPhase = ph; }
     sfx.ambient(L, t); });
