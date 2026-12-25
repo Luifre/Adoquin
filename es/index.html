@@ -82,6 +82,7 @@ button.primary{background:var(--rosa);color:#fff}
 @keyframes nudge{0%,100%{transform:translateY(14px)}50%{transform:translateY(0)}}
 .viewbtns{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;gap:8px}
 .viewbtns button{width:44px;height:44px;padding:0;font-size:20px;line-height:1}
+.viewbtns .guide-btn{width:auto;height:38px;padding:0 13px;font-size:14px;font-weight:700;border-radius:999px;align-self:flex-end;white-space:nowrap;box-shadow:0 0 0 3px rgba(246,199,106,.75)}
 .toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:min(560px,calc(100% - 130px))}
 .toast{background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;font-size:14px;line-height:1.35;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:tin .35s ease-out both}
 .toast.big{background:var(--paper);color:var(--ink);font-family:var(--display);font-size:22px;padding:14px 20px;border:2px solid var(--rosa)}
@@ -183,7 +184,7 @@ button.primary{background:var(--rosa);color:#fff}
 <div id="labels"></div>
 
 <div class="hud">
-  <div class="brand">Adoquín <span class="build">build 89</span></div>
+  <div class="brand">Adoquín <span class="build">build 90</span></div>
   <div class="vida" aria-live="polite">
     <div class="vida-row"><b>VIDA</b><span><span class="num" id="vidaNum">0</span> · <span id="eraName">Siglo XIX</span></span></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -201,6 +202,7 @@ button.primary{background:var(--rosa);color:#fff}
 <button class="goal-pill" id="goalPill" hidden>SIGUIENTE</button>
 
 <div class="viewbtns">
+  <button id="guideBtn" class="guide-btn" hidden>🎥 Guide me</button>
   <button id="zIn" aria-label="Acercar">+</button>
   <button id="zOut" aria-label="Alejar">−</button>
   <button id="zHome" aria-label="Volver al Viejo San Juan">⌂</button>
@@ -825,6 +827,7 @@ function advanceStretch(st, i, quiet, from){
   const v = S.street[st.id][i]; if (v >= 2) return false;
   S.street[st.id][i] = v + 1; lastAction = performance.now();
   const q = pointAt(st.pts, (i+0.5)*st.L/st.taps);
+  if (!quiet) guideNudge(q.x, q.y);
   if (v === 0) { award(`mow:${st.id}:${i}`, V.mow, q.x, q.y); if (!quiet) { sfx.mow(); grassBurst(q.x, q.y); } }
   else { award(`pave:${st.id}:${i}`, V.pave, q.x, q.y); if (!quiet) startPaving(st, i, from || q);
 
@@ -836,7 +839,7 @@ function build(l, quiet){
   S.built[l.id] = true; touchBlock(l.block); lastAction = performance.now();
   [l.block.left, l.block.right].forEach(n => { if (n) touchBlock(blockById[n]); });
   award(`lot:${l.id}`, V.lot, l.x, l.y);
-  if (!quiet) sfx.build();
+  if (!quiet) { sfx.build(); if (!guided) guideResume(false); guideNudge(l.x, l.y); if (Object.values(S.built).filter(Boolean).length === 1) beautyShot(l); }
   if (!quiet && !S.paintTip && Object.values(S.built).filter(Boolean).length >= 4) { S.paintTip = 1; setTimeout(() => { toast('Pinta tus casas 🎨', 'Mantén el dedo sobre cualquier casa para escoger los colores de sus paredes, puertas y techo.'); paintCue(l); }, 1800); }
   save();
 }
@@ -2101,7 +2104,7 @@ let mode = null, start = null, holdTimer = null, held = false, swiped = null;
 const activePointers = new Set();
 const cvs = renderer.domElement;
 function resetInput(){ activePointers.clear(); clearTimeout(holdTimer); if (controls) controls.enabled = true; mode = null; start = null; touching = false; }
-cvs.addEventListener('wheel', () => endCine(), {passive:true});
+cvs.addEventListener('wheel', () => { endCine(); guidePause(); }, {passive:true});
 cvs.addEventListener('pointerdown', e => {
   endCine();   // touching the screen hands the camera back
   sfx.wake();
@@ -2140,7 +2143,7 @@ window.addEventListener('pointermove', e => {
   }
   if (!start || !activePointers.has(e.pointerId)) return;
   if (ringState && ringState.dragging) { ringHover(e.clientX, e.clientY); return; }
-  if (Math.hypot(e.clientX-start.x, e.clientY-start.y) > (mode === 'lot' ? 18 : 8)) { start.moved = true; clearTimeout(holdTimer); }   // a shaky finger on a lot still counts as a tap
+  if (Math.hypot(e.clientX-start.x, e.clientY-start.y) > (mode === 'lot' ? 18 : 8)) { if (!start.moved && mode !== 'pave') guidePause(); start.moved = true; clearTimeout(holdTimer); }   // a shaky finger on a lot still counts as a tap
   // a swipe advances each stretch it crosses by one step: grass to dirt, or dirt to adoquines
   if (mode === 'pave') { const vis = stretchMeshes.filter(m => m.visible), lx = start.px ?? start.x, ly = start.py ?? start.y, n = Math.max(1, Math.ceil(Math.hypot(e.clientX - lx, e.clientY - ly)/12));
     for (let k = 1; k <= n; k++) { const h = pick(lx + (e.clientX - lx)*k/n, ly + (e.clientY - ly)*k/n, vis); if (h) { const {st, i} = h.object.userData; if (!swiped.has(st.id + i)) { swiped.add(st.id + i); advanceStretch(st, i, false, {x: h.point.x + OX, y: h.point.z + OZ}); } } }
@@ -2282,6 +2285,7 @@ const goalPause = () => { if (goalPaused || !goalVisible) return; goalPaused = t
 const goalResume = () => { if (!goalPaused || !goalVisible) return; goalPaused = false; goalStarted = performance.now(); goalLeft = Math.max(1500, goalLeft); goalTm = setTimeout(() => hideGoalCard(), goalLeft); goalTimer.style.animationPlayState = 'running'; };
 // ============ FIRST-TIME COACH: for the first street, a big instruction, a tapping hand on the spot, and the camera brought close ============
 const COACH_TXT = {
+  zoomT:'Acércate', zoomS:'Pellizca (o usa la rueda) para acercarte a tus casas cuando quieras. La cámara sigue tu trabajo; mira libremente y toca Guíame para volver.', guide:'🎥 Guíame',
   step:'Paso', of:'de', show:'Enséñame', ok:'¡Entendido!', skip:'Ya sé jugar, esconder esta guía', go:'Enséñame dónde ›', hand:'Toca donde está la mano',
   mow:'<b>Toca la línea que brilla</b> sobre la grama.<small>Así se abre un camino de tierra.</small>',
   pave:'<b>Toca otra vez el mismo camino de tierra.</b><small>Así se ponen las piedras, los adoquines.</small>',
@@ -2305,14 +2309,15 @@ function coachStep(){
 }
 function coachFly(c, ms){ if (!c || !c.at) return; const k = c.k === 'more' ? 1.6 : 1, t = W(c.at[0], c.at[1], 0).add(new THREE.Vector3(-4*k, 0, -14*k));   /* aim a little past the spot, so it sits below the instruction card */ flyTo(t.clone().add(new THREE.Vector3(30*k, 115*k, 95*k)), t, ms || 1400); coachFlew = performance.now(); }
 const coachOn = () => !!coach;
-function coachEnd(){ S.coachDone = 1; save(); coachFinale = false; coach = null; coachEl.hidden = true; handEl.hidden = true; coachKey = ''; goalKey = ''; }
+function coachEnd(){ S.coachDone = 1; save(); coachFinale = false; coach = null; coachEl.hidden = true; handEl.hidden = true; coachKey = ''; goalKey = ''; guided = true; guideKey = ''; }
 coachSkip.addEventListener('click', () => { sfx.wake(); coachEnd(); });
-coachBtn.addEventListener('click', () => { sfx.wake(); if (coach && coach.k === 'done') { S.coachDone = 1; save(); coachFinale = false; coach = null; coachEl.hidden = true; handEl.hidden = true; coachKey = ''; goalKey = ''; return; } coachShow(); });
+coachBtn.addEventListener('click', () => { sfx.wake(); if (coach && coach.k === 'done') { coachEnd(); return; } coachShow(); });
 // 'Show me' always does something you can see, even when the camera is already there: a fresh swoop, a ring on the spot, a bigger hand
 function coachShow(){ const c = coach; if (!c || !c.at) return; const t = W(c.at[0], c.at[1], 0), far = t.clone().add(new THREE.Vector3(60, 260, 210));
   flyTo(far, t, 450); setTimeout(() => coachFly(c, 1000), 470);
   setTimeout(() => { ringPop(c.at[0], c.at[1], 14, '#F6C76A'); setTimeout(() => ringPop(c.at[0], c.at[1], 20, '#FFFFFF'), 300); handEl.classList.add('big'); setTimeout(() => handEl.classList.remove('big'), 2600); sfx.pick && sfx.pick(2); }, 1450); }
 function updateCoach(now){
+  if (now < beautyUntil) { handEl.hidden = true; return; }   // let the first-house close-up play
   if (coach && coach.k !== 'done' && gateOpen()) coachFinale = true;   // the player was being coached when the gate opened
   const c = help.hidden ? coachStep() : null;
   if (!c) { if (coach) { coach = null; coachEl.hidden = true; handEl.hidden = true; coachKey = ''; } if (!S.coachDone && gateOpen() && !coachFinale && help.hidden && !concert) { S.coachDone = 1; save(); } return; }
@@ -2341,7 +2346,36 @@ function updateCoach(now){
     // lost the spot and left the screen alone for a while? bring it back
     if (!coachIdle) coachIdle = now; if (!touching && !fly && now - coachIdle > 6000 && now - lastAction > 6000) { coachIdle = 0; coachFly(c, 1100); } }
 }
-function goalGo(){ const g = goal; hideGoalCard(); if (g && g.at) { const t = W(g.at[0], g.at[1], 0); flyTo(t.clone().add(new THREE.Vector3(60, 200, 170)), t, 900); } }
+// ============ THE GUIDE CAMERA: by default the camera stays closer in and follows the work, gliding to each new goal and easing toward
+// whatever you just built or paved. Looking around yourself pauses it; a 'Guide me' button (or your next build) brings it back.
+const GUIDE_OFF = new THREE.Vector3(42, 135, 115);   // about 180 units out: close enough to see the houses, far enough to see the street
+let guided = true, guideKey = '', guideAim = null, beautyUntil = 0;
+const guideBtn = document.getElementById('guideBtn');
+function guidePause(){ if (!guided || concert) return; guided = false; guideAim = null; guideBtn.hidden = !(S.coachDone || gateOpen()); }
+function guideResume(fly){ guided = true; guideBtn.hidden = true; guideKey = ''; if (fly && goal && goal.at) guideTo(goal.at, 1300); }
+function guideTo(at, ms){ const t = W(at[0], at[1], 0); flyTo(t.clone().add(GUIDE_OFF), t, ms || 1300); }
+function guideNudge(x, y){ if (!guided || concert || coach) return; guideAim = W(x, y, 0); }   // drift toward the action, without a jump
+guideBtn.textContent = COACH_TXT.guide; guideBtn.addEventListener('click', () => { sfx.wake(); guideResume(true); });
+function updateGuide(now){
+  if (concert || coach || !help.hidden || now < beautyUntil) return;
+  if (!guided) return;
+  const d = camera.position.distanceTo(controls.target);
+  // a new goal: glide over to it, unless the player is busy right here
+  const k = goal && goal.at ? goal.key + goal.at.join() : '';
+  if (k && k !== guideKey && !touching && !fly && now - lastAction > 1800) { guideKey = k; guideTo(goal.at, d > 900 ? 1800 : 1300); return; }
+  if (guideAim && !touching && !fly) { const tgt = guideAim.clone(), delta = tgt.sub(controls.target); delta.y = 0;
+    if (delta.length() < 0.5) { guideAim = null; return; }
+    delta.multiplyScalar(0.035); controls.target.add(delta); camera.position.add(delta);
+    if (d > 420) { const want = GUIDE_OFF.length(); camera.position.lerp(controls.target.clone().add(camera.position.clone().sub(controls.target).setLength(want)), 0.03); } }
+}
+// the first house: a slow close-up, so it's clear you can get right in among the houses, then back out
+function beautyShot(l){ if (S.zoomTip) return; S.zoomTip = 1; save();
+  setTimeout(() => { const t = W(l.x, l.y, 6), side = new THREE.Vector3(l.fx || 0, 0, l.fz || 1).normalize();
+    beautyUntil = performance.now() + 5200; handEl.hidden = true;
+    flyTo(t.clone().add(new THREE.Vector3(side.x*34 + 14, 22, side.z*34 + 10)), t, 1700);
+    setTimeout(() => toast(COACH_TXT.zoomT, COACH_TXT.zoomS), 1900);
+    setTimeout(() => { if (performance.now() >= beautyUntil - 50) { const g = W(l.x, l.y, 0); flyTo(g.clone().add(GUIDE_OFF), g, 1500); } }, 5200); }, 900); }
+function goalGo(){ const g = goal; hideGoalCard(); if (g && g.at) { guided = true; guideBtn.hidden = true; guideKey = g.key + g.at.join(); guideTo(g.at, 900); } }
 goalEl.addEventListener('mouseenter', goalPause);
 goalEl.addEventListener('mouseleave', () => { if (!gDrag) goalResume(); });
 goalEl.addEventListener('pointerdown', e => { if (e.target === goalX || !goalVisible) return; gDrag = {x:e.clientX, y:e.clientY, id:e.pointerId}; gDragged = false; goalPause(); try { goalEl.setPointerCapture(e.pointerId); } catch(err){} });
@@ -3081,9 +3115,9 @@ setInterval(pumpStory, 400);
 function quiet(){ return !postalsBusy() && !storyShowing && !storyQ.length; }
 let lastHint = 0; function hint(msg){ const n = performance.now(); if (n - lastHint < 3000) return; lastHint = n; toast(msg); }
 
-$('zIn').addEventListener('click', () => zoomBy(0.55));
-$('zOut').addEventListener('click', () => zoomBy(2.2));
-$('zHome').addEventListener('click', () => setHome(false));
+$('zIn').addEventListener('click', () => { guidePause(); zoomBy(0.55); });
+$('zOut').addEventListener('click', () => { guidePause(); zoomBy(2.2); });
+$('zHome').addEventListener('click', () => { guidePause(); setHome(false); });
 $('soundBtn').addEventListener('click', e => { const on = sfx.toggle(); sfx.wake(); e.currentTarget.querySelector('.lbl').textContent = on ? 'Sonido sí' : 'Sonido no'; e.currentTarget.querySelector('.ico').textContent = on ? '🔊' : '🔇'; e.currentTarget.setAttribute('aria-pressed', on); });
 $('devBtn').addEventListener('click', e => { const p = $('devPanel'); p.hidden = !p.hidden; e.currentTarget.setAttribute('aria-expanded', !p.hidden); albumEl.hidden = true; });
 $('albumBtn').addEventListener('click', e => { updateAlbum(); albumEl.hidden = !albumEl.hidden; e.currentTarget.setAttribute('aria-expanded', !albumEl.hidden); $('devPanel').hidden = true; });
@@ -3118,7 +3152,7 @@ function frame(now){
     const ph = phaseName(t); if (ph !== lastPhase) { clock.textContent = ph; lastPhase = ph; }
     sfx.ambient(L, t); });
   safe(() => { if (cine) updateCine(now); else { updateFly(now); controls.update(); clampTarget(); } });
-  safe(() => updateGoal(now)); safe(() => updateCoach(now));
+  safe(() => updateGoal(now)); safe(() => updateCoach(now)); safe(() => updateGuide(now));
   safe(() => renderer.render(scene, camera)); safe(() => updateLabels(now));
 }
 updateHud(); lastEra = eraIndex(); updateAlbum();
